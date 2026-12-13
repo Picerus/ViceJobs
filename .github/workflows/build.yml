@@ -1,0 +1,48 @@
+# Każdy push i pull request: testy offline (Lua 5.4) i paczki w artefaktach. Tag vX.Y.Z: wydanie w Releases
+# z dist/vicejobs-X.Y.Z.zip (mod) i dist/ViceJobs-X.Y.Z-instalator.zip (instalator).
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  real-host:
+    # ViceJobs w prawdziwym hoście Lua ViceMenu (menu/luahost.cpp z ViceHook v0.9.0), zbudowanym na Linuksie.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Host Lua ViceHooka
+        run: tools/hostcheck/run.sh v0.9.0
+  build:
+    needs: real-host
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Lua 5.4
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Testy i paczki
+        shell: pwsh
+        run: ./tools/build.ps1 -Lua lua5.4 -Fuzz 15
+      - name: Wersja z tagu zgodna z manifest.ini
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          have="$(sed -n 's/^version *= *//p' mod/manifest.ini)"
+          test "$want" = "$have" || { echo "tag $GITHUB_REF_NAME, manifest.ini $have"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vicejobs
+          path: dist/*.zip
+      - name: Wydanie
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk "/^## $v/{f=1;next} /^## /{f=0} f" CHANGELOG.md > notes.md
+          printf '\n**Instalacja:** pobierz `ViceJobs-%s-instalator.zip`, rozpakuj i uruchom `Zainstaluj ViceJobs.bat` (wymaga ViceHook 0.9.0+). Albo: `install.bat -Mod vicejobs-%s.zip` z folderu ViceHooka.\n' "$v" "$v" >> notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "ViceJobs $v" --notes-file notes.md
