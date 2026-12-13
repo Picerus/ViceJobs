@@ -1,5 +1,6 @@
-# Każdy push i pull request: testy offline (Lua 5.4) i paczki w artefaktach. Tag vX.Y.Z: wydanie w Releases
-# z dist/vicejobs-X.Y.Z.zip (mod) i dist/ViceJobs-X.Y.Z-instalator.zip (instalator).
+# Każdy push i pull request: testy offline (Lua 5.4), host Lua ViceHooka, wtyczka wypłat i paczki w artefaktach.
+# Tag vX.Y.Z: wydanie w Releases z dist/ViceJobs-X.Y.Z-instalator.zip (instalator), dist/vicejobs-X.Y.Z.zip (mod Lua)
+# i dist/ViceJobsBank.asi (wtyczka wypłat na BuckMe / do gotówki).
 name: build
 on:
   push:
@@ -17,11 +18,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Host Lua ViceHooka
         run: tools/hostcheck/run.sh v0.9.0
-  build:
-    needs: real-host
+  plugin:
+    # ViceJobsBank.asi (Windows x64) z llvm-mingw; test protokołu plików natywnie.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Wtyczka wypłat
+        run: bash bank/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vicejobsbank
+          path: bank/build/ViceJobsBank.asi
+  build:
+    needs: [real-host, plugin]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: vicejobsbank
+          path: bank/build
       - name: Lua 5.4
         run: sudo apt-get update && sudo apt-get install -y lua5.4
       - name: Testy i paczki
@@ -36,7 +52,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: vicejobs
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/ViceJobsBank.asi
       - name: Wydanie
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -44,5 +62,5 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           awk "/^## $v/{f=1;next} /^## /{f=0} f" CHANGELOG.md > notes.md
-          printf '\n**Instalacja:** pobierz `ViceJobs-%s-instalator.zip`, rozpakuj i uruchom `Zainstaluj ViceJobs.bat` (wymaga ViceHook 0.9.0+). Albo: `install.bat -Mod vicejobs-%s.zip` z folderu ViceHooka.\n' "$v" "$v" >> notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "ViceJobs $v" --notes-file notes.md
+          printf '\n**Instalacja:** pobierz `ViceJobs-%s-instalator.zip`, rozpakuj i uruchom `Zainstaluj ViceJobs.bat` (wymaga ViceHook 0.9.0+). Instalator kopiuje mod Lua i wtyczkę wypłat `ViceJobsBank.asi`. Ręcznie: `install.bat -Mod vicejobs-%s.zip` z folderu ViceHooka i `ViceJobsBank.asi` do folderu mods (obok ViceMenu.asi).\n' "$v" "$v" >> notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/ViceJobsBank.asi --title "ViceJobs $v" --notes-file notes.md

@@ -1,5 +1,22 @@
 # Zmiany
 
+## 0.2.0 (2026-12-13)
+
+- **Zarobki trafiają do gry:** na BuckMe (aplikacja bankowa w telefonie) albo do gotówki, do wyboru w ustawieniach.
+  Robi to nowa wtyczka `ViceJobsBank.asi` (port portfela Kerosene do C, tylko GTA VI 1.0.2.1). Mod przekazuje jej
+  przelewy przez pliki `bank_*.txt`; dziennik wtyczki pilnuje, żeby żaden nie wyszedł dwa razy. Przelewy czekają,
+  gdy wtyczka nie działa, i można ponowić nieudane. Gotówka ponad 20 000 $ (limit gry) idzie na BuckMe.
+- **Trasa GPS:** zlecenie stawia waypoint gry (`HUD::_SET_NEW_WAYPOINT_AT_COORD`), a gra wyznacza trasę. Po zleceniu
+  waypoint znika; własny punkt gracza zostaje nietknięty.
+- **Tylko prawdziwe taksówki:** kurs działa w Stanier G2 albo Minivanie (też Vivanite) z częściami TAXI z plików gry.
+  Ręczne oznaczanie aut i opcja „każdy samochód” zniknęły.
+- **Szpitale z danych gry:** St. Vitus (4 punkty) i Vice City Hospital z tabeli miejsc gry 1.0.2.1, Capri
+  (przybliżony). Promień 35 m (Capri 45 m, własny podjazd 15 m). Zgłoszenia tylko do 9 km od szpitala.
+- Różowy znacznik celu jest teraz dodatkiem, domyślnie wyłączonym.
+- Diagnostyka: stan wtyczki bankowej, przelew testowy 1 $, ponawianie przelewów, test trasy GPS, części taksówki.
+- Instalator kopiuje też `ViceJobsBank.asi`. Zapis z 0.1.0 jest wczytywany (stare ustawienia taksówek pomijane).
+- 48 testów offline, prawdziwy host Lua sprawdza trasę GPS, wypłatę i taksówkę; workflow buduje wtyczkę.
+
 ## 0.1.0 (2026-12-13)
 
 Pierwsza wersja.

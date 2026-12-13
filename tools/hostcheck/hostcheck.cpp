@@ -1,6 +1,7 @@
 // Runs ViceJobs through ViceHook's real Lua host (menu/luahost.cpp) with a small stand-in world: load, pages,
-// hotkeys, a full ambulance job (horn, drive, patient boards, hospital, pay), save and reload, a taxi job marked
-// through the menu. Argument cells are decoded and results encoded exactly as the game's natives take them.
+// hotkeys, a full ambulance job (horn, GPS waypoint, drive, patient boards, hospital, pay), the payout handed to
+// ViceJobsBank.asi through the bank_*.txt files, save and reload, a civil Stanier G2 (no job) and a yellow taxi (a
+// job). Argument cells are decoded and results encoded exactly as the game's natives take them.
 #include <windows.h>
 
 #include <cmath>
@@ -22,10 +23,10 @@ void check(const char* what, bool ok, const std::string& detail = "") {
     (ok ? g_pass : g_fail)++;
 }
 
-struct Ent { int kind; float x, y, z, heading; uint64_t model; bool alive = true; };  // kind 0 ped, 1 vehicle
+struct Ent { int kind; float x, y, z, heading; uint64_t model; bool alive = true; std::vector<uint32_t> parts; };  // kind 0 ped, 1 vehicle
 struct Pending { uint64_t at; uint64_t ped, veh; int seat; bool enter; };
 
-const uint64_t AMB = 0x3B0670BEA7102573ull, SEDAN = 0x1111222233334444ull;
+const uint64_t AMB = 0x3B0670BEA7102573ull, SEDAN = 0x1111222233334444ull, STANIER = 0xBF0A70C52349C98Full;
 
 struct World : lh::Game {
     std::map<uint64_t, const LuaNative*> byId;
@@ -38,6 +39,9 @@ struct World : lh::Game {
     uint64_t next = 10, player = 1, playerVeh = 0, now = 5000000;
     int nextBlip = 500;
     float speed = 0;
+    bool wpOn = false;
+    float wpX = 0, wpY = 0, wpZ = 0;
+    int wpFlag = -1;
 
     World() {
         for (auto& n : kLuaNatives) byId[n.id] = &n;
@@ -102,6 +106,10 @@ struct World : lh::Game {
         else if (name == "MAP::BLIP_ADD_FOR_COORDS") { blips[++nextBlip] = true; i32(nextBlip); }
         else if (name == "HUD::DOES_BLIP_EXIST") i32(blips.count(static_cast<int>(a[0].i)) != 0);
         else if (name == "HUD::SET_BLIP_COORDS" || name == "HUD::SET_BLIP_SCALE") i32(1);
+        else if (name == "TASK::_0x43D5F41AED047FF0") wpOn = true, wpX = a[0].f, wpY = a[1].f, wpZ = a[2].f, wpFlag = static_cast<int>(a[3].i);
+        else if (name == "HUD::IS_WAYPOINT_ACTIVE") i32(wpOn);
+        else if (name == "MAP::_GET_WAYPOINT_COORDS") vec(wpOn ? wpX : 0, wpOn ? wpY : 0, wpOn ? wpZ : 0);
+        else if (name == "HUD::SET_WAYPOINT_OFF") wpOn = false;
         return true;
     }
     void step() {
@@ -124,11 +132,15 @@ struct World : lh::Game {
     }
     bool modelInfo(uint64_t key, std::string* name, lh::ModelKind* kind) override {
         if (key == AMB) return *name = "ambulance", *kind = lh::VEHICLE, true;
-        if (key == SEDAN) return *name = "stanier", *kind = lh::VEHICLE, true;
+        if (key == SEDAN) return *name = "sentinel", *kind = lh::VEHICLE, true;
+        if (key == STANIER) return *name = "stanierg2", *kind = lh::VEHICLE, true;
         return false;
     }
     bool findModel(const std::string&, uint64_t*, lh::ModelKind*) override { return false; }
-    std::vector<uint32_t> parts(Entity, bool* full) override { *full = false; return {}; }
+    std::vector<uint32_t> parts(Entity v, bool* full) override {
+        *full = ents.count(v.a) != 0;
+        return *full ? ents[v.a].parts : std::vector<uint32_t>{};
+    }
     bool addPart(Entity, uint32_t) override { return false; }
     bool removePart(Entity, uint32_t) override { return false; }
     uint64_t session() override { return 7; }
@@ -156,6 +168,17 @@ void run(World& w, lh::Host& h, int ms) {
 bool noted(World& w, const char* s) {
     for (auto& n : w.notes) if (n.find(s) != std::string::npos) return true;
     return false;
+}
+
+std::string readFile(const std::string& path) {
+    FILE* f = fopen(path.c_str(), "rb");
+    std::string s;
+    if (f) { char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) s.append(b, n); fclose(f); }
+    return s;
+}
+void writeFile(const std::string& path, const std::string& s) {
+    FILE* f = fopen(path.c_str(), "wb");
+    if (f) fwrite(s.data(), 1, s.size(), f), fclose(f);
 }
 
 void selectItem(lh::Host& h, size_t mod, const char* page, const char* label) {
@@ -194,7 +217,11 @@ int main(int argc, char** argv) {
     run(w, h, 2000);
     check("ambulance job after the horn", eval(m, "local j = VICEJOBS.job() return j and j.kind .. ' ' .. j.phase") == "amb to_pickup",
           eval(m, "local j = VICEJOBS.job() return j and j.kind .. ' ' .. j.phase"));
-    check("blip made", w.calls["MAP::BLIP_ADD_FOR_COORDS"] == 1);
+    check("no extra blip by default", w.calls["MAP::BLIP_ADD_FOR_COORDS"] == 0);
+    check("GPS waypoint at the scene", w.wpOn && w.wpFlag == 0 &&
+          std::fabs(w.wpX - std::stof(eval(m, "return VICEJOBS.job().pickup.x"))) < 1 &&
+          std::fabs(w.wpY - std::stof(eval(m, "return VICEJOBS.job().pickup.y"))) < 1,
+          std::to_string(w.wpX) + " " + std::to_string(w.wpY));
     if (eval(m, "return VICEJOBS.job() ~= nil") != "true") {
         for (auto& n : w.notes) printf("  note: %s\n", n.c_str());
         printf("FAIL: %d passed, %d failed\n", g_pass, g_fail);
@@ -212,31 +239,61 @@ int main(int argc, char** argv) {
     run(w, h, 4500);
     check("patient on board", eval(m, "return VICEJOBS.job().phase") == "to_drop", eval(m, "return VICEJOBS.job().phase"));
     float dx = std::stof(eval(m, "return VICEJOBS.job().dest.x")), dy = std::stof(eval(m, "return VICEJOBS.job().dest.y"));
+    check("GPS waypoint at the hospital", w.wpOn && std::fabs(w.wpX - dx) < 1 && std::fabs(w.wpY - dy) < 1);
     w.ents[amb].x = dx + 10, w.ents[amb].y = dy;
     run(w, h, 600);
     std::string earned = eval(m, "return VICEJOBS.stats.earned");
     check("job paid 200-500", eval(m, "return VICEJOBS.job() == nil") == "true" && std::stoi(earned) >= 200 && std::stoi(earned) <= 500, earned);
     check("pay note", noted(w, "Pacjent przekazany"));
+    check("waypoint cleared", !w.wpOn);
+
+    // Payout: ViceJobs asks ViceJobsBank.asi through bank_requests.txt; the plugin's answer marks it paid.
+    const std::string folder = std::string(argv[1]) + "/vicejobs/";
+    std::string req = readFile(folder + "bank_requests.txt");
+    std::string id;
+    {
+        size_t at = req.find('\n');
+        std::string line = at == std::string::npos ? "" : req.substr(at + 1, req.find('\n', at + 1) - at - 1);
+        id = line.substr(0, line.find(' '));
+        check("transfer requested", line == id + " " + earned + " bank", line);
+    }
+    writeFile(folder + "bank_status.txt", "version=0.2.0\nticks=" + std::to_string(w.now) + "\nstate=ready\nwhy=\ncash=100\nbank=" +
+              std::to_string(5000 + std::stoi(earned)) + "\ncredit=1\n");
+    writeFile(folder + "bank_results.txt", "# ViceJobsBank 0.2.0\n" + id + " ok " + earned + " 5000 " +
+              std::to_string(5000 + std::stoi(earned)) + " bank\n");
+    run(w, h, 1200);
+    check("transfer done", eval(m, "return VICEJOBS.bank.list[#VICEJOBS.bank.list].state") == "done" &&
+          eval(m, "return VICEJOBS.stats.paid") == earned, eval(m, "return VICEJOBS.stats.paid"));
+    check("bank note", noted(w, "[Bank] BuckMe: przelew"));
+    check("nothing waits", readFile(folder + "bank_requests.txt").find(id) == std::string::npos);
     run(w, h, 3000);
     check("patient got out", w.seats[amb].empty());
 
     // Save on disk, reload keeps it.
-    FILE* f = fopen((std::string(argv[1]) + "/vicejobs/save.txt").c_str(), "rb");
-    std::string save;
-    if (f) { char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) save.append(b, n); fclose(f); }
-    check("save.txt written", save.find("earned=" + earned) != std::string::npos, save.substr(0, 120));
+    std::string save = readFile(folder + "save.txt");
+    check("save.txt written", save.find("earned=" + earned) != std::string::npos && save.find("paid=" + earned) != std::string::npos,
+          save.substr(0, 160));
     running = h.loadAll(dir);
     auto& m2 = *h.mods()[0];
     check("earnings after Reload Lua mods", running == 1 && eval(m2, "return VICEJOBS.stats.earned") == earned, eval(m2, "return VICEJOBS.stats.earned"));
 
-    // Taxi: mark the car through the menu, then a job.
-    uint64_t car = w.add(1, -1300, 300, 5, SEDAN);
-    w.playerVeh = car;
-    selectItem(h, 0, "ViceJobs: ustawienia", "To auto jest taksówką");
-    check("taxi marked note", noted(w, "jest teraz taksówką"));
+    // Taxi: a civil Stanier G2 gets no job; the yellow taxi (with its TAXI parts) does.
+    uint64_t civil = w.add(1, -1300, 300, 5, STANIER);
+    w.ents[civil].parts = {0x0A0B0C0Du};
+    w.playerVeh = civil;
+    h.hotkey('N');
+    run(w, h, 1000);
+    check("civil Stanier: no job", eval(m2, "return VICEJOBS.job() == nil") == "true");
+    check("civil Stanier: hint", noted(w, "cywilna wersja"));
+    uint64_t taxi = w.add(1, -1300, 300, 5, STANIER);
+    w.ents[taxi].parts = {0x11111111u, 0x2E381AF0u, 0x2B262ED7u};
+    w.playerVeh = taxi;
+    run(w, h, 800);
     h.hotkey('N');
     run(w, h, 2000);
     check("taxi job", eval(m2, "local j = VICEJOBS.job() return j and j.kind") == "taxi", eval(m2, "local j = VICEJOBS.job() return j and j.kind"));
+    selectItem(h, 0, "ViceJobs: diagnostyka", "Pojazd: model i stan");
+    check("vehicle report: taxi", noted(w, "Taksówka: tak (części TAXI: 2, lista części pełna)"));
     h.hotkey(VK_NEXT);
     run(w, h, 200);
     check("Page Down cancels", eval(m2, "return VICEJOBS.job() == nil") == "true");

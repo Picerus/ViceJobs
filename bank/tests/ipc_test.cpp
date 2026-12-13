@@ -1,0 +1,56 @@
+// The file protocol between ViceJobs (Lua) and ViceJobsBank, natively on Linux: g++ -std=c++17 tests/ipc_test.cpp
+#include <cstdio>
+#include <string>
+
+#include "../src/ipc.hpp"
+
+static int g_fail, g_pass;
+static void check(const char* what, bool ok) {
+    printf("%s %s\n", ok ? "pass" : "FAIL", what);
+    (ok ? g_pass : g_fail)++;
+}
+
+int main() {
+    using namespace vjb;
+    // requests: good lines, broken lines, a repeated id, CRLF
+    auto q = parseRequests("# comment\r\n17-99 345 bank\r\n18-99 120 cash\nbad line\n19-99 0 bank\n20-99 12 card\n"
+                           "21-99 99999999999 bank\n17-99 345 bank\n22$x 10 bank\n23-99 55 bank");
+    check("requests: 3 good ones", q.size() == 3);
+    check("request fields", q.size() == 3 && q[0].id == "17-99" && q[0].amount == 345 && q[0].target == "bank" &&
+                                q[1].target == "cash" && q[2].id == "23-99");
+    check("empty requests", parseRequests("").empty());
+
+    // results round trip
+    std::vector<Result> rs;
+    Result a; a.id = "17-99"; a.ok = true; a.amount = 345; a.before = 1000; a.after = 1345; a.where = "bank";
+    Result b; b.id = "18-99"; b.ok = false; b.amount = 120; b.error = "unsupported";
+    rs.push_back(a), rs.push_back(b);
+    std::string text = formatResults(rs, "0.2.0");
+    auto back = parseResults(text);
+    check("results round trip", back.size() == 2 && back[0].ok && back[0].after == 1345 && back[0].where == "bank" &&
+                                    !back[1].ok && back[1].error == "unsupported");
+    check("hasResult", hasResult(back, "18-99") && !hasResult(back, "19-99"));
+    check("broken result lines skipped", parseResults("x ok 1 2\n17-99 ok a b c d\n18-99 fail\n").empty());
+
+    // journal trim: keeps every requested id, plus the newest others up to the limit
+    std::vector<Result> many;
+    for (int i = 0; i < 500; ++i) {
+        Result r; r.id = "id" + std::to_string(i); r.ok = true; r.amount = 1; r.where = "bank";
+        many.push_back(r);
+    }
+    std::vector<Request> asked(1);
+    asked[0].id = "id3", asked[0].amount = 1, asked[0].target = "bank";
+    auto kept = trimResults(many, asked);
+    check("trim keeps the requested old one", hasResult(kept, "id3"));
+    check("trim keeps the newest", hasResult(kept, "id499") && !hasResult(kept, "id150"));
+    check("trim size", kept.size() == kKeepResults + 1);
+
+    // status
+    std::string st = formatStatus("0.2.0", 123456, "ready", "line1\nline2", 500, 15000, true);
+    check("status one line why", st.find("why=line1 line2\n") != std::string::npos);
+    check("status fields", st.find("ticks=123456\n") != std::string::npos && st.find("bank=15000\n") != std::string::npos &&
+                               st.find("credit=1\n") != std::string::npos);
+
+    printf("%s: %d passed, %d failed\n", g_fail ? "FAIL" : "PASS", g_pass, g_fail);
+    return g_fail ? 1 : 0;
+}

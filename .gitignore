@@ -1,3 +1,6 @@
 dist/
 *.tmp
 notes.md
+bank/build/
+bank/.toolchain/
+__pycache__/

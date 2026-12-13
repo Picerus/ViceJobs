@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs ViceJobs through ViceHook's real Lua host (menu/luahost.cpp, the code ViceMenu runs mods with) on Linux:
 # clones ViceHook (tag below) and Lua 5.4.7, builds them with a small windows.h stand-in (shim/), and runs
-# hostcheck.cpp: load, pages, hotkeys, an ambulance job with pay, save and reload, a taxi job, cancel.
+# hostcheck.cpp: load, pages, hotkeys, an ambulance job (GPS waypoint, pay, the payout handed to ViceJobsBank through
+# the bank_*.txt files), save and reload, a civil Stanier G2 (no job) and a yellow taxi (a job), cancel.
 #   tools/hostcheck/run.sh [vicehook-tag]        (needs git, g++, python3)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
