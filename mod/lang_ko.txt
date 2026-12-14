@@ -1,0 +1,197 @@
+# ViceJobs: ko. Wiersz: tekst polski<TAB>tłumaczenie (%s, %d: wartości w tej samej kolejności).
+przy: 	근처: 
+ulica w pobliżu	근처 거리
+Karetka	구급차
+Taxi	택시
+Zatrąb, aby przyjąć kolejne zlecenie	다음 일을 받으려면 경적을 울리세요
+ZLECENIE ANULOWANE	일 취소됨
+Centrala: brak zgłoszeń w tej okolicy	상황실: 이 지역에 신고가 없습니다
+najbliższy szpital (%s) jest %s stąd	가장 가까운 병원(%s)까지 %s
+Centrala: brak klientów w tej okolicy	상황실: 이 지역에 손님이 없습니다
+Wróć do miasta.	시내로 돌아가세요.
+CENTRALA → KARETKA	상황실 → 구급차
+CENTRALA → TAXI	상황실 → 택시
+Miejsce: 	위치: 
+Klient zmienił zdanie: brak drogi do celu.	손님이 마음을 바꿨습니다: 목적지까지 경로가 없습니다.
+Klient wsiadł	손님 탑승
+Kurs do: %s (%s)	목적지: %s (%s)
+%.1f mili	%.1f마일
+Ranny na pokładzie	환자 탑승
+Jedź do: %s. Stan pacjenta: 100%%	이동: %s. 환자 상태: 100%%
+ZLECENIE WYKONANE	일 완료
+Premia x2: pacjent dowieziony w 100%	보너스 x2: 환자를 100% 상태로 이송
+Pacjent przekazany (stan %d%%)	환자 인계 (상태 %d%%)
+Pacjent dowieziony: 	환자 이송: 
+PACJENT DOWIEZIONY	환자 이송 완료
+Brak zapłaty	보수 없음
+karetka mocno uszkodzona (%d%%)	구급차 심하게 파손 (%d%%)
+Dowieziony, karetka uszkodzona	이송 완료, 구급차 파손
+stłuczki: zapłata %d%%	충돌: 보수 %d%%
+napiwek 	팁 
+bez napiwku	팁 없음
+KURS ZAKOŃCZONY	운행 완료
+Kurs: 	운행: 
+Klient niezadowolony	불만족한 손님
+zapłata za kurs: %d%%	운행 요금: %d%%
+Stan pacjenta: %d%% → %d%%	환자 상태: %d%% → %d%%
+Zginąłeś. Zlecenie przepadło.	사망했습니다. 일을 잃었습니다.
+Pojazd zniszczony.	차량이 파괴되었습니다.
+Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.	수배 중입니다. 손님이 내려서 다른 택시를 불렀습니다.
+Wróć za kierownicę w ciągu 45 s	45초 안에 운전석으로 돌아오세요
+inaczej zlecenie przepadnie	그렇지 않으면 일을 잃습니다
+Opuściłeś pojazd.	차량에서 내렸습니다.
+Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.	손님이 포기했습니다: 운행이 너무 길었습니다. 요금을 내지 않고 내렸습니다.
+Za późno: rannego zabrała inna karetka.	너무 늦었습니다: 다른 구급차가 부상자를 데려갔습니다.
+Za późno: klient wezwał inną taksówkę.	너무 늦었습니다: 손님이 다른 택시를 불렀습니다.
+Pacjent wypadł z karetki!	환자가 구급차에서 떨어졌습니다!
+Klient wysiadł w trakcie kursu.	손님이 운행 중에 내렸습니다.
+Pacjent zmarł w transporcie.	환자가 이송 중 사망했습니다.
+Anulowałeś zlecenie.	일을 취소했습니다.
+ZLECENIA WYŁĄCZONE	일 꺼짐
+Zakończyłeś dyżur.	근무를 마쳤습니다.
+ZLECENIA KARETKI WŁĄCZONE	구급차 일 켜짐
+ZLECENIA TAXI WŁĄCZONE	택시 일 켜짐
+Czekaj na zgłoszenie z centrali.	상황실의 호출을 기다리세요.
+Przytrzymaj klakson 3 s, aby zakończyć.	끝내려면 경적을 3초 누르세요.
+ZLECENIA NIE DZIAŁAJĄ	일을 받을 수 없음
+gdy jesteś poszukiwany przez policję	경찰에 수배 중인 동안
+[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.	[ViceJobs] 구급차나 택시에 운전자로 타세요.
+[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] 민간용 차량입니다. 지붕에 TAXI 표시가 있는 택시에서만 운행합니다 (Stanier G2, Minivan).
+[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] 일: 구급차 또는 지붕에 TAXI 표시가 있는 택시 (Stanier G2, Minivan).
+Centrala: brak zleceń	상황실: 일이 없습니다
+Jesteś poszukiwany przez policję.	경찰에 수배 중입니다.
+Centrala wstrzymuje zgłoszenia	상황실이 호출을 보류 중
+jesteś poszukiwany	수배 중
+[ViceJobs] Nie masz zlecenia ani dyżuru.	[ViceJobs] 일도 근무도 없습니다.
+[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).	[Test] 캐릭터가 %d번 좌석에 %.1f초 후 앉았습니다 (TASK_ENTER_VEHICLE 작동).
+[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).	[Test] 캐릭터가 22초 안에 타지 않아 안으로 옮깁니다 (SET_PED_INTO_VEHICLE).
+[Test] Postać wysiada.	[Test] 캐릭터가 내립니다.
+[Test] Postać nie siedzi w pojeździe: odchodzi.	[Test] 캐릭터가 차량에 없습니다: 떠납니다.
+[Test] Wsiądź do pojazdu jako kierowca.	[Test] 차량에 운전자로 타세요.
+[Test] Najpierw zakończ zlecenie.	[Test] 먼저 일을 끝내세요.
+[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).	[Test] 게임이 캐릭터를 만들지 않았습니다 (자세한 내용은 ViceHook.log).
+[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).	[Test] 빈 좌석이 없습니다 (IS_VEHICLE_SEAT_FREE).
+[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.	[Test] 차량 옆의 캐릭터 %s가 %d번 좌석에 탑니다. 가만히 있으세요.
+wtyczka działa tylko z GTA VI 1.0.2.1	플러그인은 GTA VI 1.0.2.1에서만 작동합니다
+błąd w kodzie gry, wypłaty wyłączone do restartu gry	게임 코드 오류, 게임을 다시 시작할 때까지 지급 중지
+brak konta, na które można wpłacić	입금할 계좌가 없습니다
+portfel jest pełny	지갑이 가득 찼습니다
+gra nie przyjęła tej kwoty	게임이 이 금액을 받지 않았습니다
+gra odrzuciła wypłatę	게임이 지급을 거부했습니다
+ta postać nie ma własnego portfela	이 캐릭터는 자기 지갑이 없습니다
+gotówka	현금
+[Bank] Ponawiam %d przelew(y).	[Bank] 송금 %d건을 다시 시도합니다.
+[Bank] Nie ma nieudanych przelewów.	[Bank] 실패한 송금이 없습니다.
+gotówka i BuckMe	현금과 BuckMe
+[Bank] %s: przelew %s zaksięgowany (saldo %s).	[Bank] %s: 송금 %s 처리됨 (잔액 %s).
+[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.	[Bank] 현금이 $20,000(게임 한도)를 넘게 되어 BuckMe로 지급했습니다.
+[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.	[Bank] 게임이 현금을 받지 않아 BuckMe로 지급했습니다.
+[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.	[Bank] 지갑이 $20,000(게임 한도)에 도달: 나머지는 BuckMe로 갔습니다.
+[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.	[Bank] 지갑이 $20,000(게임 한도)에 도달했고 BuckMe가 나머지를 받지 않았습니다.
+[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).	[Bank] 송금 %s 실패: %s. 메뉴(진단)에서 다시 시도할 수 있습니다.
+[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.	[Bank] ViceJobsBank.asi 플러그인이 작동하지 않습니다: %s 지급 대기 중. ViceJobs 설치 프로그램으로 설치하세요.
+ | czeka 	 | 대기 
+ | nieudane: 	 | 실패: 
+Wypłaty na %s: wtyczka ViceJobsBank nie działa	%s(으)로 지급: ViceJobsBank 플러그인이 작동하지 않음
+Wypłaty na %s: wtyczka czeka, aż postać będzie w grze	%s(으)로 지급: 플러그인이 캐릭터가 게임에 들어오기를 기다림
+Wypłaty: wtyczka nieaktywna (	지급: 플러그인 비활성 (
+Wypłaty na %s | BuckMe %s, gotówka %s%s	%s(으)로 지급 | BuckMe %s, 현금 %s%s
+[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.	[Bank] ViceJobsBank.asi 플러그인이 작동하지 않습니다 (최신 bank_status.txt 없음). mods 폴더의 ViceMenu.asi 옆에 있어야 합니다.
+[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s	[Bank] 플러그인 %s: %s%s | BuckMe %s, 현금 %s, 현금 지급: %s
+[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.	[Bank] 대기 %d (%s), 실패 %d, 총 지급 %s.
+ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N	ViceJobs: %s 키는 ViceMenu에서 작동하지 않아 N을 유지합니다
+Status: dyżur (%s), czekasz na zgłoszenie	상태: 근무 중 (%s), 호출 대기
+Status: wolny. Zatrąb (%s) w karetce lub taksówce.	상태: 대기. 구급차나 택시에서 경적(%s)을 울리세요.
+łączenie z centralą	상황실 연결 중
+jazda do rannego	부상자에게 이동 중
+jazda po klienta	손님 태우러 가는 중
+jazda do szpitala	병원으로 이동 중
+kurs do celu	목적지로 이동 중
+pasażer wysiada	승객 하차 중
+Status: 	상태: 
+[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).	[ViceJobs] 600m 안에 병원이 없습니다 (가장 가까운 곳: %s).
+[ViceJobs] Zapisano podjazd: %s (promień 15 m).	[ViceJobs] 진입로 저장: %s (반경 15m).
+[Diagnostyka] Nie jesteś w pojeździe.	[진단] 차량에 타고 있지 않습니다.
+[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s	[진단] 모델 %s (0x%X), 종류: %s, 운전자: %s
+[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)	[진단] 택시: %s (TAXI 부품: %d, 부품 목록 %s)
+nie (wersja cywilna)	아니요 (민간용)
+pełna	전체
+niepełna	불완전
+[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s	[진단] 체력 %d/%d, 차체 %.0f, 엔진 %.0f, 속도 %.1f m/s
+[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d	[진단] 여기 도로: %s | 도로 검사: %s (%d 예 / %d 아니요) | 도로 지점: %d
+[Diagnostyka] Test znacznika działa tylko bez zlecenia.	[진단] 마커 테스트는 일이 없을 때만 작동합니다.
+[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.	[진단] 30m 앞에 마커 (id %s). 30초 후 사라집니다.
+[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.	[진단] 게임이 마커를 만들지 않았습니다 (BLIP_ADD_FOR_COORDS). 자세한 내용은 ViceHook.log.
+[Diagnostyka] Test trasy działa tylko bez zlecenia.	[진단] 경로 테스트는 일이 없을 때만 작동합니다.
+[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.	[진단] 300m 앞 웨이포인트: 게임이 GPS 경로를 보여야 합니다. 30초 후 사라집니다.
+[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).	[진단] 웨이포인트가 작동하지 않았습니다 (자세한 내용은 ViceHook.log).
+nie działa	작동 안 함
+[Diagnostyka] Raport zapisany w ViceHook.log.	[진단] 보고서를 ViceHook.log에 저장했습니다.
+Zarobiono: %s | karetka %d, taxi %d, nieudane %d	수입: %s | 구급차 %d, 택시 %d, 실패 %d
+Włącz zlecenia (jak klakson)	일 시작 (경적처럼)
+Zakończ zlecenia (jak klakson przez 3 s)	일 종료 (경적 3초처럼)
+Ustawienia	설정
+Ostatnie zlecenia	최근 일
+Diagnostyka	진단
+Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy	경적: %s 일 시작, 3초 누르면 종료
+Automatycznie (jak VODKA)	자동 (VODKA와 동일)
+Klawisz klaksonu	경적 키
+Klakson z pada (L3, eksperymentalne)	패드 경적 (L3, 실험적)
+Wypłata na	지급 대상
+Trasa GPS do celu (waypoint)	목적지까지 GPS 경로 (웨이포인트)
+Pasażerowie jako postacie	승객을 캐릭터로
+Dodatkowy różowy znacznik celu	추가 분홍색 목적지 마커
+Promień zatrzymania przy pasażerze	승객 옆 정차 반경
+Zapamiętuj drogi podczas jazdy	운전 중 도로 기억
+Zapisz tu podjazd najbliższego szpitala	가장 가까운 병원 진입로를 여기 저장
+Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 	병원: St. Vitus (Vice Beach), Vice City Hospital, Capri | 직접 저장한 진입로: 
+Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).	택시: 지붕에 TAXI 표시가 있는 Stanier G2 / Minivan / Vivanite (색상 무관).
+Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s	수입: %s | 게임에 지급: %s | 최고: %s | 주행: %s
+Brak zleceń.	아직 일이 없습니다.
+ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
+Miejsca: %d | punkty dróg: %d | test dróg: %s	장소: %d | 도로 지점: %d | 도로 검사: %s
+Pojazd: model i stan	차량: 모델과 상태
+Czy tu jest droga?	여기가 도로인가요?
+Stan wtyczki bankowej	은행 플러그인 상태
+Przelew testowy $1	테스트 송금 $1
+[Bank] Przelew testowy $1 na %s wysłany do wtyczki.	[Bank] %s(으)로 $1 테스트 송금을 플러그인에 보냈습니다.
+Ponów nieudane przelewy	실패한 송금 재시도
+Test trasy GPS (30 s)	GPS 경로 테스트 (30초)
+Test znacznika (30 s)	마커 테스트 (30초)
+Test pasażera (wsiada i wysiada)	승객 테스트 (탑승 및 하차)
+Test napisu i dźwięku	문구와 소리 테스트
+[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.	[진단] 이전 ViceJobsBank 플러그인이 실행 중 (%s): 새 버전을 불러오려면 게임을 다시 시작하세요.
+Test napisu na środku ekranu	화면 문구 테스트
+Test głosu pasażera	승객 음성 테스트
+[Diagnostyka] Wsiądź do pojazdu z pasażerem.	[진단] 승객이 있는 차량에 타세요.
+[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.	[진단] %s번 좌석의 승객이 무언가 말해야 합니다.
+[Diagnostyka] Brak pasażera w pojeździe.	[진단] 차량에 승객이 없습니다.
+Zapisz raport do ViceHook.log	ViceHook.log에 보고서 저장
+Wyczyść zapamiętane drogi	기억한 도로 지우기
+[Diagnostyka] Zapamiętane drogi wyczyszczone.	[진단] 기억한 도로를 지웠습니다.
+ViceJobs: błąd (szczegóły w ViceHook.log): 	ViceJobs: 오류 (자세한 내용은 ViceHook.log): 
+ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.	ViceJobs: 오류가 너무 많아 모드를 멈췄습니다. ViceHook.log를 제작자에게 보내세요; Reload Lua mods로 다시 시작됩니다.
+[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.	[Bank] ViceJobs 0.1.0 수입(%s)은 %s(으)로 갑니다.
+ViceJobs: ustawienia	ViceJobs: 설정
+ViceJobs: ostatnie zlecenia	ViceJobs: 최근 일
+ViceJobs: diagnostyka	ViceJobs: 진단
+ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.	ViceJobs %s: 일을 시작하려면 구급차나 택시에서 경적(%s)을 울리세요.
+Wypadek drogowy, kierowca z urazem głowy	교통사고, 머리를 다친 운전자
+Potrącenie pieszego	보행자 교통사고
+Zasłabnięcie na chodniku	인도에서 쓰러짐
+Upadek z wysokości, podejrzenie złamania	추락, 골절 의심
+Silny ból w klatce piersiowej	심한 가슴 통증
+Reakcja alergiczna	알레르기 반응
+Udar cieplny	열사병
+Wypadek motocyklisty	오토바이 사고
+Atak astmy	천식 발작
+Rozcięta ręka, silne krwawienie	손 베임, 심한 출혈
+Skręcona kostka, pacjent nie może iść	발목 염좌, 환자가 걷지 못함
+Omdlenie w kolejce do sklepu	가게 줄에서 기절
+Klient czeka	손님이 기다립니다
+Turystka z walizką czeka	여행 가방을 든 관광객이 기다립니다
+Spieszący się biznesmen czeka	바쁜 사업가가 기다립니다
+Para po kolacji czeka	저녁 식사 후 커플이 기다립니다
+Klient po imprezie czeka	파티 후 손님이 기다립니다
+Starszy pan z zakupami czeka	장바구니를 든 노신사가 기다립니다
+BuckMe (konto w telefonie)	BuckMe (휴대폰 계좌)

@@ -10,6 +10,7 @@
 //   delete <a> <b>                              deletes a ped ViceJobs no longer needs (its two cells, hex)
 // input.txt, written by the plugin: "horn=<0|1> since=<ticks> key=<name> pad=<0|1>" whenever the horn goes down or up.
 #pragma once
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -221,6 +222,18 @@ inline bool parseFuel(const std::string& args, FuelReq* r) {
 inline float fuelKeep(float last, float level, float factor) {
     if (level >= last) return level;
     return last - (last - level) * factor;
+}
+
+// "language": "<code>" from VODKA's launcher-config.json ("auto" or "" when not set).
+inline std::string launcherLanguage(const std::string& json) {
+    size_t k = json.find("\"language\"");
+    if (k == std::string::npos) return "";
+    size_t c = json.find(':', k), q1 = c == std::string::npos ? c : json.find('"', c), q2 = q1 == std::string::npos ? q1 : json.find('"', q1 + 1);
+    if (q2 == std::string::npos || q2 - q1 > 16) return "";
+    std::string v = json.substr(q1 + 1, q2 - q1 - 1);
+    for (char ch : v)
+        if (!isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_') return "";
+    return v;
 }
 
 inline std::vector<uint8_t> makeSound(const std::string& name) {

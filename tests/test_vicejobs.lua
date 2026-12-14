@@ -30,6 +30,10 @@ local function setup(opts)
     pending = {}, onRoad = opts.onRoad or false, pad = false, enterDelay = opts.enterDelay or 2000, enters = 0,
     noEnter = opts.noEnter, waypoint = nil, waypointsSet = 0, money = {cash = 120, bank = 5000}}
   fake.files["places.txt"] = readFile("mod/places.txt")
+  fake.files["lang.txt"] = opts.lang or "launcher=pl\nwindows=pl-PL\n"
+  for _, c in ipairs({"en", "de", "es", "fr", "it", "pt-BR", "ru", "tr", "ar", "ko", "zh-CN", "zh-TW"}) do
+    fake.files["lang_" .. c .. ".txt"] = readFile("mod/lang_" .. c .. ".txt")
+  end
   if not opts.noRoads then
     -- siatka dróg co 150 m wokół (-1300, 300): jak po kilku minutach jazdy po mieście; krawężnik 4,5 m na południe
     local lines = {}
@@ -602,6 +606,33 @@ test("paliwo: na dyżurze wtyczka dostaje polecenie 5 razy mniejszego zużycia, 
   plugin()
   run(1200)
   ok(fuelCmds() <= n, "po dyżurze brak nowych poleceń")
+end)
+
+test("język: z VODKA, potem z Windows, zmiana w ustawieniach", function()
+  setup({lang = "launcher=de\nwindows=pl-PL\n"})
+  fake.reload()
+  ok(fake.item("ViceJobs", "Aufträge starten (wie Hupe)"), "niemiecki z VODKA")
+  setup({lang = "launcher=auto\nwindows=ko-KR\n"})
+  fake.files["save.txt"] = nil
+  fake.reload()
+  ok(fake.item("ViceJobs", "일 시작 (경적처럼)"), "koreański z Windows")
+  setup({lang = "launcher=\nwindows=sv-SE\n"})
+  fake.reload()
+  ok(fake.item("ViceJobs", "Start jobs (like the horn)"), "nieznany język: angielski")
+  local it = fake.item("ViceJobs: settings", "Język / Language")
+  it.fn(3)   -- Polski
+  ok(fake.item("ViceJobs", "Włącz zlecenia (jak klakson)"), "polski z ustawień")
+  ok(fake.files["save.txt"]:find("\nlang=pl", 1, true), "zapis wyboru")
+  fake.page("ViceJobs: ustawienia")
+  fake.reload()
+  ok(fake.item("ViceJobs", "Włącz zlecenia (jak klakson)"), "wybór zostaje po wczytaniu")
+  it = fake.item("ViceJobs: ustawienia", "Język / Language")
+  it.fn(1)
+  ok(fake.item("ViceJobs", "Start jobs (like the horn)"), "znowu automatycznie")
+  local inCarStart = inTaxi()
+  fake.press("N")
+  run(400)
+  ok(shown("TAXI JOBS ON"), "napisy w grze po angielsku")
 end)
 
 test("taksówka: pełny kurs 1-7 mil, klient 0,1-0,8 mili, zapłata i komunikat", function()

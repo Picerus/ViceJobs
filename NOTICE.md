@@ -34,5 +34,12 @@
 - **Blip style and icon names** (`blip_style_objective`, `blip_npc`, `blip_npc_large`, `blip_objective`) as found
   in game by Kerosene's map research.
 
+- **Fuel natives** (`_SET_PETROL_LEVEL_FRACTION` 0x27AF2B2CB362AC7B, `_GET_VEHICLE_PETROL_CAPACITY_AND_LEVEL`
+  0x9D3825FF88C2ACF0) as Kerosene's `src/fuel.cpp` uses them (MIT), from VISE's vehicle research (MIT).
+- **The sidewalk query** (`PATHFIND::GET_SAFE_COORD_FOR_PED` 0x75BE663549E37178, its arguments for build 1.0.2.1):
+  from ViceHook's native table (MIT).
+- **The language list and where VODKA keeps its language** (`launcher-config.json`, `"language"`): from VODKA by
+  skuza (https://github.com/skuza-oss/vodka). The translations in `mod/lang_*.txt` are ViceJobs' own.
+
 GTA VI, Grand Theft Auto and their logos are trademarks of Take-Two Interactive Software. ViceJobs is not affiliated
 with or endorsed by Take-Two or Rockstar Games and contains no game files.

@@ -1,0 +1,197 @@
+# ViceJobs: es. Wiersz: tekst polski<TAB>tłumaczenie (%s, %d: wartości w tej samej kolejności).
+przy: 	cerca de: 
+ulica w pobliżu	calle cercana
+Karetka	Ambulancia
+Taxi	Taxi
+Zatrąb, aby przyjąć kolejne zlecenie	Toca el claxon para aceptar el siguiente trabajo
+ZLECENIE ANULOWANE	TRABAJO CANCELADO
+Centrala: brak zgłoszeń w tej okolicy	Central: no hay avisos en esta zona
+najbliższy szpital (%s) jest %s stąd	el hospital más cercano (%s) está a %s
+Centrala: brak klientów w tej okolicy	Central: no hay clientes en esta zona
+Wróć do miasta.	Vuelve a la ciudad.
+CENTRALA → KARETKA	CENTRAL → AMBULANCIA
+CENTRALA → TAXI	CENTRAL → TAXI
+Miejsce: 	Lugar: 
+Klient zmienił zdanie: brak drogi do celu.	El cliente cambió de idea: no hay ruta al destino.
+Klient wsiadł	Cliente a bordo
+Kurs do: %s (%s)	Viaje a: %s (%s)
+%.1f mili	%.1f millas
+Ranny na pokładzie	Herido a bordo
+Jedź do: %s. Stan pacjenta: 100%%	Conduce a: %s. Estado del paciente: 100%%
+ZLECENIE WYKONANE	TRABAJO COMPLETADO
+Premia x2: pacjent dowieziony w 100%	Bonificación x2: paciente entregado al 100%
+Pacjent przekazany (stan %d%%)	Paciente entregado (estado %d%%)
+Pacjent dowieziony: 	Paciente entregado: 
+PACJENT DOWIEZIONY	PACIENTE ENTREGADO
+Brak zapłaty	Sin pago
+karetka mocno uszkodzona (%d%%)	ambulancia muy dañada (%d%%)
+Dowieziony, karetka uszkodzona	Entregado, ambulancia dañada
+stłuczki: zapłata %d%%	choques: pago %d%%
+napiwek 	propina 
+bez napiwku	sin propina
+KURS ZAKOŃCZONY	VIAJE TERMINADO
+Kurs: 	Viaje: 
+Klient niezadowolony	Cliente insatisfecho
+zapłata za kurs: %d%%	pago del viaje: %d%%
+Stan pacjenta: %d%% → %d%%	Estado del paciente: %d%% → %d%%
+Zginąłeś. Zlecenie przepadło.	Has muerto. El trabajo se ha perdido.
+Pojazd zniszczony.	Vehículo destruido.
+Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.	Te busca la policía. El cliente se bajó y llamó a otro taxi.
+Wróć za kierownicę w ciągu 45 s	Vuelve al volante en 45 s
+inaczej zlecenie przepadnie	o el trabajo se perderá
+Opuściłeś pojazd.	Has dejado el vehículo.
+Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.	El cliente se rindió: el viaje fue demasiado largo. Se bajó sin pagar.
+Za późno: rannego zabrała inna karetka.	Demasiado tarde: otra ambulancia se llevó al herido.
+Za późno: klient wezwał inną taksówkę.	Demasiado tarde: el cliente llamó a otro taxi.
+Pacjent wypadł z karetki!	¡El paciente se cayó de la ambulancia!
+Klient wysiadł w trakcie kursu.	El cliente se bajó durante el viaje.
+Pacjent zmarł w transporcie.	El paciente murió durante el traslado.
+Anulowałeś zlecenie.	Has cancelado el trabajo.
+ZLECENIA WYŁĄCZONE	TRABAJOS DESACTIVADOS
+Zakończyłeś dyżur.	Has terminado el turno.
+ZLECENIA KARETKI WŁĄCZONE	TRABAJOS DE AMBULANCIA ACTIVADOS
+ZLECENIA TAXI WŁĄCZONE	TRABAJOS DE TAXI ACTIVADOS
+Czekaj na zgłoszenie z centrali.	Espera un aviso de la central.
+Przytrzymaj klakson 3 s, aby zakończyć.	Mantén el claxon 3 s para terminar.
+ZLECENIA NIE DZIAŁAJĄ	TRABAJOS NO DISPONIBLES
+gdy jesteś poszukiwany przez policję	mientras te busca la policía
+[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.	[ViceJobs] Sube a una ambulancia o un taxi como conductor.
+[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] Es la versión civil del coche. Viajes solo en un taxi con letrero TAXI en el techo (Stanier G2, Minivan).
+[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] Trabajos: ambulancia o taxi con letrero TAXI en el techo (Stanier G2, Minivan).
+Centrala: brak zleceń	Central: no hay trabajos
+Jesteś poszukiwany przez policję.	Te busca la policía.
+Centrala wstrzymuje zgłoszenia	La central retiene los avisos
+jesteś poszukiwany	te buscan
+[ViceJobs] Nie masz zlecenia ani dyżuru.	[ViceJobs] No tienes trabajo ni turno.
+[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).	[Test] El personaje se sentó en el asiento %d tras %.1f s (TASK_ENTER_VEHICLE funciona).
+[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).	[Test] El personaje no subió en 22 s: lo meto dentro (SET_PED_INTO_VEHICLE).
+[Test] Postać wysiada.	[Test] El personaje se baja.
+[Test] Postać nie siedzi w pojeździe: odchodzi.	[Test] El personaje no está en el vehículo: se va.
+[Test] Wsiądź do pojazdu jako kierowca.	[Test] Sube a un vehículo como conductor.
+[Test] Najpierw zakończ zlecenie.	[Test] Termina primero el trabajo.
+[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).	[Test] El juego no creó el personaje (detalles en ViceHook.log).
+[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).	[Test] No hay asiento libre (IS_VEHICLE_SEAT_FREE).
+[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.	[Test] El personaje %s junto al vehículo sube al asiento %d. Quédate quieto.
+wtyczka działa tylko z GTA VI 1.0.2.1	el plugin solo funciona con GTA VI 1.0.2.1
+błąd w kodzie gry, wypłaty wyłączone do restartu gry	error en el código del juego, pagos desactivados hasta reiniciar el juego
+brak konta, na które można wpłacić	no hay cuenta donde ingresar
+portfel jest pełny	la cartera está llena
+gra nie przyjęła tej kwoty	el juego no aceptó esta cantidad
+gra odrzuciła wypłatę	el juego rechazó el pago
+ta postać nie ma własnego portfela	este personaje no tiene cartera propia
+gotówka	efectivo
+[Bank] Ponawiam %d przelew(y).	[Bank] Reintentando %d transferencia(s).
+[Bank] Nie ma nieudanych przelewów.	[Bank] No hay transferencias fallidas.
+gotówka i BuckMe	efectivo y BuckMe
+[Bank] %s: przelew %s zaksięgowany (saldo %s).	[Bank] %s: transferencia %s registrada (saldo %s).
+[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.	[Bank] El efectivo superaría $20.000 (límite del juego), así que el pago fue a BuckMe.
+[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.	[Bank] El juego no aceptó efectivo, así que el pago fue a BuckMe.
+[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.	[Bank] La cartera llegó a $20.000 (límite del juego): el resto fue a BuckMe.
+[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.	[Bank] La cartera llegó a $20.000 (límite del juego) y BuckMe no aceptó el resto.
+[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).	[Bank] La transferencia %s falló: %s. Puedes repetirla en el menú (Diagnóstico).
+[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.	[Bank] El plugin ViceJobsBank.asi no funciona: %s espera el pago. Instálalo con el instalador de ViceJobs.
+ | czeka 	 | pendiente 
+ | nieudane: 	 | fallidas: 
+Wypłaty na %s: wtyczka ViceJobsBank nie działa	Pagos a %s: el plugin ViceJobsBank no funciona
+Wypłaty na %s: wtyczka czeka, aż postać będzie w grze	Pagos a %s: el plugin espera a que el personaje esté en el juego
+Wypłaty: wtyczka nieaktywna (	Pagos: plugin inactivo (
+Wypłaty na %s | BuckMe %s, gotówka %s%s	Pagos a %s | BuckMe %s, efectivo %s%s
+[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.	[Bank] El plugin ViceJobsBank.asi no funciona (sin bank_status.txt reciente). Debe estar en la carpeta mods junto a ViceMenu.asi.
+[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s	[Bank] Plugin %s: %s%s | BuckMe %s, efectivo %s, pago en efectivo: %s
+[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.	[Bank] Pendientes %d (%s), fallidas %d, pagado en total %s.
+ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N	ViceJobs: la tecla %s no funciona en ViceMenu; se queda N
+Status: dyżur (%s), czekasz na zgłoszenie	Estado: de servicio (%s), esperando un aviso
+Status: wolny. Zatrąb (%s) w karetce lub taksówce.	Estado: libre. Toca el claxon (%s) en una ambulancia o un taxi.
+łączenie z centralą	conectando con la central
+jazda do rannego	yendo hacia el herido
+jazda po klienta	recogiendo al cliente
+jazda do szpitala	yendo al hospital
+kurs do celu	yendo al destino
+pasażer wysiada	el pasajero se baja
+Status: 	Estado: 
+[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).	[ViceJobs] Ningún hospital está a menos de 600 m (el más cercano: %s).
+[ViceJobs] Zapisano podjazd: %s (promień 15 m).	[ViceJobs] Entrada guardada: %s (radio 15 m).
+[Diagnostyka] Nie jesteś w pojeździe.	[Diagnóstico] No estás en un vehículo.
+[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s	[Diagnóstico] Modelo %s (0x%X), tipo: %s, conductor: %s
+[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)	[Diagnóstico] Taxi: %s (piezas TAXI: %d, lista de piezas %s)
+nie (wersja cywilna)	no (versión civil)
+pełna	completa
+niepełna	incompleta
+[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s	[Diagnóstico] Salud %d/%d, carrocería %.0f, motor %.0f, velocidad %.1f m/s
+[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d	[Diagnóstico] Carretera aquí: %s | prueba de carreteras: %s (%d sí / %d no) | puntos de carretera: %d
+[Diagnostyka] Test znacznika działa tylko bez zlecenia.	[Diagnóstico] La prueba del marcador solo funciona sin trabajo.
+[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.	[Diagnóstico] Marcador 30 m delante de ti (id %s). Desaparece en 30 s.
+[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.	[Diagnóstico] El juego no creó el marcador (BLIP_ADD_FOR_COORDS). Detalles en ViceHook.log.
+[Diagnostyka] Test trasy działa tylko bez zlecenia.	[Diagnóstico] La prueba de ruta solo funciona sin trabajo.
+[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.	[Diagnóstico] Punto de ruta 300 m delante de ti: el juego debería mostrar la ruta GPS. Desaparece en 30 s.
+[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).	[Diagnóstico] El punto de ruta no funcionó (detalles en ViceHook.log).
+nie działa	no funciona
+[Diagnostyka] Raport zapisany w ViceHook.log.	[Diagnóstico] Informe guardado en ViceHook.log.
+Zarobiono: %s | karetka %d, taxi %d, nieudane %d	Ganado: %s | ambulancia %d, taxi %d, fallidos %d
+Włącz zlecenia (jak klakson)	Activar trabajos (como el claxon)
+Zakończ zlecenia (jak klakson przez 3 s)	Terminar trabajos (como mantener el claxon 3 s)
+Ustawienia	Ajustes
+Ostatnie zlecenia	Últimos trabajos
+Diagnostyka	Diagnóstico
+Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy	Claxon: %s activa los trabajos, mantenerlo 3 s los termina
+Automatycznie (jak VODKA)	Automático (como VODKA)
+Klawisz klaksonu	Tecla del claxon
+Klakson z pada (L3, eksperymentalne)	Claxon desde el mando (L3, experimental)
+Wypłata na	Pago a
+Trasa GPS do celu (waypoint)	Ruta GPS al destino (punto de ruta)
+Pasażerowie jako postacie	Pasajeros como personajes
+Dodatkowy różowy znacznik celu	Marcador rosa adicional del destino
+Promień zatrzymania przy pasażerze	Radio de parada junto al pasajero
+Zapamiętuj drogi podczas jazdy	Recordar carreteras al conducir
+Zapisz tu podjazd najbliższego szpitala	Guardar aquí la entrada del hospital más cercano
+Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 	Hospitales: St. Vitus (Vice Beach), Vice City Hospital, Capri | entradas propias: 
+Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).	Taxis: Stanier G2 / Minivan / Vivanite con letrero TAXI en el techo (el color da igual).
+Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s	Ganado: %s | pagado al juego: %s | mejor: %s | recorrido: %s
+Brak zleceń.	Aún no hay trabajos.
+ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
+Miejsca: %d | punkty dróg: %d | test dróg: %s	Lugares: %d | puntos de carretera: %d | prueba de carreteras: %s
+Pojazd: model i stan	Vehículo: modelo y estado
+Czy tu jest droga?	¿Hay carretera aquí?
+Stan wtyczki bankowej	Estado del plugin bancario
+Przelew testowy $1	Transferencia de prueba $1
+[Bank] Przelew testowy $1 na %s wysłany do wtyczki.	[Bank] Transferencia de prueba de $1 a %s enviada al plugin.
+Ponów nieudane przelewy	Repetir transferencias fallidas
+Test trasy GPS (30 s)	Prueba de ruta GPS (30 s)
+Test znacznika (30 s)	Prueba de marcador (30 s)
+Test pasażera (wsiada i wysiada)	Prueba de pasajero (sube y baja)
+Test napisu i dźwięku	Prueba de texto y sonido
+[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.	[Diagnóstico] Funciona un plugin ViceJobsBank antiguo (%s): reinicia el juego para cargar el nuevo.
+Test napisu na środku ekranu	Prueba del texto en pantalla
+Test głosu pasażera	Prueba de voz del pasajero
+[Diagnostyka] Wsiądź do pojazdu z pasażerem.	[Diagnóstico] Sube a un vehículo con un pasajero.
+[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.	[Diagnóstico] El pasajero del asiento %s debería decir algo.
+[Diagnostyka] Brak pasażera w pojeździe.	[Diagnóstico] No hay pasajero en el vehículo.
+Zapisz raport do ViceHook.log	Guardar informe en ViceHook.log
+Wyczyść zapamiętane drogi	Borrar carreteras recordadas
+[Diagnostyka] Zapamiętane drogi wyczyszczone.	[Diagnóstico] Carreteras recordadas borradas.
+ViceJobs: błąd (szczegóły w ViceHook.log): 	ViceJobs: error (detalles en ViceHook.log): 
+ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.	ViceJobs: demasiados errores, mod en pausa. Envía ViceHook.log al autor; Reload Lua mods lo vuelve a iniciar.
+[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.	[Bank] Las ganancias de ViceJobs 0.1.0 (%s) van a %s.
+ViceJobs: ustawienia	ViceJobs: ajustes
+ViceJobs: ostatnie zlecenia	ViceJobs: últimos trabajos
+ViceJobs: diagnostyka	ViceJobs: diagnóstico
+ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.	ViceJobs %s: toca el claxon (%s) en una ambulancia o un taxi para activar los trabajos.
+Wypadek drogowy, kierowca z urazem głowy	Accidente de tráfico, conductor con herida en la cabeza
+Potrącenie pieszego	Atropello de peatón
+Zasłabnięcie na chodniku	Desmayo en la acera
+Upadek z wysokości, podejrzenie złamania	Caída desde altura, posible fractura
+Silny ból w klatce piersiowej	Fuerte dolor en el pecho
+Reakcja alergiczna	Reacción alérgica
+Udar cieplny	Golpe de calor
+Wypadek motocyklisty	Accidente de moto
+Atak astmy	Ataque de asma
+Rozcięta ręka, silne krwawienie	Corte en la mano, sangrado intenso
+Skręcona kostka, pacjent nie może iść	Tobillo torcido, el paciente no puede andar
+Omdlenie w kolejce do sklepu	Desmayo en la cola de una tienda
+Klient czeka	Un cliente espera
+Turystka z walizką czeka	Una turista con maleta espera
+Spieszący się biznesmen czeka	Un empresario con prisa espera
+Para po kolacji czeka	Una pareja tras la cena espera
+Klient po imprezie czeka	Un cliente tras una fiesta espera
+Starszy pan z zakupami czeka	Un señor mayor con la compra espera
+BuckMe (konto w telefonie)	BuckMe (cuenta en el teléfono)

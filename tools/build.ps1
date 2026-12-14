@@ -2,7 +2,7 @@
 #   dist\vicejobs-<version>.zip            the Lua mod: every file under scripts/vicejobs/, the layout ViceMenu reads
 #                                          (beside ViceMenu.asi) and ViceHook's installer takes (install.bat -Mod <zip>)
 #   dist\ViceJobsBank.asi                  the payout plugin (built by bank/build.sh), for the mods folder
-#   dist\ViceJobs-<version>-instalator.zip the one-click installer (Zainstaluj ViceJobs.bat) with both inside
+#   dist\ViceJobs-<version>-installer.zip the one-click installer (Install ViceJobs.bat) with both inside
 # Runs the offline tests first (tools/test.lua, then tools/fuzz.lua with -Fuzz seeds) with a Lua 5.4.
 #   pwsh tools/build.ps1 [-Lua lua5.4] [-SkipTests] [-Fuzz 10] [-Plugin bank/build/ViceJobsBank.asi] [-NoPlugin]
 [CmdletBinding()]
@@ -61,7 +61,7 @@ try {
         $rel = $f.FullName.Substring($base.Length).TrimStart('\', '/').Replace('\', '/')
         Add-File $zip $f.FullName "scripts/$id/$rel"
     }
-    foreach ($doc in 'README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE.md') {
+    foreach ($doc in 'README.md', 'README.pl.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE.md') {
         $f = Join-Path $root $doc
         if (Test-Path -LiteralPath $f) { Add-File $zip $f "scripts/$id/$doc" }
     }
@@ -74,15 +74,15 @@ if ($Plugin) { Copy-Item -LiteralPath $Plugin -Destination $pluginOut }
 
 # 3. The installer zip: one folder with the .bat, the script, the mod zip, the plugin and the docs.
 $top = "ViceJobs-$version"
-$instZip = Join-Path $dist "ViceJobs-$version-instalator.zip"
+$instZip = Join-Path $dist "ViceJobs-$version-installer.zip"
 if (Test-Path -LiteralPath $instZip) { Remove-Item -LiteralPath $instZip }
 $zip = [IO.Compression.ZipFile]::Open($instZip, 'Create')
 try {
-    Add-File $zip (Join-Path $root 'installer/Zainstaluj ViceJobs.bat') "$top/Zainstaluj ViceJobs.bat"
+    Add-File $zip (Join-Path $root 'installer/Install ViceJobs.bat') "$top/Install ViceJobs.bat"
     Add-File $zip (Join-Path $root 'installer/install-vicejobs.ps1') "$top/install-vicejobs.ps1"
     Add-File $zip $modZip "$top/$id-$version.zip"
     if ($Plugin) { Add-File $zip $Plugin "$top/ViceJobsBank.asi" }
-    foreach ($doc in 'README.md', 'LICENSE', 'NOTICE.md') { Add-File $zip (Join-Path $root $doc) "$top/$doc" }
+    foreach ($doc in 'README.md', 'README.pl.md', 'LICENSE', 'NOTICE.md') { Add-File $zip (Join-Path $root $doc) "$top/$doc" }
 } finally { $zip.Dispose() }
 
 foreach ($z in $modZip, $instZip) {
@@ -90,3 +90,10 @@ foreach ($z in $modZip, $instZip) {
     $check = [IO.Compression.ZipFile]::OpenRead($z)
     try { $check.Entries | ForEach-Object { Write-Host ("  {0,8}  {1}" -f $_.Length, $_.FullName) } } finally { $check.Dispose() }
 }
+
+# 4. SHA256SUMS.txt for the release page (Get-FileHash -Algorithm SHA256 on Windows gives the same).
+$sums = foreach ($f in @($modZip, $instZip) + @(if ($Plugin) { $pluginOut })) {
+    "{0}  {1}" -f (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower(), (Split-Path -Leaf $f)
+}
+Set-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') -Value $sums -Encoding ascii
+Write-Host "Made $(Join-Path $dist 'SHA256SUMS.txt')"

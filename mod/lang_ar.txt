@@ -1,0 +1,197 @@
+# ViceJobs: ar. Wiersz: tekst polski<TAB>tłumaczenie (%s, %d: wartości w tej samej kolejności).
+przy: 	قرب: 
+ulica w pobliżu	شارع قريب
+Karetka	إسعاف
+Taxi	تاكسي
+Zatrąb, aby przyjąć kolejne zlecenie	اضغط البوق لقبول المهمة التالية
+ZLECENIE ANULOWANE	أُلغيت المهمة
+Centrala: brak zgłoszeń w tej okolicy	المركز: لا بلاغات في هذه المنطقة
+najbliższy szpital (%s) jest %s stąd	أقرب مستشفى (%s) على بعد %s
+Centrala: brak klientów w tej okolicy	المركز: لا زبائن في هذه المنطقة
+Wróć do miasta.	عد إلى المدينة.
+CENTRALA → KARETKA	المركز ← الإسعاف
+CENTRALA → TAXI	المركز ← التاكسي
+Miejsce: 	المكان: 
+Klient zmienił zdanie: brak drogi do celu.	غيّر الزبون رأيه: لا يوجد طريق إلى الوجهة.
+Klient wsiadł	ركب الزبون
+Kurs do: %s (%s)	الرحلة إلى: %s (%s)
+%.1f mili	%.1f ميل
+Ranny na pokładzie	مصاب على متن الإسعاف
+Jedź do: %s. Stan pacjenta: 100%%	توجّه إلى: %s. حالة المريض: 100%%
+ZLECENIE WYKONANE	اكتملت المهمة
+Premia x2: pacjent dowieziony w 100%	مكافأة x2: وصل المريض بحالة 100%
+Pacjent przekazany (stan %d%%)	سُلّم المريض (الحالة %d%%)
+Pacjent dowieziony: 	وصل المريض: 
+PACJENT DOWIEZIONY	وصل المريض
+Brak zapłaty	لا أجر
+karetka mocno uszkodzona (%d%%)	الإسعاف متضرر بشدة (%d%%)
+Dowieziony, karetka uszkodzona	وصل، الإسعاف متضرر
+stłuczki: zapłata %d%%	الاصطدامات: الأجر %d%%
+napiwek 	بقشيش 
+bez napiwku	بلا بقشيش
+KURS ZAKOŃCZONY	انتهت الرحلة
+Kurs: 	الرحلة: 
+Klient niezadowolony	زبون غير راضٍ
+zapłata za kurs: %d%%	أجر الرحلة: %d%%
+Stan pacjenta: %d%% → %d%%	حالة المريض: %d%% ← %d%%
+Zginąłeś. Zlecenie przepadło.	لقد متّ. ضاعت المهمة.
+Pojazd zniszczony.	دُمّرت المركبة.
+Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.	أنت مطلوب. نزل الزبون وطلب تاكسي آخر.
+Wróć za kierownicę w ciągu 45 s	عد إلى المقود خلال 45 ث
+inaczej zlecenie przepadnie	وإلا ستضيع المهمة
+Opuściłeś pojazd.	لقد غادرت المركبة.
+Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.	استسلم الزبون: طالت الرحلة كثيرًا. نزل دون أن يدفع.
+Za późno: rannego zabrała inna karetka.	فات الأوان: أخذ إسعاف آخر المصاب.
+Za późno: klient wezwał inną taksówkę.	فات الأوان: طلب الزبون تاكسي آخر.
+Pacjent wypadł z karetki!	سقط المريض من الإسعاف!
+Klient wysiadł w trakcie kursu.	نزل الزبون أثناء الرحلة.
+Pacjent zmarł w transporcie.	توفي المريض أثناء النقل.
+Anulowałeś zlecenie.	ألغيت المهمة.
+ZLECENIA WYŁĄCZONE	المهام متوقفة
+Zakończyłeś dyżur.	أنهيت مناوبتك.
+ZLECENIA KARETKI WŁĄCZONE	مهام الإسعاف مفعّلة
+ZLECENIA TAXI WŁĄCZONE	مهام التاكسي مفعّلة
+Czekaj na zgłoszenie z centrali.	انتظر بلاغًا من المركز.
+Przytrzymaj klakson 3 s, aby zakończyć.	اضغط البوق 3 ث للإنهاء.
+ZLECENIA NIE DZIAŁAJĄ	المهام غير متاحة
+gdy jesteś poszukiwany przez policję	ما دامت الشرطة تطاردك
+[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.	[ViceJobs] اركب إسعافًا أو تاكسي كسائق.
+[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] هذه النسخة المدنية من السيارة. الرحلات فقط في تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan).
+[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] المهام: إسعاف أو تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan).
+Centrala: brak zleceń	المركز: لا مهام
+Jesteś poszukiwany przez policję.	الشرطة تطاردك.
+Centrala wstrzymuje zgłoszenia	المركز يوقف البلاغات
+jesteś poszukiwany	أنت مطلوب
+[ViceJobs] Nie masz zlecenia ani dyżuru.	[ViceJobs] ليست لديك مهمة ولا مناوبة.
+[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).	[Test] جلست الشخصية في المقعد %d بعد %.1f ث (TASK_ENTER_VEHICLE يعمل).
+[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).	[Test] لم تركب الشخصية خلال 22 ث: أنقلها إلى الداخل (SET_PED_INTO_VEHICLE).
+[Test] Postać wysiada.	[Test] الشخصية تنزل.
+[Test] Postać nie siedzi w pojeździe: odchodzi.	[Test] الشخصية ليست في المركبة: تبتعد.
+[Test] Wsiądź do pojazdu jako kierowca.	[Test] اركب مركبة كسائق.
+[Test] Najpierw zakończ zlecenie.	[Test] أنهِ المهمة أولًا.
+[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).	[Test] لم تُنشئ اللعبة الشخصية (التفاصيل في ViceHook.log).
+[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).	[Test] لا مقعد فارغ (IS_VEHICLE_SEAT_FREE).
+[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.	[Test] الشخصية %s بجانب المركبة تركب المقعد %d. ابقَ في مكانك.
+wtyczka działa tylko z GTA VI 1.0.2.1	الإضافة تعمل فقط مع GTA VI 1.0.2.1
+błąd w kodzie gry, wypłaty wyłączone do restartu gry	خطأ في شيفرة اللعبة، الدفعات متوقفة حتى إعادة تشغيل اللعبة
+brak konta, na które można wpłacić	لا يوجد حساب للإيداع
+portfel jest pełny	المحفظة ممتلئة
+gra nie przyjęła tej kwoty	لم تقبل اللعبة هذا المبلغ
+gra odrzuciła wypłatę	رفضت اللعبة الدفعة
+ta postać nie ma własnego portfela	ليس لهذه الشخصية محفظة خاصة
+gotówka	نقدًا
+[Bank] Ponawiam %d przelew(y).	[Bank] إعادة محاولة %d تحويل.
+[Bank] Nie ma nieudanych przelewów.	[Bank] لا تحويلات فاشلة.
+gotówka i BuckMe	نقدًا وBuckMe
+[Bank] %s: przelew %s zaksięgowany (saldo %s).	[Bank] %s: سُجّل التحويل %s (الرصيد %s).
+[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.	[Bank] كان النقد سيتجاوز $20,000 (حد اللعبة)، فذهبت الدفعة إلى BuckMe.
+[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.	[Bank] لم تقبل اللعبة النقد، فذهبت الدفعة إلى BuckMe.
+[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.	[Bank] بلغت المحفظة $20,000 (حد اللعبة): ذهب الباقي إلى BuckMe.
+[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.	[Bank] بلغت المحفظة $20,000 (حد اللعبة)، ولم يقبل BuckMe الباقي.
+[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).	[Bank] فشل التحويل %s: %s. يمكنك إعادته من القائمة (التشخيص).
+[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.	[Bank] إضافة ViceJobsBank.asi لا تعمل: %s بانتظار الدفع. ثبّتها بمثبّت ViceJobs.
+ | czeka 	 | بانتظار 
+ | nieudane: 	 | فاشلة: 
+Wypłaty na %s: wtyczka ViceJobsBank nie działa	الدفع إلى %s: إضافة ViceJobsBank لا تعمل
+Wypłaty na %s: wtyczka czeka, aż postać będzie w grze	الدفع إلى %s: الإضافة تنتظر دخول الشخصية إلى اللعبة
+Wypłaty: wtyczka nieaktywna (	الدفعات: الإضافة غير نشطة (
+Wypłaty na %s | BuckMe %s, gotówka %s%s	الدفع إلى %s | BuckMe %s، نقدًا %s%s
+[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.	[Bank] إضافة ViceJobsBank.asi لا تعمل (لا يوجد bank_status.txt حديث). يجب أن تكون في مجلد mods بجانب ViceMenu.asi.
+[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s	[Bank] الإضافة %s: %s%s | BuckMe %s، نقدًا %s، الدفع نقدًا: %s
+[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.	[Bank] بانتظار %d (%s)، فاشلة %d، المدفوع إجمالًا %s.
+ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N	ViceJobs: المفتاح %s لا يعمل في ViceMenu؛ يبقى N
+Status: dyżur (%s), czekasz na zgłoszenie	الحالة: في المناوبة (%s)، بانتظار بلاغ
+Status: wolny. Zatrąb (%s) w karetce lub taksówce.	الحالة: متاح. اضغط البوق (%s) في إسعاف أو تاكسي.
+łączenie z centralą	الاتصال بالمركز
+jazda do rannego	في الطريق إلى المصاب
+jazda po klienta	في الطريق إلى الزبون
+jazda do szpitala	في الطريق إلى المستشفى
+kurs do celu	في الطريق إلى الوجهة
+pasażer wysiada	الراكب ينزل
+Status: 	الحالة: 
+[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).	[ViceJobs] لا يوجد مستشفى أقرب من 600 م (الأقرب: %s).
+[ViceJobs] Zapisano podjazd: %s (promień 15 m).	[ViceJobs] حُفظ المدخل: %s (نصف قطر 15 م).
+[Diagnostyka] Nie jesteś w pojeździe.	[التشخيص] لست في مركبة.
+[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s	[التشخيص] الطراز %s (0x%X)، النوع: %s، السائق: %s
+[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)	[التشخيص] تاكسي: %s (قطع TAXI: %d، قائمة القطع %s)
+nie (wersja cywilna)	لا (نسخة مدنية)
+pełna	كاملة
+niepełna	ناقصة
+[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s	[التشخيص] الصحة %d/%d، الهيكل %.0f، المحرك %.0f، السرعة %.1f م/ث
+[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d	[التشخيص] طريق هنا: %s | اختبار الطرق: %s (%d نعم / %d لا) | نقاط الطرق: %d
+[Diagnostyka] Test znacznika działa tylko bez zlecenia.	[التشخيص] اختبار العلامة يعمل فقط دون مهمة.
+[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.	[التشخيص] علامة على بعد 30 م أمامك (id %s). تختفي بعد 30 ث.
+[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.	[التشخيص] لم تُنشئ اللعبة العلامة (BLIP_ADD_FOR_COORDS). التفاصيل في ViceHook.log.
+[Diagnostyka] Test trasy działa tylko bez zlecenia.	[التشخيص] اختبار المسار يعمل فقط دون مهمة.
+[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.	[التشخيص] نقطة طريق على بعد 300 م أمامك: يجب أن تعرض اللعبة مسار GPS. تختفي بعد 30 ث.
+[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).	[التشخيص] لم تعمل نقطة الطريق (التفاصيل في ViceHook.log).
+nie działa	لا يعمل
+[Diagnostyka] Raport zapisany w ViceHook.log.	[التشخيص] حُفظ التقرير في ViceHook.log.
+Zarobiono: %s | karetka %d, taxi %d, nieudane %d	المكسب: %s | إسعاف %d، تاكسي %d، فاشلة %d
+Włącz zlecenia (jak klakson)	تشغيل المهام (مثل البوق)
+Zakończ zlecenia (jak klakson przez 3 s)	إنهاء المهام (مثل البوق 3 ث)
+Ustawienia	الإعدادات
+Ostatnie zlecenia	آخر المهام
+Diagnostyka	التشخيص
+Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy	البوق: %s يشغّل المهام، والضغط 3 ث ينهيها
+Automatycznie (jak VODKA)	تلقائي (مثل VODKA)
+Klawisz klaksonu	مفتاح البوق
+Klakson z pada (L3, eksperymentalne)	البوق من يد التحكم (L3، تجريبي)
+Wypłata na	الدفع إلى
+Trasa GPS do celu (waypoint)	مسار GPS إلى الهدف (نقطة طريق)
+Pasażerowie jako postacie	الركاب كشخصيات
+Dodatkowy różowy znacznik celu	علامة وردية إضافية للهدف
+Promień zatrzymania przy pasażerze	نصف قطر التوقف عند الراكب
+Zapamiętuj drogi podczas jazdy	تذكّر الطرق أثناء القيادة
+Zapisz tu podjazd najbliższego szpitala	احفظ هنا مدخل أقرب مستشفى
+Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 	المستشفيات: St. Vitus (Vice Beach)، Vice City Hospital، Capri | مداخل خاصة: 
+Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).	التاكسي: Stanier G2 / Minivan / Vivanite عليها لافتة TAXI على السقف (اللون لا يهم).
+Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s	المكسب: %s | المدفوع في اللعبة: %s | الأفضل: %s | المسافة: %s
+Brak zleceń.	لا مهام بعد.
+ViceJobs %s, ViceHook %s	ViceJobs %s، ViceHook %s
+Miejsca: %d | punkty dróg: %d | test dróg: %s	الأماكن: %d | نقاط الطرق: %d | اختبار الطرق: %s
+Pojazd: model i stan	المركبة: الطراز والحالة
+Czy tu jest droga?	هل يوجد طريق هنا؟
+Stan wtyczki bankowej	حالة إضافة البنك
+Przelew testowy $1	تحويل تجريبي $1
+[Bank] Przelew testowy $1 na %s wysłany do wtyczki.	[Bank] أُرسل تحويل تجريبي بقيمة $1 إلى %s للإضافة.
+Ponów nieudane przelewy	إعادة التحويلات الفاشلة
+Test trasy GPS (30 s)	اختبار مسار GPS (30 ث)
+Test znacznika (30 s)	اختبار العلامة (30 ث)
+Test pasażera (wsiada i wysiada)	اختبار الراكب (يركب وينزل)
+Test napisu i dźwięku	اختبار النص والصوت
+[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.	[التشخيص] تعمل إضافة ViceJobsBank قديمة (%s): أعد تشغيل اللعبة لتحميل الجديدة.
+Test napisu na środku ekranu	اختبار النص على الشاشة
+Test głosu pasażera	اختبار صوت الراكب
+[Diagnostyka] Wsiądź do pojazdu z pasażerem.	[التشخيص] اركب مركبة فيها راكب.
+[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.	[التشخيص] يجب أن يقول الراكب في المقعد %s شيئًا.
+[Diagnostyka] Brak pasażera w pojeździe.	[التشخيص] لا راكب في المركبة.
+Zapisz raport do ViceHook.log	احفظ تقريرًا في ViceHook.log
+Wyczyść zapamiętane drogi	امسح الطرق المحفوظة
+[Diagnostyka] Zapamiętane drogi wyczyszczone.	[التشخيص] مُسحت الطرق المحفوظة.
+ViceJobs: błąd (szczegóły w ViceHook.log): 	ViceJobs: خطأ (التفاصيل في ViceHook.log): 
+ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.	ViceJobs: أخطاء كثيرة، أُوقف المود مؤقتًا. أرسل ViceHook.log إلى المؤلف؛ Reload Lua mods يعيد تشغيله.
+[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.	[Bank] أرباح ViceJobs 0.1.0 (%s) تذهب إلى %s.
+ViceJobs: ustawienia	ViceJobs: الإعدادات
+ViceJobs: ostatnie zlecenia	ViceJobs: آخر المهام
+ViceJobs: diagnostyka	ViceJobs: التشخيص
+ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.	ViceJobs %s: اضغط البوق (%s) في إسعاف أو تاكسي لتشغيل المهام.
+Wypadek drogowy, kierowca z urazem głowy	حادث سير، سائق مصاب في رأسه
+Potrącenie pieszego	دهس أحد المشاة
+Zasłabnięcie na chodniku	إغماء على الرصيف
+Upadek z wysokości, podejrzenie złamania	سقوط من مرتفع، يُشتبه بكسر
+Silny ból w klatce piersiowej	ألم شديد في الصدر
+Reakcja alergiczna	رد فعل تحسسي
+Udar cieplny	ضربة شمس
+Wypadek motocyklisty	حادث دراجة نارية
+Atak astmy	نوبة ربو
+Rozcięta ręka, silne krwawienie	جرح في اليد، نزيف شديد
+Skręcona kostka, pacjent nie może iść	التواء في الكاحل، المريض لا يستطيع المشي
+Omdlenie w kolejce do sklepu	إغماء في طابور متجر
+Klient czeka	زبون ينتظر
+Turystka z walizką czeka	سائحة بحقيبة تنتظر
+Spieszący się biznesmen czeka	رجل أعمال مستعجل ينتظر
+Para po kolacji czeka	زوجان بعد العشاء ينتظران
+Klient po imprezie czeka	زبون بعد حفلة ينتظر
+Starszy pan z zakupami czeka	رجل مسن مع مشترياته ينتظر
+BuckMe (konto w telefonie)	BuckMe (حساب في الهاتف)

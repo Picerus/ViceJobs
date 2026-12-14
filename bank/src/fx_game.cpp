@@ -518,12 +518,28 @@ void draw(uint64_t now) {
 
 }  // namespace
 
+// lang.txt for ViceJobs: VODKA's language (launcher-config.json in %APPDATA%\\app.skuza.vodka) and Windows'.
+void writeLanguage() {
+    std::string launcher, json;
+    wchar_t appdata[MAX_PATH] = {};
+    DWORD n = GetEnvironmentVariableW(L"APPDATA", appdata, MAX_PATH);
+    if (n > 0 && n < MAX_PATH && readText(std::wstring(appdata) + L"\\app.skuza.vodka\\launcher-config.json", &json))
+        launcher = vjfx::launcherLanguage(json);
+    wchar_t loc[LOCALE_NAME_MAX_LENGTH] = {};
+    char win[LOCALE_NAME_MAX_LENGTH] = {};
+    if (GetUserDefaultLocaleName(loc, LOCALE_NAME_MAX_LENGTH) > 0)
+        WideCharToMultiByte(CP_UTF8, 0, loc, -1, win, sizeof win, nullptr, nullptr);
+    writeText(g_dir + L"lang.txt", "launcher=" + launcher + "\nwindows=" + win + "\n");
+    log("language: VODKA \"%s\", Windows \"%s\"", launcher.c_str(), win);
+}
+
 void fxStart(const std::wstring& dir) {
     g_dir = dir;
     std::string text;
     if (readText(g_dir + L"fx.txt", &text)) g_lastSeq = vjfx::maxSeq(text);  // old commands are not replayed
     fileTime(g_dir + L"fx.txt", &g_fxTime);
     keyboardHandlerRegister(onKey);
+    writeLanguage();
 }
 
 void fxStop() { keyboardHandlerUnregister(onKey); }

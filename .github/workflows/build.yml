@@ -1,6 +1,5 @@
-# Każdy push i pull request: testy offline (Lua 5.4), host Lua ViceHooka, wtyczka wypłat i paczki w artefaktach.
-# Tag vX.Y.Z: wydanie w Releases z dist/ViceJobs-X.Y.Z-instalator.zip (instalator), dist/vicejobs-X.Y.Z.zip (mod Lua)
-# i dist/ViceJobsBank.asi (wtyczka wypłat na BuckMe / do gotówki).
+# Every push and pull request: offline tests (Lua 5.4), ViceMenu's real Lua host, the payout plugin, packages as
+# artifacts. A vX.Y.Z tag publishes a release with the installer, the Lua mod, the plugin and SHA256SUMS.txt.
 name: build
 on:
   push:
@@ -12,18 +11,21 @@ permissions:
   contents: write
 jobs:
   real-host:
-    # ViceJobs w prawdziwym hoście Lua ViceMenu (menu/luahost.cpp z ViceHook v0.9.0), zbudowanym na Linuksie.
+    # ViceJobs in ViceMenu's real Lua host (menu/luahost.cpp), built on Linux, for each supported ViceHook.
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        vicehook: [v0.9.0, v0.9.1]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Host Lua ViceHooka
-        run: tools/hostcheck/run.sh v0.9.0
+      - name: ViceHook Lua host ${{ matrix.vicehook }}
+        run: tools/hostcheck/run.sh ${{ matrix.vicehook }}
   plugin:
-    # ViceJobsBank.asi (Windows x64) z llvm-mingw; test protokołu plików natywnie.
+    # ViceJobsBank.asi (Windows x64) with llvm-mingw; the file protocol tests run natively.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Wtyczka wypłat
+      - name: Payout plugin
         run: bash bank/build.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -40,10 +42,10 @@ jobs:
           path: bank/build
       - name: Lua 5.4
         run: sudo apt-get update && sudo apt-get install -y lua5.4
-      - name: Testy i paczki
+      - name: Tests and packages
         shell: pwsh
         run: ./tools/build.ps1 -Lua lua5.4 -Fuzz 15
-      - name: Wersja z tagu zgodna z manifest.ini
+      - name: Tag matches manifest.ini
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           want="${GITHUB_REF_NAME#v}"
@@ -55,12 +57,22 @@ jobs:
           path: |
             dist/*.zip
             dist/ViceJobsBank.asi
-      - name: Wydanie
+            dist/SHA256SUMS.txt
+      - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${GITHUB_REF_NAME#v}"
           awk "/^## $v/{f=1;next} /^## /{f=0} f" CHANGELOG.md > notes.md
-          printf '\n**Instalacja:** pobierz `ViceJobs-%s-instalator.zip`, rozpakuj i uruchom `Zainstaluj ViceJobs.bat` (wymaga ViceHook 0.9.0+). Instalator kopiuje mod Lua i wtyczkę wypłat `ViceJobsBank.asi`. Ręcznie: `install.bat -Mod vicejobs-%s.zip` z folderu ViceHooka i `ViceJobsBank.asi` do folderu mods (obok ViceMenu.asi).\n' "$v" "$v" >> notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/ViceJobsBank.asi --title "ViceJobs $v" --notes-file notes.md
+          cat >> notes.md <<NOTES
+
+          ## Install
+
+          1. Close the game.
+          2. Download \`ViceJobs-$v-installer.zip\`, extract it and run \`Install ViceJobs.bat\` (needs [ViceHook](https://github.com/0x000NULL/vicehook/releases) 0.9.0+).
+          3. Start the game through VODKA and press F4 → Lua mods → ViceJobs.
+
+          Manual: extract \`vicejobs-$v.zip\` into the \`mods\` folder next to \`vodka.exe\` and put \`ViceJobsBank.asi\` next to \`ViceMenu.asi\`. Check the files against \`SHA256SUMS.txt\`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/ViceJobsBank.asi dist/SHA256SUMS.txt --title "ViceJobs $v" --notes-file notes.md

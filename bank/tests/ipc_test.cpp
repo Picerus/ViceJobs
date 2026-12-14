@@ -88,6 +88,9 @@ int main() {
     check("fuel keeps a fifth of the burn", std::fabs(vjfx::fuelKeep(40.f, 39.f, 0.2f) - 39.8f) < 1e-4f);
     check("fuel refuel stays", vjfx::fuelKeep(20.f, 50.f, 0.2f) == 50.f);
 
+    check("launcher language", vjfx::launcherLanguage("{\"a\":1,\"language\": \"pt-BR\",\"x\":2}") == "pt-BR" &&
+                                    vjfx::launcherLanguage("{\"language\":\"auto\"}") == "auto" &&
+                                    vjfx::launcherLanguage("{}") == "" && vjfx::launcherLanguage("{\"language\":\"a b\"}") == "");
     printf("%s: %d passed, %d failed\n", g_fail ? "FAIL" : "PASS", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

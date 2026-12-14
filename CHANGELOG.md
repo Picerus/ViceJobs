@@ -1,5 +1,17 @@
 # Zmiany
 
+## 0.4.0
+
+- 13 languages, the same as VODKA: English, Polski, Deutsch, Español, Français, Italiano, Português (Brasil), Русский,
+  Türkçe, العربية, 한국어, 简体中文, 繁體中文. The language follows the VODKA launcher (otherwise Windows) and can be
+  changed in Settings → Język / Language.
+- Sounds at half volume.
+- English README with a Polish version, an English installer (`Install ViceJobs.bat`) and SHA256SUMS.txt in releases.
+
+## 0.3.5
+
+- Plugin: quieter sounds.
+
 ## 0.3.4
 
 - Klient staje na chodniku: wtyczka pyta grę o najbliższy chodnik (GET_SAFE_COORD_FOR_PED, tylko chodnik); bez
