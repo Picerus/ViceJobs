@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	TRABALHOS INDISPONÍVEIS
 while you are wanted by the police	enquanto você é procurado pela polícia
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Entre em uma ambulância ou táxi como motorista.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Esta é a versão civil do carro. Corridas só em táxi com placa TAXI no teto (Stanier G2, Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Trabalhos: ambulância ou táxi com placa TAXI no teto (Stanier G2, Minivan).
 Dispatch: no jobs	Central: nenhum trabalho
 You are wanted by the police.	Você é procurado pela polícia.
 Dispatch is holding calls	A central suspendeu os chamados
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (conta no celular)
 yes	sim
 no	não
 none	nenhum
+Tow truck	Guincho
+Dispatch: no cars to tow in this area	Central: nenhum carro para rebocar nesta área
+DISPATCH → TOW TRUCK	CENTRAL → GUINCHO
+Too late: another tow truck took the car.	Tarde demais: outro guincho levou o carro.
+Dispatch: the car is gone.	Central: o carro sumiu.
+The car was destroyed.	O carro foi destruído.
+The owner is defending the car!	O dono está defendendo o carro!
+Car hooked	Carro engatado
+Tow it to the impound lot: %s (%s)	Reboque-o ao pátio da polícia: %s (%s)
+Too late: the impound lot has closed the job.	Tarde demais: o pátio encerrou o trabalho.
+The car came off the hook.	O carro se soltou do gancho.
+Towed car damage: %d%%	Danos do carro rebocado: %d%%
+CAR IMPOUNDED	CARRO APREENDIDO
+car damage: %d%%	danos do carro: %d%%
+Towed: 	Rebocado: 
+TOW TRUCK JOBS ON	TRABALHOS DE GUINCHO LIGADOS
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Trabalhos: ambulância, táxi com placa TAXI no teto (Stanier G2, Minivan) ou guincho.
+driving to the car	indo até o carro
+getting in	entrando
+towing to the impound lot	rebocando ao pátio
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Saia do veículo primeiro.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] O ViceMenu não conhece este veículo.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] O jogo não criou o veículo (detalhes em ViceHook.log).
+ViceJobs: taxi	ViceJobs: táxi
+ViceJobs: tow truck	ViceJobs: guincho
+Tow truck jobs: %d	Trabalhos de guincho: %d
+Taxi settings	Configurações do táxi
+%g mi	%g milhas
+Customer at least	Cliente no mínimo a
+Customer at most	Cliente no máximo a
+Fare at least	Corrida no mínimo
+Fare at most	Corrida no máximo
+Pay multiplier	Multiplicador de ganhos
+Fares in any ordinary car	Corridas em qualquer carro comum
+Spawn a taxi	Gerar um táxi
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Cliente a %g-%g milhas, corrida de %g-%g milhas (as curtas mais vezes), ganhos x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Entre em um guincho (com gancho e guindaste) e buzine: a central manda você buscar um carro.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Engate-o e reboque ao pátio da polícia. Até $300 sem danos, nada com 80 % de danos.
+Spawn a tow truck	Gerar um guincho
+Shooting: a passer-by with a gunshot wound	Tiroteio: um pedestre baleado
+Street fight: a man with a knife wound	Briga de rua: um homem esfaqueado
+Two cars collided at a junction	Dois carros bateram num cruzamento
+Repossession: the owner stopped paying for the car	Retomada: o dono parou de pagar o carro
+Repossession: a leased car was not returned	Retomada: um carro de leasing não foi devolvido
+Unpaid parking fines: tow the car to the impound lot	Multas não pagas: reboque o carro ao pátio da polícia
+Abandoned car reported by the neighbours	Carro abandonado denunciado pelos vizinhos

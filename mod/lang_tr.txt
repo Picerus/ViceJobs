@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	İŞLER KULLANILAMIYOR
 while you are wanted by the police	polis seni ararken
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Ambulansa veya taksiye sürücü olarak bin.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Bu aracın sivil sürümü. Yolculuklar sadece tavanında TAXI tabelası olan takside (Stanier G2, Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] İşler: ambulans veya tavanında TAXI tabelası olan taksi (Stanier G2, Minivan).
 Dispatch: no jobs	Merkez: iş yok
 You are wanted by the police.	Polis seni arıyor.
 Dispatch is holding calls	Merkez çağrıları bekletiyor
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (telefondaki hesap)
 yes	evet
 no	hayır
 none	yok
+Tow truck	Çekici
+Dispatch: no cars to tow in this area	Merkez: bu bölgede çekilecek araç yok
+DISPATCH → TOW TRUCK	MERKEZ → ÇEKİCİ
+Too late: another tow truck took the car.	Çok geç: aracı başka bir çekici aldı.
+Dispatch: the car is gone.	Merkez: araç artık yok.
+The car was destroyed.	Araç yok oldu.
+The owner is defending the car!	Sahibi aracı savunuyor!
+Car hooked	Araç bağlandı
+Tow it to the impound lot: %s (%s)	Onu otoparka çek: %s (%s)
+Too late: the impound lot has closed the job.	Çok geç: yediemin otoparkı işi kapattı.
+The car came off the hook.	Araç kancadan kurtuldu.
+Towed car damage: %d%%	Çekilen aracın hasarı: %%%d
+CAR IMPOUNDED	ARAÇ OTOPARKTA
+car damage: %d%%	araç hasarı: %%%d
+Towed: 	Çekildi: 
+TOW TRUCK JOBS ON	ÇEKİCİ İŞLERİ AÇIK
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] İşler: ambulans, tavanında TAXI tabelası olan taksi (Stanier G2, Minivan) veya çekici.
+driving to the car	araca gidiliyor
+getting in	biniliyor
+towing to the impound lot	otoparka çekiliyor
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Önce araçtan in.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu bu aracı tanımıyor.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Oyun aracı oluşturmadı (ayrıntılar ViceHook.log içinde).
+ViceJobs: taxi	ViceJobs: taksi
+ViceJobs: tow truck	ViceJobs: çekici
+Tow truck jobs: %d	Çekici işleri: %d
+Taxi settings	Taksi ayarları
+%g mi	%g mil
+Customer at least	Müşteri en az
+Customer at most	Müşteri en çok
+Fare at least	Yolculuk en az
+Fare at most	Yolculuk en çok
+Pay multiplier	Kazanç çarpanı
+Fares in any ordinary car	Her sıradan araçla yolculuk
+Spawn a taxi	Taksi oluştur
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Müşteri %g-%g mil uzakta, yolculuk %g-%g mil (kısalar daha sık), kazanç x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Bir çekiciye (kancalı ve vinçli) bin ve korna çal: merkez seni bir araca gönderir.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Aracı bağla ve polis otoparkına çek. Hasarsız $300'a kadar, %80 hasarda hiçbir şey.
+Spawn a tow truck	Çekici oluştur
+Shooting: a passer-by with a gunshot wound	Silahlı saldırı: kurşun yarası olan bir yaya
+Street fight: a man with a knife wound	Sokak kavgası: bıçak yarası olan bir adam
+Two cars collided at a junction	Kavşakta iki araç çarpıştı
+Repossession: the owner stopped paying for the car	Haciz: sahibi araç taksitlerini ödemeyi bıraktı
+Repossession: a leased car was not returned	Haciz: kiralık araç iade edilmedi
+Unpaid parking fines: tow the car to the impound lot	Ödenmemiş cezalar: aracı polis otoparkına çek
+Abandoned car reported by the neighbours	Komşuların bildirdiği terk edilmiş araç

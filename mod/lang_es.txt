@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	TRABAJOS NO DISPONIBLES
 while you are wanted by the police	mientras te busca la policía
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Sube a una ambulancia o un taxi como conductor.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Es la versión civil del coche. Viajes solo en un taxi con letrero TAXI en el techo (Stanier G2, Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Trabajos: ambulancia o taxi con letrero TAXI en el techo (Stanier G2, Minivan).
 Dispatch: no jobs	Central: no hay trabajos
 You are wanted by the police.	Te busca la policía.
 Dispatch is holding calls	La central retiene los avisos
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (cuenta en el teléfono)
 yes	sí
 no	no
 none	ninguno
+Tow truck	Grúa
+Dispatch: no cars to tow in this area	Central: no hay coches que remolcar en esta zona
+DISPATCH → TOW TRUCK	CENTRAL → GRÚA
+Too late: another tow truck took the car.	Demasiado tarde: otra grúa se llevó el coche.
+Dispatch: the car is gone.	Central: el coche ya no está.
+The car was destroyed.	El coche ha sido destruido.
+The owner is defending the car!	¡El dueño defiende el coche!
+Car hooked	Coche enganchado
+Tow it to the impound lot: %s (%s)	Remólcalo al depósito policial: %s (%s)
+Too late: the impound lot has closed the job.	Demasiado tarde: el depósito cerró el trabajo.
+The car came off the hook.	El coche se soltó del gancho.
+Towed car damage: %d%%	Daños del coche remolcado: %d%%
+CAR IMPOUNDED	COCHE EN EL DEPÓSITO
+car damage: %d%%	daños del coche: %d%%
+Towed: 	Remolcado: 
+TOW TRUCK JOBS ON	TRABAJOS DE GRÚA ACTIVADOS
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Trabajos: ambulancia, taxi con letrero TAXI en el techo (Stanier G2, Minivan) o grúa.
+driving to the car	yendo al coche
+getting in	subiendo
+towing to the impound lot	remolcando al depósito
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Primero bájate del vehículo.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu no conoce este vehículo.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] El juego no creó el vehículo (detalles en ViceHook.log).
+ViceJobs: taxi	ViceJobs: taxi
+ViceJobs: tow truck	ViceJobs: grúa
+Tow truck jobs: %d	Trabajos de grúa: %d
+Taxi settings	Ajustes del taxi
+%g mi	%g millas
+Customer at least	Cliente como mínimo
+Customer at most	Cliente como máximo
+Fare at least	Viaje como mínimo
+Fare at most	Viaje como máximo
+Pay multiplier	Multiplicador de pago
+Fares in any ordinary car	Viajes en cualquier coche normal
+Spawn a taxi	Generar un taxi
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Cliente a %g-%g millas, viaje de %g-%g millas (los cortos más a menudo), pago x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Sube a una grúa (con gancho y pluma) y toca el claxon: la central te envía a por un coche.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Engánchalo y remólcalo al depósito policial. Hasta $300 sin daños, nada con un 80 % de daños.
+Spawn a tow truck	Generar una grúa
+Shooting: a passer-by with a gunshot wound	Tiroteo: un transeúnte con una herida de bala
+Street fight: a man with a knife wound	Pelea callejera: un hombre con una herida de arma blanca
+Two cars collided at a junction	Dos coches chocaron en un cruce
+Repossession: the owner stopped paying for the car	Embargo: el dueño dejó de pagar el coche
+Repossession: a leased car was not returned	Embargo: no devolvieron un coche de leasing
+Unpaid parking fines: tow the car to the impound lot	Multas sin pagar: remolca el coche al depósito policial
+Abandoned car reported by the neighbours	Coche abandonado denunciado por los vecinos

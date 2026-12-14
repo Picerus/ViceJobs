@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	AUFTRÄGE NICHT VERFÜGBAR
 while you are wanted by the police	solange du von der Polizei gesucht wirst
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Steig als Fahrer in einen Krankenwagen oder ein Taxi.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Das ist die zivile Version des Autos. Fahrten nur im Taxi mit TAXI-Schild auf dem Dach (Stanier G2, Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Aufträge: Krankenwagen oder Taxi mit TAXI-Schild auf dem Dach (Stanier G2, Minivan).
 Dispatch: no jobs	Zentrale: keine Aufträge
 You are wanted by the police.	Du wirst von der Polizei gesucht.
 Dispatch is holding calls	Die Zentrale hält Einsätze zurück
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (Konto im Telefon)
 yes	ja
 no	nein
 none	keins
+Tow truck	Abschleppwagen
+Dispatch: no cars to tow in this area	Zentrale: keine Autos zum Abschleppen in dieser Gegend
+DISPATCH → TOW TRUCK	ZENTRALE → ABSCHLEPPWAGEN
+Too late: another tow truck took the car.	Zu spät: ein anderer Abschleppwagen hat das Auto geholt.
+Dispatch: the car is gone.	Zentrale: das Auto ist weg.
+The car was destroyed.	Das Auto wurde zerstört.
+The owner is defending the car!	Der Besitzer verteidigt das Auto!
+Car hooked	Auto angehängt
+Tow it to the impound lot: %s (%s)	Schlepp es zum Polizeiparkplatz: %s (%s)
+Too late: the impound lot has closed the job.	Zu spät: der Polizeiparkplatz hat den Auftrag geschlossen.
+The car came off the hook.	Das Auto hat sich vom Haken gelöst.
+Towed car damage: %d%%	Schaden am abgeschleppten Auto: %d%%
+CAR IMPOUNDED	AUTO ABGESCHLEPPT
+car damage: %d%%	Schaden am Auto: %d%%
+Towed: 	Abgeschleppt: 
+TOW TRUCK JOBS ON	ABSCHLEPP-AUFTRÄGE AN
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Aufträge: Krankenwagen, Taxi mit TAXI-Schild auf dem Dach (Stanier G2, Minivan) oder Abschleppwagen.
+driving to the car	Fahrt zum Auto
+getting in	Einsteigen
+towing to the impound lot	Abschleppen zum Polizeiparkplatz
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Steig zuerst aus dem Fahrzeug aus.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu kennt dieses Fahrzeug nicht.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Das Spiel hat das Fahrzeug nicht erstellt (Details in ViceHook.log).
+ViceJobs: taxi	ViceJobs: Taxi
+ViceJobs: tow truck	ViceJobs: Abschleppwagen
+Tow truck jobs: %d	Abschlepp-Aufträge: %d
+Taxi settings	Taxi-Einstellungen
+%g mi	%g Meilen
+Customer at least	Kunde mindestens
+Customer at most	Kunde höchstens
+Fare at least	Fahrt mindestens
+Fare at most	Fahrt höchstens
+Pay multiplier	Verdienst-Multiplikator
+Fares in any ordinary car	Fahrten in jedem normalen Auto
+Spawn a taxi	Taxi spawnen
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Kunde %g-%g Meilen entfernt, Fahrt %g-%g Meilen (kürzere öfter), Verdienst x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Steig in einen Abschleppwagen (mit Haken und Kran) und hupe: die Zentrale schickt dich zu einem Auto.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Häng es an und schlepp es zum Polizeiparkplatz. Bis zu $300 unbeschädigt, nichts bei 80 % Schaden.
+Spawn a tow truck	Abschleppwagen spawnen
+Shooting: a passer-by with a gunshot wound	Schießerei: Passant mit Schusswunde
+Street fight: a man with a knife wound	Straßenschlägerei: Mann mit Stichwunde
+Two cars collided at a junction	Zwei Autos an einer Kreuzung zusammengestoßen
+Repossession: the owner stopped paying for the car	Pfändung: der Besitzer zahlt das Auto nicht mehr ab
+Repossession: a leased car was not returned	Pfändung: ein Leasingauto wurde nicht zurückgegeben
+Unpaid parking fines: tow the car to the impound lot	Unbezahlte Strafzettel: schlepp das Auto zum Polizeiparkplatz
+Abandoned car reported by the neighbours	Von Nachbarn gemeldetes verlassenes Auto

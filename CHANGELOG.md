@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0
+
+- **New job: tow truck (repossession).** Honk in a tow truck: dispatch sends you to a parked car up to 5 miles away
+  (roadside, car parks, petrol stations, shops, driveways), a random ordinary car. Hook it up and tow it to the nearest
+  police impound lot. Pay by the distance towed and the car's damage: up to $300 undamaged, nothing at 80 %. Sometimes
+  the owner is there and fights for the car. The police ignore you during the job.
+- **No-go zones** for every job: islands and keys, airports and airfields, military sites and prisons
+  (`mod/nogo.txt`, made from the map data).
+- **Ambulance:** every call has a scene next to the patient (wrecked cars after a crash, the car that hit a
+  pedestrian, a fallen motorbike, frightened witnesses after a shooting, the passer-by who called); the patient limps;
+  they walk to the open rear doors and climb in at the back, and get out there at the hospital. Pay lowered to
+  $80-250 (x2 at 100 %).
+- **Taxi settings page:** customer distance and fare length ranges, a pay multiplier (0.1x-10x), fares in any
+  ordinary car, and spawning a taxi with its TAXI sign.
+- Tow truck page with "Spawn a tow truck". All new text in the 13 languages.
+
 ## 0.4.0
 
 - **13 languages**, the same as VODKA: English, Polski, Deutsch, Español, Français, Italiano, Português (Brasil),

@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.4.0"
+local VERSION = "0.5.0"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -71,7 +71,11 @@ local S = {
   nav = 15,           -- route reminder every N s (0: off)
   stop = 7,           -- stopping radius at the passenger (m)
   learn = true,       -- learn road points while driving
-  lang = "auto",      -- language: "auto" (like VODKA, else Windows) or a code from LANG.codes
+  lang = "auto",
+  pickMin = 0.1, pickMax = 0.8,   -- taxi customer, miles from the taxi
+  tripMin = 1, tripMax = 7,       -- taxi fare, miles (short ones much more often)
+  taxiMult = 1,                   -- taxi pay multiplier
+  anyCar = false,                 -- taxi fares in any ordinary car      -- language: "auto" (like VODKA, else Windows) or a code from LANG.codes
 }
 
 -- ---- game constants ---------------------------------------------------------------------------------------------
@@ -130,23 +134,55 @@ local TAXI_MODELS = {
 -- lists it as TASK::_0x43D5F41AED047FF0 ("vfffi"). SET_WAYPOINT_OFF removes the waypoint and the route.
 local NATIVE_SET_WAYPOINT = "TASK::_0x43D5F41AED047FF0"
 
+local DATA = {}   -- jobs data: tow calls, impound lots, car models, taxi options
+
+-- Ambulance calls: {text, scene}. The scene is what the player finds there next to the patient (Scene.stage below):
+-- crash (two damaged cars), hit (the car that hit them), moto (a fallen motorbike and a car), shooting and fight
+-- (frightened witnesses), witness (one passer-by who called the ambulance).
 local AMB_CALLS = {
-  "Road accident, driver with a head injury", "Pedestrian hit by a car", "Person collapsed on the sidewalk",
-  "Fall from height, suspected fracture", "Severe chest pain", "Allergic reaction",
-  "Heatstroke", "Motorcycle accident", "Asthma attack", "Cut hand, heavy bleeding",
-  "Sprained ankle, the patient can't walk", "Fainted in a shop queue",
+  {"Road accident, driver with a head injury", "crash"}, {"Pedestrian hit by a car", "hit"},
+  {"Person collapsed on the sidewalk", "witness"}, {"Fall from height, suspected fracture", "witness"},
+  {"Severe chest pain", "witness"}, {"Allergic reaction", "witness"}, {"Heatstroke", "witness"},
+  {"Motorcycle accident", "moto"}, {"Asthma attack", "witness"}, {"Cut hand, heavy bleeding", "witness"},
+  {"Sprained ankle, the patient can't walk", "witness"}, {"Fainted in a shop queue", "witness"},
+  {"Shooting: a passer-by with a gunshot wound", "shooting"}, {"Street fight: a man with a knife wound", "fight"},
+  {"Two cars collided at a junction", "crash"},
 }
+-- Tow truck jobs (repossession): the reason dispatch gives.
+DATA.towCalls = {
+  "Repossession: the owner stopped paying for the car", "Repossession: a leased car was not returned",
+  "Unpaid parking fines: tow the car to the impound lot", "Abandoned car reported by the neighbours",
+}
+-- Impound lots: the police stations of the cities and towns (tools/make_places.py lists them from the map data).
+DATA.impounds = {
+  {x = -1252.6, y = -1412.4, name = "Vice City Police Department"}, {x = 1494.9, y = 400.2, name = "Vice Beach Police Department"},
+  {x = 1383.1, y = 2579.0, name = "Vice Beach Police"}, {x = -1451.8, y = 2860.5, name = "Belville Police"},
+  {x = -2645.9, y = -3531.3, name = "Hamlet Police Department"}, {x = -7041.9, y = 192.6, name = "Capri Police Station"},
+  {x = -2838.8, y = 4266.2, name = "Ambrosia Police Department"}, {x = 144.2, y = 4109.0, name = "Waning Sands Police Department"},
+  {x = -4989.0, y = -3375.9, name = "Watson Bay City Hall & Police"},
+}
+-- Ordinary cars from ViceMenu's spawn lists (no taxi, ambulance, police, trucks): repossessed cars, accident cars and
+-- "any car" taxis. MOTOS: for motorbike accidents. Keys from vh.find_model at init.
+DATA.cars = {"blista2", "akane", "futo", "penumbra", "vectre", "drafter", "cypher", "buccaneer", "chino",
+  "dominator", "gauntlet4", "phoenix", "ruiner", "stallion", "tulip", "vamos", "animus", "asterope2", "buffalo",
+  "emperor", "feroci", "greta", "intruder", "meritlx", "primo", "schafter3", "stanier", "sultan", "tailgater2",
+  "willard", "baller2", "cavalcade3", "dubsta", "granger", "landstalker2", "toros", "xls", "bison", "bobcatxl",
+  "rancher", "sandkingxt", "yosemite", "manana", "parkland", "woodland", "jubilee", "windsor2", "zion2", "vigero3",
+  "banshee", "elegy", "neon", "comet7", "raiden", "minivan", "rumpo", "speedo"}
+DATA.motos = {"sanchez", "avarus", "double", "lectro", "manchez", "esskey", "enduro"}
 local TAXI_CALLS = {
   "Customer waiting", "Tourist with a suitcase waiting", "Businessman in a hurry waiting", "Couple after dinner waiting",
   "Customer after a party waiting", "Elderly man with shopping waiting",
 }
 
 -- Wynagrodzenie (README: "Zarobki").
-local AMB_PAY = {base = 200, speed = 110, dist = 90, care = 100, heavy = 0.25, distFull = 7000}
+local AMB_PAY = {base = 80, speed = 60, dist = 50, care = 60, min = 80, max = 250, heavy = 0.25, distFull = 7000}
+DATA.towPay = {min = 180, perMile = 40, max = 300, wreck = 0.80}   -- full pay at 0 % damage, nothing at 80 %
 local TAXI_PAY = {flag = 10, perMile = 22, tip = 0.30, perDamage = 3.0, floor = 0.30}
 local MILE = 1609.34
-local TAXI_PICKUP = {0.1 * MILE, 0.8 * MILE}   -- customer 0.1-0.8 miles from the taxi
-local TAXI_TRIP = {1 * MILE, 7 * MILE}         -- fare 1-7 miles (short ones much more often)
+-- Taxi settings (Taxi page): customer distance, fare length (miles) and the pay multiplier.
+DATA.taxiOpt = {pick = {0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.5, 2, 3}, trip = {0.5, 1, 2, 3, 5, 7, 10, 15},
+  mult = {0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10}}
 local FAST_ROAD = 24                 -- m/s (86 km/h): a road point learned faster than this is a highway
 local HOLD_CANCEL_MS = 3000          -- holding the horn ends the job and the duty
 
@@ -258,7 +294,7 @@ end
 
 -- ---- save ---------------------------------------------------------------------------------------------------
 
-local stats = {earned = 0, amb = 0, taxi = 0, failed = 0, best = 0, driven = 0, paid = 0}
+local stats = {earned = 0, amb = 0, taxi = 0, tow = 0, failed = 0, best = 0, driven = 0, paid = 0}
 local history = {}           -- najnowsze pierwsze: "kind|pay|text"
 local hospFix = {}           -- [hospital index] = {x, y, z}: drop-off saved by the player
 -- Payouts through ViceJobsBank.asi (below). list: transfers {id, amount, target, state = pending | done | failed, info}.
@@ -268,9 +304,9 @@ local roadCheck = {state = "unknown", yes = 0, no = 0}
 local introSession = -1
 local keep = {}              -- lines from a newer version, written back unchanged
 
-local BOOL_KEYS = {{"pad_horn", "padHorn"}, {"real_peds", "realPeds"}, {"gps", "gps"}, {"blips2", "blips"},
+local BOOL_KEYS = {{"pad_horn", "padHorn"}, {"real_peds", "realPeds"}, {"gps", "gps"}, {"blips2", "blips"}, {"any_car_fares", "anyCar"},
   {"learn", "learn"}}
-local NUM_STATS = {{"earned", "earned"}, {"jobs_amb", "amb"}, {"jobs_taxi", "taxi"}, {"failed", "failed"},
+local NUM_STATS = {{"earned", "earned"}, {"jobs_amb", "amb"}, {"jobs_taxi", "taxi"}, {"jobs_tow", "tow"}, {"failed", "failed"},
   {"best", "best"}, {"driven", "driven"}, {"paid", "paid"}}
 local OLD_KEYS = {taxi = true, taxi_any = true, blips = true}  -- from 0.1.0: taxis marked by hand, marker on by default
 local function field(list, key) for _, kf in ipairs(list) do if kf[1] == key then return kf[2] end end return nil end
@@ -291,6 +327,7 @@ local function save()
   out[#out + 1] = "stop=" .. S.stop
   out[#out + 1] = "pay_to=" .. S.payTo
   out[#out + 1] = "lang=" .. S.lang
+  out[#out + 1] = string.format("taxi_opts=%g %g %g %g %g", S.pickMin, S.pickMax, S.tripMin, S.tripMax, S.taxiMult)
   out[#out + 1] = string.format("road_check=%s %d %d", roadCheck.state, roadCheck.yes, roadCheck.no)
   out[#out + 1] = "intro=" .. introSession
   out[#out + 1] = "transfer_seq=" .. Bank.seq
@@ -333,6 +370,12 @@ local function load()
     elseif k == "stop" then S.stop = tonumber(v) or S.stop
     elseif k == "pay_to" then S.payTo = (v == "cash") and "cash" or "bank"
     elseif k == "lang" then S.lang = v
+    elseif k == "taxi_opts" then
+      local a, b, c, d, m = v:match("^(%S+) (%S+) (%S+) (%S+) (%S+)$")
+      a, b, c, d, m = tonumber(a), tonumber(b), tonumber(c), tonumber(d), tonumber(m)
+      if a and b and c and d and m and a < b and c < d and m > 0 then
+        S.pickMin, S.pickMax, S.tripMin, S.tripMax, S.taxiMult = a, b, c, d, m
+      end
     elseif k == "transfer_seq" then Bank.seq = math.tointeger(tonumber(v)) or Bank.seq
     elseif k == "transfer" then
       local id, amount, target, state, info = v:match("^([%w%-_]+) (%d+) (%a+) (%a+) (%S+)$")
@@ -378,6 +421,22 @@ local function loadPlaces()
       end
     end
   end
+end
+
+-- No-go zones (nogo.txt: islands, keys, airports, airfields, military sites, prisons): no job starts or ends there.
+local NOGO = {}
+function NOGO.load()
+  for line in (vh.read_file("nogo.txt") or ""):gmatch("[^\r\n]+") do
+    local x, y, r = line:match("^%s*(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+([%d%.]+)")
+    if x and not line:find("^%s*#") then NOGO[#NOGO + 1] = {x = tonumber(x), y = tonumber(y), r = tonumber(r)} end
+  end
+end
+function NOGO.has(x, y)
+  for _, z in ipairs(NOGO) do
+    local dx, dy = x - z.x, y - z.y
+    if dx * dx + dy * dy < z.r * z.r then return true end
+  end
+  return false
 end
 
 local function gridKey(x, y) return (x // 100) .. ":" .. (y // 100) end
@@ -641,6 +700,7 @@ local POOL_MAX = 5
 local pool = {}               -- {ped, busy}
 local leaving = {}            -- peds getting out: {ped, veh, seat, t0, step, to}
 local pedKeys = {}            -- passer-by models (init: from ViceMenu's list by name)
+local MODELS = {car = {}, carList = {}, motoList = {}, tow = {}}   -- init: from DATA.cars, DATA.motos, "towtruck"
 
 local function poolEntry(ped)
   for _, e in ipairs(pool) do if e.ped == ped then return e end end
@@ -693,6 +753,7 @@ local function acquirePed(at, heading, playerPos)
     if not e.busy and dist2(posOf(e.ped), playerPos) > 120 and (not fxReady() or #pool >= POOL_MAX) then
       native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", e.ped, false, false)
       native("ENTITY::SET_ENTITY_COORDS", e.ped, at, false, false, false, false, -1.0)
+      try("PED::_FAKE_SET_PED_LOCO_INJURED", e.ped, false, 0.0)
       try("ENTITY::SET_ENTITY_HEADING", e.ped, heading or 0.0)
       try("ENTITY::SET_ENTITY_VISIBLE", e.ped, true)
       e.busy = true
@@ -814,13 +875,13 @@ local function ring(from, minD, maxD, noFast)
   local roads, places = {}, {}
   for _, r in ipairs(ROADS) do
     local d = dist2(r, from)
-    if d >= minD and d <= maxD and not wasRecent(r) and not (noFast and r.fast) then
+    if d >= minD and d <= maxD and not wasRecent(r) and not (noFast and r.fast) and not NOGO.has(r.x, r.y) then
       roads[#roads + 1] = {x = r.x, y = r.y, z = r.z, cx = r.cx, cy = r.cy, road = true, d = d}
     end
   end
   for _, p in ipairs(PLACES) do
     local d = dist2(p, from)
-    if d >= minD and d <= maxD and not wasRecent(p) and not (noFast and nearFastRoad(p.x, p.y, 60)) then
+    if d >= minD and d <= maxD and not wasRecent(p) and not NOGO.has(p.x, p.y) and not (noFast and nearFastRoad(p.x, p.y, 60)) then
       places[#places + 1] = {x = p.x, y = p.y, name = p.name, area = p.area, road = false, d = d}
     end
   end
@@ -858,9 +919,10 @@ local function chooseScene(from)
   return nil
 end
 
--- Taxi customer: 0.1-0.8 miles from the taxi, never by a highway.
+-- Taxi customer: S.pickMin-S.pickMax miles from the taxi (0.1-0.8 by default), never by a highway.
 local function chooseFare(from)
-  for _, r in ipairs({{TAXI_PICKUP[1], TAXI_PICKUP[2] - 60}, {150, TAXI_PICKUP[2] - 60}}) do  -- 60 m margin for moving onto the road
+  local lo, hi = S.pickMin * MILE, math.max(S.pickMax * MILE - 60, S.pickMin * MILE + 100)
+  for _, r in ipairs({{lo, hi}, {math.min(150, lo), hi * 1.3}}) do  -- 60 m margin for moving onto the road
     local roads, places = ring(from, r[1], r[2], true)
     local t = choose(roads, places, nil, 0.5)
     if t then return t end
@@ -868,12 +930,12 @@ local function chooseFare(from)
   return nil
 end
 
--- Fare destination: 1-7 miles from the pickup (short ones much more often: half the fares under ~1.75 miles, 7 miles
+-- Fare destination: S.tripMin-S.tripMax miles from the pickup (1-7 by default; short ones much more often: half the fares in the shortest eighth,
 -- the rarest), usually a building from the map (pull up at it), never by a highway. If the map has no target that far, the nearest one.
 local function chooseDestination(from)
   local r0 = math.random()
-  local wantMiles = 1 + 6 * r0 * r0 * r0
-  for _, r in ipairs({{TAXI_TRIP[1], TAXI_TRIP[2]}, {0.8 * MILE, 8.5 * MILE}}) do
+  local wantMiles = S.tripMin + (S.tripMax - S.tripMin) * r0 * r0 * r0
+  for _, r in ipairs({{S.tripMin * MILE, S.tripMax * MILE}, {S.tripMin * MILE * 0.8, S.tripMax * MILE * 1.2}}) do
     local roads, places = ring(from, r[1], r[2], true)
     local want = wantMiles * MILE
     local best, bd = nil, math.huge
@@ -928,6 +990,117 @@ end
 
 -- ---- jobs -----------------------------------------------------------------------------------------------------
 
+-- ---- what the player finds at the scene, and cleaning up ----------------------------------------------------------
+-- Every ambulance call has a scene next to the patient: wrecked cars after a crash, the car that hit a pedestrian, a
+-- fallen motorbike, frightened witnesses after a shooting, or the passer-by who called. Scene.props keeps everything
+-- the mod spawned for a job (cars, witnesses, the repossessed car and its owner); once the job is over the plugin
+-- deletes them when the player is far away (DELETE_ENTITY takes a pointer). Without the plugin they stay for the game.
+local Scene = {props = {}, nextClean = 0}
+local Tow = {}                -- tow truck jobs (below, after the ambulance and taxi code)
+
+function Scene.keep(j, e)
+  if e then
+    j.props = j.props or {}
+    j.props[#j.props + 1] = e
+  end
+  return e
+end
+
+function Scene.release(j)
+  for _, e in ipairs(j.props or {}) do Scene.props[#Scene.props + 1] = e end
+  j.props = nil
+end
+
+function Scene.drop(e)   -- delete now (the impounded car at the lot)
+  local a, b = tostring(e):match("(%x+):(%x+)")
+  if a and fxReady() then fxSend("delete " .. a .. " " .. b) return true end
+  return false
+end
+
+function Scene.cleanup(now, playerPos)
+  if now < Scene.nextClean or not fxReady() then return end
+  Scene.nextClean = now + 3000
+  for i = #Scene.props, 1, -1 do
+    local e = Scene.props[i]
+    if not exists(e) then table.remove(Scene.props, i)
+    elseif dist2(posOf(e), playerPos) > 150 and Scene.drop(e) then table.remove(Scene.props, i) end
+  end
+end
+
+-- A random model from KEYS spawned at AT facing HEADING (radians, the game's: 0 = north).
+function Scene.vehicle(keys, at, heading)
+  local order = shuffle({table.unpack(keys)})
+  for i = 1, math.min(3, #order) do
+    local v = vh.spawn_vehicle(order[i], at, heading or 0.0)
+    if v then
+      try("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", v, true, true)
+      try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", v, false, 0, false)
+      return v, order[i]
+    end
+  end
+  vh.log("ViceJobs: the game created no vehicle for the scene")
+  return nil
+end
+
+function Scene.wreck(v)
+  if not v then return end
+  try("VEHICLE::SET_VEHICLE_ENGINE_HEALTH", v, 90.0)      -- smoke from the engine
+  try("VEHICLE::SET_VEHICLE_BODY_HEALTH", v, 250.0)
+  try("VEHICLE::SET_VEHICLE_DOOR_OPEN", v, 0, true, false)
+  try("VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS", v, true, true)
+  try("VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS", v, false, true)
+end
+
+function Scene.witness(j, at, heading, scared)
+  if #pedKeys == 0 then return nil end
+  local ped = vh.spawn_ped(pick(pedKeys), at, heading or 0.0)
+  if not ped then return nil end
+  setupPed(ped)
+  if scared then try("TASK::TASK_COWER", ped, 120000, nil, 0) else try("TASK::TASK_STAND_STILL", ped, 600000) end
+  return Scene.keep(j, ped)
+end
+
+-- SPOT: where the patient stands; LANE: the road point next to it (or nil when the road is not known).
+function Scene.stage(j, spot, lane)
+  if not fxReady() then return end   -- without the plugin nothing spawned here could be removed again
+  local ev = j.event or "witness"
+  local nx, ny = 0, 1
+  if lane then
+    nx, ny = spot.x - lane.x, spot.y - lane.y
+    local n = math.sqrt(nx * nx + ny * ny)
+    if n > 0.1 then nx, ny = nx / n, ny / n else nx, ny = 0, 1 end
+  end
+  local rx, ry = -ny, nx                                   -- along the road
+  local along = math.atan(-rx, ry)                         -- heading along the road
+  local face = math.atan(-(-nx), -ny)                      -- a witness looking at the road
+  local function at(base, a, b) return vec(base.x + rx * a + nx * b, base.y + ry * a + ny * b, spot.z + 0.4) end
+  if lane and (ev == "crash" or ev == "hit" or ev == "moto") then
+    local a = Scene.keep(j, (Scene.vehicle(MODELS.carList, at(lane, 6, 0), along + (ev == "crash" and 0.5 or 0))))
+    if ev ~= "hit" then Scene.wreck(a) else try("VEHICLE::SET_VEHICLE_DOOR_OPEN", a, 0, false, false) end
+    if ev == "crash" then Scene.wreck(Scene.keep(j, (Scene.vehicle(MODELS.carList, at(lane, -5, 0.5), along - 2.6)))) end
+    if ev == "moto" and #MODELS.motoList > 0 then
+      Scene.wreck(Scene.keep(j, (Scene.vehicle(MODELS.motoList, at(spot, -2.5, -1.2), along + 1.2))))
+    end
+    Scene.witness(j, at(spot, 2.5, 0.5), face, false)
+  elseif ev == "shooting" then
+    Scene.witness(j, at(spot, 6, 1), face, true)
+    Scene.witness(j, at(spot, -7, 1.5), face, true)
+  else
+    Scene.witness(j, at(spot, 1.8, 0.6), face, ev == "fight")
+  end
+  vh.log(string.format("ViceJobs: scene %s at %.1f %.1f, %d spawned", ev, spot.x, spot.y, #(j.props or {})))
+end
+
+-- Ambulance doors at the back (script door ids: 2 rear left, 3 rear right, 5 boot).
+function Scene.rearDoors(v, open)
+  for _, d in ipairs({2, 3, 5}) do
+    if open then try("VEHICLE::SET_VEHICLE_DOOR_OPEN", v, d, false, false)
+    else try("VEHICLE::SET_VEHICLE_DOOR_SHUT", v, d, false) end
+  end
+end
+function Scene.rearPoint(v) return offset(v, 0.0, -4.4, 0.0) end
+
+
 local job = nil               -- the current job
 local duty = nil              -- duty: {kind, veh, since, nextAt}; ends with the job
 local lastJobEnd = -100000
@@ -968,11 +1141,13 @@ local function jobVehicleKind(v)
   if AMBULANCE_MODELS[key] then return "amb" end
   local name = vh.model_name(key)
   if name and name:lower():find("ambul") then return "amb" end
+  if MODELS.tow[key] then return "tow" end
   if (taxiInfo(v)) then return "taxi" end
+  if S.anyCar and MODELS.car[key] then return "taxi" end
   return nil
 end
 
-local function kindName(k) return k == "amb" and L"Ambulance" or L"Taxi" end
+local function kindName(k) return k == "amb" and L"Ambulance" or (k == "tow" and L"Tow truck" or L"Taxi") end
 
 local function targetIcon()
   if not job then return nil end
@@ -1001,6 +1176,8 @@ local function finish(ok, text, pay, now, endDuty)
   if not j then return end
   job = nil
   lastJobEnd = now
+  if j.owner and alive(j.owner) then wanderOff(j.owner) end
+  Scene.release(j)
   blipHide()
   gps.clear()
   if j.ped and not j.left then
@@ -1046,9 +1223,12 @@ local function startJob(kind, v, now)
     local hosp, hd = nearestHospital(scene)
     j.pickup, j.hospital, j.dest = scene, hosp, {x = hosp.x, y = hosp.y, z = hosp.z, name = hosp.name, area = hosp.area}
     j.dest.radius = hosp.radius
-    j.call = pick(AMB_CALLS)
+    local call = pick(AMB_CALLS)
+    j.call, j.event = call[1], call[2]
     j.estPickup, j.estDrop = est(scene.d), est(hd)
     j.straight = scene.d + hd
+  elseif kind == "tow" then
+    if not Tow.start(j, p) then show("status", L"Dispatch: no cars to tow in this area", L"Head back to the city.", nil, 5000) return false end
   else
     local fare = chooseFare(p)
     if not fare then show("status", L"Dispatch: no customers in this area", L"Head back to the city.", nil, 5000) return false end
@@ -1061,10 +1241,11 @@ local function startJob(kind, v, now)
   remember(j.pickup)
   j.pickup.radius = 25
   j.deadline = now + math.max(120, j.estPickup * (kind == "amb" and 2.5 or 3.0)) * 1000
+  if kind == "tow" then j.pickup.radius = 60 end
   job = j
   routeTo(j.pickup, p.z)
   sound("radio")
-  show("radio", kind == "amb" and L"DISPATCH → AMBULANCE" or L"DISPATCH → TAXI", L(j.call) .. ".", L"Location: " .. describe(j.pickup) ..
+  show("radio", kind == "amb" and L"DISPATCH → AMBULANCE" or (kind == "tow" and L"DISPATCH → TOW TRUCK" or L"DISPATCH → TAXI"), L(j.call) .. ".", L"Location: " .. describe(j.pickup) ..
     " (" .. distText(j.pickup.d) .. ")", 9000)
   if build then build() end
   return true
@@ -1126,6 +1307,10 @@ local function preparePassenger(j, v)
   if not ped then j.virtual = true return end
   j.ped = ped
   try("TASK::TASK_STAND_STILL", ped, 600000)
+  if j.kind == "amb" then
+    try("PED::_FAKE_SET_PED_LOCO_INJURED", ped, true, 1.0)   -- the patient limps
+    Scene.stage(j, spot, j.pickup.road and vec(j.pickup.x, j.pickup.y, spot.z) or (j.pickup.snapped and vec(j.pickup.x, j.pickup.y, spot.z)))
+  end
 end
 
 local function stopped(v) return speedOf(v) < 1.5 end
@@ -1170,6 +1355,7 @@ local function updateBoarding(j, v, now)
   if j.sideSpawn and not j.ped and not j.virtual then   -- the ped comes from behind the car once the player stops
     j.ped = acquirePed(offset(v, 3.0, -1.0, 0.0), 0.0, posOf(v))
     if not j.ped then j.virtual = true end
+    if j.ped and j.kind == "amb" then try("PED::_FAKE_SET_PED_LOCO_INJURED", j.ped, true, 1.0) end
   end
   if j.virtual then
     if now - j.boardAt > 2500 then boarded(j, now) end
@@ -1183,9 +1369,18 @@ local function updateBoarding(j, v, now)
   if not j.enterAt then
     j.seat = freeSeat(v, j.kind == "amb" and {1, 2, 0} or {2, 1, 0})   -- ambulance: at the back (rear doors)
     if not j.seat then wanderOff(j.ped) j.ped, j.virtual = nil, true return end
-    try("TASK::TASK_ENTER_VEHICLE", j.ped, v, 20000, j.seat, 1.0, 1)
+    if j.kind == "amb" then   -- the patient walks round to the open rear doors and climbs in there
+      Scene.rearDoors(v, true)
+      j.rear = Scene.rearPoint(v)
+      try("TASK::TASK_GO_TO_COORD_ANY_MEANS", j.ped, j.rear, 1.0, nil, false, 0, -1.0)
+    else
+      try("TASK::TASK_ENTER_VEHICLE", j.ped, v, 20000, j.seat, 1.0, 1)
+    end
     j.enterAt = now
     vh.log(string.format("ViceJobs: ped %s gets into seat %d", tostring(j.ped), j.seat))
+  elseif j.rear and not j.warped and (dist2(posOf(j.ped), j.rear) < 1.8 or now - j.enterAt > 18000) then
+    try("PED::SET_PED_INTO_VEHICLE", j.ped, v, j.seat)
+    j.warped, j.shutAt = now, now + 1200
   elseif not j.warped and now - j.enterAt > 22000 then
     vh.log("ViceJobs: the ped did not get in within 22 s: SET_PED_INTO_VEHICLE")
     try("PED::SET_PED_INTO_VEHICLE", j.ped, v, j.seat)
@@ -1198,7 +1393,7 @@ local function updateBoarding(j, v, now)
   end
 end
 
--- Ambulance pay: $200 + speed (up to 110) + distance (up to 90) + patient condition (up to 100); patient at 100 %: x2.
+-- Ambulance pay: $80 + speed (up to 60) + distance (up to 50) + patient condition (up to 60), $80-250; at 100 %: x2.
 local function ambulancePay(j, now)
   if j.damage >= AMB_PAY.heavy then return 0, nil end
   local elapsed = math.max(1, (now - j.t0 - j.waitMs) / 1000)
@@ -1208,7 +1403,7 @@ local function ambulancePay(j, now)
   local dist = clamp(driven / AMB_PAY.distFull, 0, 1)
   local care = clamp(1 - j.damage / AMB_PAY.heavy, 0, 1) * clamp(j.condition / 100, 0, 1)
   local parts = {speed = round(speed * AMB_PAY.speed), dist = round(dist * AMB_PAY.dist), care = round(care * AMB_PAY.care)}
-  local total = clamp(AMB_PAY.base + parts.speed + parts.dist + parts.care, 200, 500)
+  local total = clamp(AMB_PAY.base + parts.speed + parts.dist + parts.care, AMB_PAY.min, AMB_PAY.max)
   parts.bonus = j.condition >= 99.5
   if parts.bonus then total = total * 2 end
   return total, parts
@@ -1225,7 +1420,7 @@ local function taxiPay(j, now)
   local speed = clamp((j.estDrop / elapsed - 0.6) / 0.8, 0, 1)
   local tipShare = hit < 0.02 and 1 or (hit < 0.06 and 0.5 or 0)
   local tip = fare * TAXI_PAY.tip * speed * tipShare
-  return math.max(1, round(fare + tip)), {fare = round(fare), tip = round(tip), share = share}
+  return math.max(1, round((fare + tip) * S.taxiMult)), {fare = round(fare), tip = round(tip), share = share}
 end
 
 -- On arrival: the passenger gets out (animation) and walks to the hospital or building; then the pay.
@@ -1235,7 +1430,16 @@ local function arrive(j, now)
   local to = j.kind == "amb" and vec(j.hospital.x, j.hospital.y, j.hospital.z or posOf(j.veh).z)
     or (j.dest.ox and vec(j.dest.ox, j.dest.oy, posOf(j.veh).z)) or nil
   if j.ped and not j.virtual and seatedIn(j.ped, j.veh, j.seat) then
-    startLeaving(j.ped, j.veh, j.seat, now, to)
+    if j.kind == "amb" then   -- out through the rear doors, then into the hospital
+      Scene.rearDoors(j.veh, true)
+      native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", j.ped, false, false)
+      native("ENTITY::SET_ENTITY_COORDS", j.ped, Scene.rearPoint(j.veh), false, false, false, false, -1.0)
+      leaving[#leaving + 1] = {ped = j.ped, veh = j.veh, seat = j.seat, t0 = now, step = 0, to = to, walking = now}
+      walkTo(j.ped, to)
+      j.shutAt = now + 2500
+    else
+      startLeaving(j.ped, j.veh, j.seat, now, to)
+    end
     j.left = true
   end
   gps.clear()
@@ -1267,7 +1471,7 @@ end
 
 -- Hits: the patient loses condition (a message on each change), the passenger screams or swears.
 local function onHit(j, now, step)
-  if j.phase ~= "to_drop" then return end
+  if j.phase ~= "to_drop" or j.kind == "tow" then return end
   if not j.lastSpeech or now - j.lastSpeech > 5000 then
     j.lastSpeech = now
     if j.kind == "amb" then
@@ -1307,9 +1511,179 @@ local function keepRoute(j, v, now)  -- the game removes the waypoint on arrival
   end
 end
 
+-- ---- tow truck: repossession ------------------------------------------------------------------------------------
+-- The horn in a tow truck (with a hook and crane) starts duty. Dispatch sends you to a parked car up to 5 miles away
+-- (roadside, a car park, a petrol station, a shop, a driveway). Hook it up, tow it to the nearest police impound lot.
+-- Pay by the distance towed and the car's damage: up to $300 undamaged, nothing at 80 %. Sometimes the owner is next
+-- to the car and fights for it. The police ignore the player during the job.
+Tow.PARK = {"park", "garage", "gas", "station", "market", "store", "shop", "motel", "hotel", "apartment",
+  "condo", "house", "plaza", "mall", "center", "diner", "bar", "restaurant", "dealership"}
+
+function Tow.spot(from)
+  for _, r in ipairs({{400, 5 * MILE}, {250, 6 * MILE}}) do
+    local roads, places = ring(from, r[1], r[2], true)
+    local t = choose(roads, places, function(c)
+      local _, ld = Tow.impound(c)
+      if ld < 800 then return false end   -- a tow worth the name
+      if c.road then return true end
+      local n = c.name:lower()
+      for _, w in ipairs(Tow.PARK) do if n:find(w, 1, true) then return true end end
+      return false
+    end, 0.5)
+    if t then return t end
+  end
+  return nil
+end
+
+function Tow.impound(p)
+  local best, bd
+  for _, l in ipairs(DATA.impounds) do
+    local d = dist2(l, p)
+    if not best or d < bd then best, bd = l, d end
+  end
+  return best, bd
+end
+
+function Tow.start(j, p)
+  local t = Tow.spot(p)
+  if not t then return false end
+  t.d = dist2(t, p)
+  j.pickup = t
+  j.call = pick(DATA.towCalls)
+  j.estPickup = est(t.d)
+  j.owned = math.random() < 0.35
+  return true
+end
+
+-- The car, parked by the curb (1 m in from it) along the road, once the player is near (the world is loaded).
+function Tow.spawnCar(j, here)
+  local t = j.pickup
+  snapTarget(t, here.z)
+  local lx, ly, cx, cy
+  if t.road then lx, ly, cx, cy = t.x, t.y, t.cx, t.cy
+  elseif t.snapped and t.ox then
+    lx, ly = t.x, t.y
+    local dx, dy = t.ox - t.x, t.oy - t.y
+    local n = math.max(0.1, math.sqrt(dx * dx + dy * dy))
+    cx, cy = t.x + dx / n * 4.5, t.y + dy / n * 4.5
+  end
+  local at, heading = vec(t.x, t.y, here.z + 0.5), math.random() * 6.28
+  if lx then
+    local nx, ny = cx - lx, cy - ly
+    local n = math.max(0.1, math.sqrt(nx * nx + ny * ny))
+    nx, ny = nx / n, ny / n
+    at = vec(lx + nx * 3.4, ly + ny * 3.4, here.z + 0.5)
+    heading = math.atan(ny, -nx) + (math.random() < 0.5 and 0 or math.pi)   -- along the road, either way
+    j.side = {nx = nx, ny = ny}
+  end
+  local car, key = Scene.vehicle(MODELS.carList, at, heading)
+  if not car then return false end
+  Scene.keep(j, car)
+  try("VEHICLE::SET_VEHICLE_DOORS_LOCKED", car, 2)
+  j.car, j.carKey, j.carH0 = car, key, healthOf(car)
+  j.carName = vh.model_name(key) or "car"
+  j.pickSpot = posOf(car)
+  routeTo(j.pickSpot, here.z)
+  if j.owned and j.side then
+    local o = vec(at.x + j.side.nx * 2.2, at.y + j.side.ny * 2.2, at.z)
+    j.owner = Scene.witness(j, o, heading, false)
+  end
+  vh.log(string.format("ViceJobs: tow target %s at %.1f %.1f%s", j.carName, at.x, at.y, j.owner and ", owner there" or ""))
+  return true
+end
+
+function Tow.hooked(j, v, now)
+  local e = try("VEHICLE::GET_ENTITY_ATTACHED_TO_TOW_TRUCK", v)
+  if e and tostring(e) == tostring(j.car) then return true end
+  -- the game does not say: the car behind the truck, moving with it
+  if dist2(posOf(j.car), posOf(v)) < 11 and speedOf(j.car) > 1.5 and speedOf(v) > 1.5 then
+    j.dragSince = j.dragSince or now
+    return now - j.dragSince > 1500
+  end
+  j.dragSince = nil
+  return false
+end
+
+function Tow.carDamage(j) return damageSince(j.carH0, healthOf(j.car)) end
+
+function Tow.pay(j)
+  local miles = (j.towed or 0) / MILE
+  local full = clamp(DATA.towPay.min + DATA.towPay.perMile * miles, DATA.towPay.min, DATA.towPay.max)
+  local dmg = Tow.carDamage(j)
+  return round(full * clamp(1 - dmg / DATA.towPay.wreck, 0, 1)), dmg
+end
+
+function Tow.update(j, p, v, now, here)
+  if j.phase == "to_pickup" then
+    if j.deadline and now > j.deadline then fail(L"Too late: another tow truck took the car.", now) return end
+    if not j.car then
+      if dist2(here, j.pickup) < 250 and not Tow.spawnCar(j, here) then
+        fail(L"Dispatch: the car is gone.", now) return
+      end
+      return
+    end
+    if not exists(j.car) or native("ENTITY::IS_ENTITY_DEAD", j.car) then fail(L"The car was destroyed.", now) return end
+    if j.owner and not j.ownerAngry and alive(j.owner) and dist2(here, posOf(j.owner)) < 30 then
+      j.ownerAngry = true
+      try("ENTITY::SET_ENTITY_INVINCIBLE", j.owner, false)
+      try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.owner, false)
+      try("TASK::TASK_COMBAT_PED", j.owner, p, 0, 16, 120000, 0)
+      show("status", L"The owner is defending the car!", nil, nil, 4000)
+    end
+    if Tow.hooked(j, v, now) then
+      local lot, d = Tow.impound(posOf(j.car))
+      j.phase, j.loadAt, j.towed, j.lastCar = "to_drop", now, 0, posOf(j.car)
+      j.dest = {x = lot.x, y = lot.y, name = lot.name, area = "", radius = 45}
+      j.estDrop = est(d)
+      j.deadline = now + (j.estDrop * 3 + 120) * 1000
+      j.shownCar = round(Tow.carDamage(j) * 100)
+      if j.owner and alive(j.owner) then wanderOff(j.owner) end
+      show("info", L"Car hooked", string.format(L"Tow it to the impound lot: %s (%s)", lot.name, distText(d)), nil, 5000)
+      sound("start")
+      routeTo(j.dest, here.z)
+      if build then build() end
+    end
+    return
+  end
+  if j.phase ~= "to_drop" then return end
+  if not exists(j.car) or native("ENTITY::IS_ENTITY_DEAD", j.car) then fail(L"The car was destroyed.", now) return end
+  if j.deadline and now > j.deadline then fail(L"Too late: the impound lot has closed the job.", now) return end
+  local cp = posOf(j.car)
+  if dist2(cp, here) > 25 then
+    j.lostAt = j.lostAt or now
+    if now - j.lostAt > 15000 then fail(L"The car came off the hook.", now) return end
+  else
+    j.lostAt = nil
+  end
+  local step = dist2(cp, j.lastCar)
+  if step < 200 then j.towed = j.towed + step end
+  j.lastCar = cp
+  local c = round(Tow.carDamage(j) * 100)
+  if c >= j.shownCar + 5 then
+    show("status", string.format(L"Towed car damage: %d%%", c), nil, nil, 3500)
+    sound("status")
+    j.shownCar = c
+  end
+  if dist2(here, j.dest) <= j.dest.radius and stopped(v) then
+    local pay, dmg = Tow.pay(j)
+    gps.clear()
+    blipHide()
+    if pay > 0 then
+      show("done", L"CAR IMPOUNDED", "+" .. money(pay), string.format(L"car damage: %d%%", round(dmg * 100)), 7000)
+      sound("done")
+    else
+      show("fail", L"CAR IMPOUNDED", L"No pay", string.format(L"car damage: %d%%", round(dmg * 100)), 6000)
+      sound("fail")
+    end
+    Scene.drop(j.car)
+    finish(true, L"Towed: " .. j.carName .. ", " .. j.dest.name, pay, now)
+  end
+end
+
 local function updateJob(now, p, v, isDriver)
   local j = job
   if j.ped and now >= (j.visibleAt or 0) then j.visibleAt = now + 1000 showPed(j.ped) end
+  if j.shutAt and now > j.shutAt then j.shutAt = nil Scene.rearDoors(j.veh, false) end
   if not alive(p) then fail(L"You died. The job is lost.", now, true) return end
   if not exists(j.veh) or native("ENTITY::IS_ENTITY_DEAD", j.veh) then fail(L"Vehicle destroyed.", now, true) return end
   if j.kind == "taxi" and wanted(p) then
@@ -1342,6 +1716,12 @@ local function updateJob(now, p, v, isDriver)
     local d = dmg - j.damage
     j.damage = dmg
     onHit(j, now, d)
+  end
+
+  if j.kind == "tow" then
+    Tow.update(j, p, v, now, here)
+    if job == j then keepRoute(j, v, now) end
+    return
   end
 
   if j.deadline and now > j.deadline then
@@ -1420,7 +1800,7 @@ end
 local function startDuty(kind, v, now)
   duty = {kind = kind, veh = v, since = now}
   nextCallIn(now, true)
-  show("info", kind == "amb" and L"AMBULANCE JOBS ON" or L"TAXI JOBS ON", L"Wait for a call from dispatch.",
+  show("info", kind == "amb" and L"AMBULANCE JOBS ON" or (kind == "tow" and L"TOW TRUCK JOBS ON" or L"TAXI JOBS ON"), L"Wait for a call from dispatch.",
     L"Hold the horn for 3 s to stop.", 6000)
   sound("start")
   if build then build() end
@@ -1454,7 +1834,7 @@ local function handleHorn(now, p, v, isDriver)
       if taxiPartSet[vh.model_key(v)] then
         say(L"[ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).")
       else
-        say(L"[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).")
+        say(L"[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.")
       end
     end
     return
@@ -1511,7 +1891,7 @@ end
 
 -- An ambulance on a job drives "with sirens": the police ignore it (like "Police ignore you" in ViceMenu).
 local function updatePolice(p)
-  local on = job ~= nil and job.kind == "amb"
+  local on = job ~= nil and (job.kind == "amb" or job.kind == "tow")
   if on then
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, true)
     if wanted(p) then try("PLAYER::CLEAR_PLAYER_WANTED_LEVEL", p) end
@@ -1768,10 +2148,33 @@ local function indexOf(t, v) for i, x in ipairs(t) do if x == v then return i en
 local function statusLines()
   if not job and duty then return string.format(L"Status: on shift (%s), waiting for a call", kindName(duty.kind)) end
   if not job then return string.format(L"Status: free. Honk (%s) in an ambulance or a taxi.", S.hornKey) end
-  local phase = ({dispatch = L"connecting to dispatch", to_pickup = job.kind == "amb" and L"driving to the patient" or L"picking up the customer",
-    boarding = "wsiadanie", to_drop = job.kind == "amb" and L"driving to the hospital" or L"driving to the destination",
+  local tow = job.kind == "tow"
+  local phase = ({dispatch = L"connecting to dispatch",
+    to_pickup = tow and L"driving to the car" or (job.kind == "amb" and L"driving to the patient" or L"picking up the customer"),
+    boarding = L"getting in",
+    to_drop = tow and L"towing to the impound lot" or (job.kind == "amb" and L"driving to the hospital" or L"driving to the destination"),
     dropoff = L"passenger getting out"})[job.phase] or job.phase
   return L"Status: " .. kindName(job.kind) .. ", " .. phase
+end
+
+-- Spawn a taxi (a Stanier G2 with its taxi kit) or a tow truck in front of the player and put them behind the wheel.
+function UI.spawn(what)
+  local p = me()
+  if not p then return end
+  if vehicleOf(p) then say(L"[ViceJobs] Get out of the vehicle first.") return end
+  local key = what == "tow" and next(MODELS.tow) or vh.find_model("stanierg2")
+  if not key then say(L"[ViceJobs] ViceMenu does not know this vehicle.") return end
+  local here = posOf(p)
+  local heading = (try("ENTITY::GET_ENTITY_HEADING", p) or 0.0) * math.pi / 180
+  local v = vh.spawn_vehicle(key, offset(p, 0.0, 5.0, 0.5), heading)
+  if not v then say(L"[ViceJobs] The game did not create the vehicle (details in ViceHook.log).") return end
+  if what == "taxi" then
+    local m = TAXI_MODELS[vh.model_key(v)]
+    for _, id in ipairs(m and m.kits or {}) do if vh.add_part(v, id) then break end end
+    if not (taxiInfo(v)) and m then for _, id in ipairs(m.parts) do vh.add_part(v, id) end end
+  end
+  try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
+  vh.log(string.format("ViceJobs: spawned %s at %.1f %.1f", what, here.x, here.y))
 end
 
 function UI.fixHospital()
@@ -1857,6 +2260,8 @@ end
 
 build = function()
   UI.set:title(L"ViceJobs: settings")
+  UI.taxi:title(L"ViceJobs: taxi")
+  UI.tow:title(L"ViceJobs: tow truck")
   UI.hist:title(L"ViceJobs: recent jobs")
   UI.diag:title(L"ViceJobs: diagnostics")
   UI.main:clear()
@@ -1866,7 +2271,10 @@ build = function()
   UI.main:info(Bank.line())
   UI.main:action(L"Start jobs (like the horn)", function() horn("menu") end)
   UI.main:action(L"Stop jobs (like holding the horn 3 s)", function() cancelJob() end)
+  UI.main:info(string.format(L"Tow truck jobs: %d", stats.tow))
   UI.main:link(L"Settings", UI.set)
+  UI.main:link(L"Taxi settings", UI.taxi)
+  UI.main:link(L"Tow truck", UI.tow)
   UI.main:link(L"Recent jobs", UI.hist)
   UI.main:link(L"Diagnostics", UI.diag)
   UI.main:info(string.format(L"Horn: %s starts jobs, holding it 3 s stops them", S.hornKey .. (S.padHorn and " / L3" or "")))
@@ -1908,6 +2316,43 @@ build = function()
   for _ in pairs(hospFix) do own = own + 1 end
   UI.set:info(L"Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: " .. own)
   UI.set:info(L"Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).")
+  UI.set:link(L"Taxi settings", UI.taxi)
+
+  UI.taxi:clear()
+  local function miles(list) local t = {} for i, m in ipairs(list) do t[i] = string.format(L"%g mi", m) end return t end
+  local function near(list, x) local b = 1 for i, m in ipairs(list) do if math.abs(m - x) < math.abs(list[b] - x) then b = i end end return b end
+  UI.taxi:choice(L"Customer at least", miles(DATA.taxiOpt.pick), near(DATA.taxiOpt.pick, S.pickMin), function(i)
+    S.pickMin = DATA.taxiOpt.pick[i]
+    if S.pickMax <= S.pickMin then S.pickMax = DATA.taxiOpt.pick[math.min(i + 1, #DATA.taxiOpt.pick)] end
+    save() build()
+  end)
+  UI.taxi:choice(L"Customer at most", miles(DATA.taxiOpt.pick), near(DATA.taxiOpt.pick, S.pickMax), function(i)
+    S.pickMax = DATA.taxiOpt.pick[i]
+    if S.pickMin >= S.pickMax then S.pickMin = DATA.taxiOpt.pick[math.max(i - 1, 1)] end
+    save() build()
+  end)
+  UI.taxi:choice(L"Fare at least", miles(DATA.taxiOpt.trip), near(DATA.taxiOpt.trip, S.tripMin), function(i)
+    S.tripMin = DATA.taxiOpt.trip[i]
+    if S.tripMax <= S.tripMin then S.tripMax = DATA.taxiOpt.trip[math.min(i + 1, #DATA.taxiOpt.trip)] end
+    save() build()
+  end)
+  UI.taxi:choice(L"Fare at most", miles(DATA.taxiOpt.trip), near(DATA.taxiOpt.trip, S.tripMax), function(i)
+    S.tripMax = DATA.taxiOpt.trip[i]
+    if S.tripMin >= S.tripMax then S.tripMin = DATA.taxiOpt.trip[math.max(i - 1, 1)] end
+    save() build()
+  end)
+  local mults = {}
+  for i, m in ipairs(DATA.taxiOpt.mult) do mults[i] = string.format("%gx", m) end
+  UI.taxi:choice(L"Pay multiplier", mults, near(DATA.taxiOpt.mult, S.taxiMult), function(i) S.taxiMult = DATA.taxiOpt.mult[i] save() build() end)
+  UI.taxi:toggle(L"Fares in any ordinary car", S.anyCar, function(on) S.anyCar = on hold.kindVeh = nil save() build() end)
+  UI.taxi:action(L"Spawn a taxi", function() UI.spawn("taxi") end)
+  UI.taxi:info(string.format(L"Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.", S.pickMin, S.pickMax,
+    S.tripMin, S.tripMax, S.taxiMult))
+
+  UI.tow:clear()
+  UI.tow:info(L"Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.")
+  UI.tow:info(L"Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.")
+  UI.tow:action(L"Spawn a tow truck", function() UI.spawn("tow") end)
 
   UI.hist:clear()
   UI.hist:info(string.format(L"Earned: %s | paid into the game: %s | best: %s | driven: %s", money(stats.earned),
@@ -1992,6 +2437,7 @@ local function frame(now)
   if duty and not job then updateDuty(now, p, v, isDriver) end
   updatePolice(p)
   updateWantedNotice(now, p, v, isDriver)
+  Scene.cleanup(now, posOf(v or p))
   FX.fuel(now, v, isDriver)
   updateLeaving(now)
   if test then Test.update(now) end
@@ -2039,6 +2485,7 @@ local function init()
   load()
   LANG.pick(S.lang)
   loadPlaces()
+  NOGO.load()
   loadRoads()
   blipRestore()
   if Bank.legacy then
@@ -2049,6 +2496,8 @@ local function init()
   UI.main = guard(vh.page("ViceJobs"))
   UI.set = guard(vh.page(L"ViceJobs: settings"))
   UI.hist = guard(vh.page(L"ViceJobs: recent jobs"))
+  UI.taxi = guard(vh.page(L"ViceJobs: taxi"))
+  UI.tow = guard(vh.page(L"ViceJobs: tow truck"))
   UI.diag = guard(vh.page(L"ViceJobs: diagnostics"))
   setHornKey(S.hornKey)
   for _, name in ipairs(PED_NAMES) do
@@ -2056,6 +2505,15 @@ local function init()
     if ok and key and (kind == nil or kind == "ped") then pedKeys[#pedKeys + 1] = key end
   end
   if #pedKeys < 4 then for _, k in ipairs(PED_MODELS) do pedKeys[#pedKeys + 1] = k end end
+  for _, list in ipairs({{DATA.cars, MODELS.carList, MODELS.car}, {DATA.motos, MODELS.motoList}, {{"towtruck"}, {}, MODELS.tow}}) do
+    for _, name in ipairs(list[1]) do
+      local ok, key, kind = pcall(vh.find_model, name)
+      if ok and key and (kind == nil or kind == "vehicle") then
+        list[2][#list[2] + 1] = key
+        if list[3] then list[3][key] = name end
+      end
+    end
+  end
   build()
   vh.on_frame(function()
     if loop.paused then return end
@@ -2076,4 +2534,5 @@ init()
 VICEJOBS = {joaat = joaat, money = money, distText = distText, 
   ambulancePay = ambulancePay, taxiPay = taxiPay, job = function() return job end, places = PLACES, roads = ROADS,
   hospitals = HOSPITALS, pool = pool, settings = S, stats = stats, roadCheck = roadCheck, bank = Bank, gps = gps,
-  taxiInfo = taxiInfo, nearestHospital = nearestHospital, duty = function() return duty end, fx = FX, pedKeys = pedKeys}
+  taxiInfo = taxiInfo, nearestHospital = nearestHospital, duty = function() return duty end, fx = FX, pedKeys = pedKeys,
+  nogo = NOGO, models = MODELS, impounds = DATA.impounds, scene = Scene}

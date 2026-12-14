@@ -1,6 +1,6 @@
 # ViceJobs
 
-**Ambulance and taxi side jobs for GTA VI story mode, started with the horn like in GTA V.**
+**Ambulance, taxi and tow truck side jobs for GTA VI story mode, started with the horn like in GTA V.**
 
 [Download the latest release](https://github.com/Picerus/ViceJobs/releases/latest) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/Picerus/ViceJobs/issues)
 
@@ -12,26 +12,35 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 
 **Ambulance**
 - Get any ambulance, sit behind the wheel and honk. Calls come only when you are not wanted.
-- Dispatch sends you to a random scene within about 5 minutes of driving (road accident, collapse, fall, asthma attack and more).
-- A random passer-by (never a story character) waits at the scene. They walk to the ambulance and get in at the back with the game's own animations.
+- Dispatch sends you to a random scene within about 5 minutes of driving (road accident, shooting, street fight, collapse, fall, asthma attack and more).
+- Every call has a scene: wrecked cars after a crash, the car that hit a pedestrian, a fallen motorbike, frightened witnesses after a shooting, or the passer-by who called.
+- The patient, a random passer-by (never a story character), limps to the ambulance, and climbs in through the open rear doors.
 - Drive to the nearest hospital. At the hospital the patient gets out and walks inside.
 - Every hit lowers the patient's condition. You see a short message on each change (100% → 85%), and the patient reacts with scared or angry lines.
 - Police ignore you while you carry a patient.
-- Pay is $200–500, based on speed, distance and care. You get a **2× bonus** if the patient arrives at 100%. There is no pay if the ambulance is badly damaged (25% or more).
+- Pay is $80–250, based on speed, distance and care. You get a **2× bonus** if the patient arrives at 100%. There is no pay if the ambulance is badly damaged (25% or more).
 
 **Taxi**
-- Only real taxis count: a Stanier G2, Minivan or Vivanite with a TAXI sign on the roof, in any colour.
+- Only real taxis count: a Stanier G2, Minivan or Vivanite with a TAXI sign on the roof, in any colour. The Taxi settings page can allow any ordinary car, and spawns a taxi for you.
 - The customer waits on the sidewalk 0.1–0.8 miles away, never on a highway. Every fare has a different random passer-by.
-- The trip is 1–7 miles, and short trips are much more common. The destination is a roadside spot or a building, never a highway.
+- The trip is 1–7 miles, and short trips are much more common. Both ranges and a pay multiplier (0.1×–10×) can be changed on the Taxi settings page. The destination is a roadside spot or a building, never a highway.
 - The customer gets in and out with the game's animations and says a greeting.
 - Collisions lower the pay, but never to zero. A fast, clean trip earns a tip.
 - While you are wanted, an on-screen notice says jobs are unavailable.
 
-**For both jobs**
+**Tow truck (repossession)**
+- Get into a tow truck (with a hook and crane) and honk. Dispatch sends you to a parked car up to 5 miles away: by the roadside, in a car park, at a petrol station, a shop or a driveway. It is a random ordinary car (no taxis, ambulances or police cars).
+- Hook it up and tow it to the nearest police impound lot.
+- Pay depends on the distance towed and the car's damage: up to $300 for an undamaged car, nothing at 80% damage.
+- Sometimes the owner is next to the car and fights for it.
+- The police ignore you during the job. The Tow truck page can spawn a tow truck.
+
+**For all jobs**
 - The game's own GPS route (waypoint) leads you to every target. You get no text directions.
 - A centre-screen banner, dispatch radio sound, start and end sounds, and a "mission passed" style screen when a job is done.
 - **Fuel burns 5× slower** while you are on a job.
 - One job per horn press: honk again for the next one. Hold the horn for 3 s to cancel.
+- No job starts or ends on islands and keys, at airports and airfields, at military sites or prisons.
 - **13 languages**, the same as VODKA: English, Polski (Polish), Deutsch, Español, Français, Italiano, Português (Brasil), Русский, Türkçe, العربية, 한국어, 简体中文, 繁體中文. The language follows the VODKA launcher (otherwise Windows), and you can change it in the mod's settings.
 
 ## Requirements
@@ -66,7 +75,7 @@ Start the game and press **F4** → **Lua mods**. **ViceJobs** should be listed,
 
 | Control | What it does |
 |---|---|
-| **N** (horn) | In an ambulance or taxi: turns jobs on. Dispatch sends a call after a few seconds. |
+| **N** (horn) | In an ambulance, taxi or tow truck: turns jobs on. Dispatch sends a call after a few seconds. |
 | Hold **N** 3 s | Cancels the job or ends the shift. |
 | **L3** (pad) | Same as N (experimental, can be turned off). |
 | **F4** | ViceMenu → Lua mods → ViceJobs: status, earnings, settings, recent jobs, diagnostics. |
@@ -83,8 +92,9 @@ If you leave the vehicle you have 45 s to get back. If you become wanted, the jo
 
 Pay goes to **BuckMe** by default (check it in the phone's BuckMe app). You can choose **cash** in the settings. The game holds at most $20,000 in cash, so anything above that goes to BuckMe.
 
-- **Ambulance:** $200 base plus up to $110 for speed, $90 for distance and $100 for care, so $200–500 in total. A patient delivered at 100% pays 2×. There is no pay at 25% damage or more.
-- **Taxi:** $10 plus $22 per mile, reduced by collisions (never below 30% of the fare), plus a tip of up to 30% for a quick, clean trip.
+- **Ambulance:** $80 base plus up to $60 for speed, $50 for distance and $60 for care, so $80–250 in total. A patient delivered at 100% pays 2×. There is no pay at 25% damage or more.
+- **Taxi:** $10 plus $22 per mile, reduced by collisions (never below 30% of the fare), plus a tip of up to 30% for a quick, clean trip, times the pay multiplier (1× by default).
+- **Tow truck:** $180 plus $40 per mile towed, up to $300, reduced by the car's damage (nothing at 80%).
 
 Payments go through the `ViceJobsBank.asi` plugin, which uses the game's own wallet code. Every transfer has its own id and is logged, so none is paid twice, even after a crash. If the plugin is missing, the transfer waits until it is installed.
 
@@ -100,9 +110,12 @@ ViceMenu → Lua mods → ViceJobs → Settings:
 - **Learn roads while driving:** see below.
 - **Save the nearest hospital's drop-off here:** marks your own hospital entrance (15 m radius).
 
+ViceMenu → Lua mods → ViceJobs → Taxi settings: customer distance (at least / at most), fare length (at least / at most), pay multiplier, fares in any ordinary car, spawn a taxi. The Tow truck page spawns a tow truck.
+
 ## How it finds roads and sidewalks
 
-- Destinations come from about 1,000 map places (shops, restaurants, hotels and more) from GTA VI Landmarks Data (gtadb.org, CC BY 4.0).
+- Destinations come from about 940 map places (shops, restaurants, hotels and more) from GTA VI Landmarks Data (gtadb.org, CC BY 4.0).
+- `nogo.txt` lists the no-go zones (islands, keys, airports, airfields, military sites, prisons) built from the same map data; you can add your own.
 - While you drive, the mod remembers road points and their speed. This keeps pickups and destinations off highways. The more you drive, the better the targets get.
 - Before the passenger appears, the plugin asks the game for the nearest sidewalk (the same function the game uses for its pedestrians), so they wait beside the road, not on it.
 

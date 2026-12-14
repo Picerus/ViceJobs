@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	ЗАКАЗЫ НЕДОСТУПНЫ
 while you are wanted by the police	пока вас разыскивает полиция
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Сядьте в скорую или такси на место водителя.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Это гражданская версия машины. Поездки только в такси с табличкой TAXI на крыше (Stanier G2, Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Заказы: скорая или такси с табличкой TAXI на крыше (Stanier G2, Minivan).
 Dispatch: no jobs	Диспетчер: нет заказов
 You are wanted by the police.	Вас разыскивает полиция.
 Dispatch is holding calls	Диспетчер приостановил вызовы
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (счёт в телефоне)
 yes	да
 no	нет
 none	нет
+Tow truck	Эвакуатор
+Dispatch: no cars to tow in this area	Диспетчер: в этом районе нет машин для эвакуации
+DISPATCH → TOW TRUCK	ДИСПЕТЧЕР → ЭВАКУАТОР
+Too late: another tow truck took the car.	Слишком поздно: машину забрал другой эвакуатор.
+Dispatch: the car is gone.	Диспетчер: машины уже нет.
+The car was destroyed.	Машина уничтожена.
+The owner is defending the car!	Владелец защищает машину!
+Car hooked	Машина зацеплена
+Tow it to the impound lot: %s (%s)	Отвезите её на штрафстоянку: %s (%s)
+Too late: the impound lot has closed the job.	Слишком поздно: штрафстоянка закрыла заказ.
+The car came off the hook.	Машина отцепилась от крюка.
+Towed car damage: %d%%	Повреждения эвакуируемой машины: %d%%
+CAR IMPOUNDED	МАШИНА НА ШТРАФСТОЯНКЕ
+car damage: %d%%	повреждения машины: %d%%
+Towed: 	Эвакуирована: 
+TOW TRUCK JOBS ON	ЗАКАЗЫ ЭВАКУАТОРА ВКЛЮЧЕНЫ
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Заказы: скорая, такси с табличкой TAXI на крыше (Stanier G2, Minivan) или эвакуатор.
+driving to the car	едем к машине
+getting in	посадка
+towing to the impound lot	везём на штрафстоянку
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Сначала выйдите из машины.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu не знает эту машину.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Игра не создала машину (подробности в ViceHook.log).
+ViceJobs: taxi	ViceJobs: такси
+ViceJobs: tow truck	ViceJobs: эвакуатор
+Tow truck jobs: %d	Заказы эвакуатора: %d
+Taxi settings	Настройки такси
+%g mi	%g мили
+Customer at least	Клиент не ближе
+Customer at most	Клиент не дальше
+Fare at least	Поездка не короче
+Fare at most	Поездка не длиннее
+Pay multiplier	Множитель заработка
+Fares in any ordinary car	Поездки в любой обычной машине
+Spawn a taxi	Создать такси
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Клиент в %g-%g милях, поездка %g-%g миль (короткие чаще), заработок x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Сядьте в эвакуатор (с крюком и краном) и посигнальте: диспетчер отправит вас за машиной.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Зацепите её и отвезите на штрафстоянку. До $300 без повреждений, ничего при 80 % повреждений.
+Spawn a tow truck	Создать эвакуатор
+Shooting: a passer-by with a gunshot wound	Стрельба: прохожий с огнестрельным ранением
+Street fight: a man with a knife wound	Уличная драка: мужчина с ножевым ранением
+Two cars collided at a junction	Две машины столкнулись на перекрёстке
+Repossession: the owner stopped paying for the car	Изъятие: владелец перестал платить за машину
+Repossession: a leased car was not returned	Изъятие: машину из лизинга не вернули
+Unpaid parking fines: tow the car to the impound lot	Неоплаченные штрафы: отвезите машину на штрафстоянку
+Abandoned car reported by the neighbours	Брошенная машина, о которой сообщили соседи

@@ -5,6 +5,7 @@
 
 local AMB = 0x3B0670BEA7102573
 local SEDAN = 0x1111222233334444
+local TOW, BUFFALO, SULTAN, SANCHEZ = 0x7101, 0x7102, 0x7103, 0x7104
 local STANIER = 0xBF0A70C52349C98F              -- stanierg2: a taxi when it has TAXI parts
 local MINIVAN = 0xAFB9906D03F76A66
 local TAXI_PARTS = {0x2E381AF0, 0x2B262ED7}     -- "Sign Taxi Cv 3", "Adboard Taxi C 2" (stanierg2 parts)
@@ -30,6 +31,7 @@ local function setup(opts)
     pending = {}, onRoad = opts.onRoad or false, pad = false, enterDelay = opts.enterDelay or 2000, enters = 0,
     noEnter = opts.noEnter, waypoint = nil, waypointsSet = 0, money = {cash = 120, bank = 5000}}
   fake.files["places.txt"] = readFile("mod/places.txt")
+  fake.files["nogo.txt"] = readFile("mod/nogo.txt")
   fake.files["lang.txt"] = opts.lang or "launcher=en\nwindows=en-US\n"
   for _, c in ipairs({"pl", "de", "es", "fr", "it", "pt-BR", "ru", "tr", "ar", "ko", "zh-CN", "zh-TW"}) do
     fake.files["lang_" .. c .. ".txt"] = readFile("mod/lang_" .. c .. ".txt")
@@ -49,6 +51,10 @@ local function setup(opts)
   fake.models[SEDAN] = {name = "sentinel", kind = "vehicle"}
   fake.models[STANIER] = {name = "stanierg2", kind = "vehicle"}
   fake.models[MINIVAN] = {name = "minivan", kind = "vehicle"}
+  fake.models[TOW] = {name = "towtruck", kind = "vehicle"}
+  fake.models[BUFFALO] = {name = "buffalo", kind = "vehicle"}
+  fake.models[SULTAN] = {name = "sultan", kind = "vehicle"}
+  fake.models[SANCHEZ] = {name = "sanchez", kind = "vehicle"}
   for i, k in ipairs(PEDS) do fake.models[k] = {name = "ped" .. i, kind = "ped"} end
   local N = fake.natives
   local function seats(v) W.seats[v] = W.seats[v] or {} return W.seats[v] end
@@ -72,6 +78,9 @@ local function setup(opts)
     W.pending[#W.pending + 1] = {at = fake.now + 1000, f = function() unseat(p) end}
   end
   N["TASK::TASK_LEAVE_VEHICLE"] = function(p) unseat(p) end
+  N["VEHICLE::GET_ENTITY_ATTACHED_TO_TOW_TRUCK"] = function() return W.hooked end
+  N["VEHICLE::SET_VEHICLE_DOORS_LOCKED"] = function(v, n) W.locked = W.locked or {} W.locked[v] = n end
+  N["ENTITY::SET_ENTITY_COORDS"] = function(e, at) if e then unseat(e) e.pos = {x = at.x, y = at.y, z = at.z} end end
   N["ENTITY::GET_ENTITY_SPEED"] = function(e) return W.speed[e] or 0.0 end
   N["ENTITY::GET_ENTITY_HEALTH"] = function(e) return W.health[e] or 1000 end
   N["ENTITY::GET_ENTITY_MAX_HEALTH"] = function() return 1000 end
@@ -85,7 +94,13 @@ local function setup(opts)
   N["PAD::IS_CONTROL_PRESSED"] = function() return W.padHeld == true end
   N["PLAYER::SET_POLICE_IGNORE_PLAYER"] = function(_, on) W.policeIgnore = on end
   N["PLAYER::CLEAR_PLAYER_WANTED_LEVEL"] = function() W.wanted = 0 W.cleared = (W.cleared or 0) + 1 end
-  N["TASK::TASK_GO_TO_COORD_ANY_MEANS"] = function(p, to) W.walkTo = W.walkTo or {} W.walkTo[p] = to end
+  N["TASK::TASK_GO_TO_COORD_ANY_MEANS"] = function(p, to)
+    W.walkTo = W.walkTo or {}
+    W.walkTo[p] = to
+    if to and not W.noEnter then   -- the ped gets there after the boarding delay
+      W.pending[#W.pending + 1] = {at = fake.now + W.enterDelay, f = function() if W.walkTo[p] == to then p.pos = {x = to.x, y = to.y, z = to.z} end end}
+    end
+  end
   N["TASK::_0x43D5F41AED047FF0"] = function(x, y, z, flag)   -- HUD::_SET_NEW_WAYPOINT_AT_COORD
     W.waypoint, W.waypointsSet, W.waypointFlag = {x = x, y = y, z = z}, W.waypointsSet + 1, flag
   end
@@ -279,7 +294,7 @@ test("the mod loads: pages, keys, places, welcome", function()
   ok(#fake.env.VICEJOBS.places > 900, "places from places.txt: " .. #fake.env.VICEJOBS.places)
   local labels = fake.labels("ViceJobs")
   ok(#labels >= 7, "menu items")
-  ok(fake.item("ViceJobs", "Start jobs (like the horn)"), "akcja centrali")
+  ok(fake.item("ViceJobs", "Start jobs (like the horn)"), "dispatch action")
   ok(fake.keys["N"] ~= nil, "horn on N")
   ok(fake.keys["PAGEDOWN"] == nil, "no cancel key (holding the horn cancels)")
   ok(fake.noted("honk (N) in an ambulance or a taxi to start jobs"), "welcome")
@@ -289,7 +304,7 @@ test("the mod loads: pages, keys, places, welcome", function()
   fake.page("ViceJobs: recent jobs")
 end)
 
-test("joaat liczy jak gra", function()
+test("joaat matches the game", function()
   setup()
   local J = fake.env.VICEJOBS.joaat
   eq(J("adder"), 0xB779A091, "joaat(adder)")
@@ -320,7 +335,7 @@ test("the horn in an ordinary car: one taxi hint, no job", function()
   run(1000)
   ok(fake.env.VICEJOBS.duty() == nil, "no duty")
   local n = 0
-  for _, t in ipairs(fake.notes) do if t:find("Jobs: an ambulance or a taxi", 1, true) then n = n + 1 end end
+  for _, t in ipairs(fake.notes) do if t:find("Jobs: an ambulance, a taxi", 1, true) then n = n + 1 end end
   eq(n, 1, "hint once")
 end)
 
@@ -401,7 +416,7 @@ test("ambulance: full job, pay, the patient gets in at the back, gets out and wa
   ok(job() == nil, "job finished")
   local s = stats()
   eq(s.amb, 1, "ambulance jobs")
-  ok(s.earned >= 400 and s.earned <= 1000, "pay with the x2 bonus for 100%: " .. s.earned)
+  ok(s.earned >= 160 and s.earned <= 500, "pay with the x2 bonus for 100%: " .. s.earned)
   ok(shown("JOB COMPLETE"), "pay message")
   ok(shown("x2 bonus"), "bonus")
   ok(j.pickup.d >= 350 and j.pickup.d <= 2600, "scene within ~5 min driving: " .. j.pickup.d)
@@ -507,7 +522,7 @@ test("ambulance: hits lower the patient's condition, a message on change, the pa
   ok(#fake.called("AUDIO::PLAY_PAIN") >= 1, "pain sound")
   drive(v, {x = j.dest.x + 10, y = j.dest.y})
   run(3200)
-  ok(stats().earned >= 200 and stats().earned <= 500, "no x2 bonus: " .. stats().earned)
+  ok(stats().earned >= 80 and stats().earned <= 250, "no x2 bonus: " .. stats().earned)
   ok(not shown("x2 bonus"), "no bonus")
 end)
 
@@ -518,14 +533,14 @@ test("ambulance: no pay at 25 % damage or more", function()
   ok(shown("No pay"), "message")
 end)
 
-test("ambulance: light damage lowers the pay, but not below $200", function()
+test("ambulance: light damage lowers the pay, but not below $80", function()
   setup()
   fullAmbulanceRun({damage = 0.10})
   local e = stats().earned
-  ok(e >= 200 and e < 500, "pay: " .. e)
+  ok(e >= 80 and e < 250, "pay: " .. e)
 end)
 
-test("ambulance: pay formula $200-500, x2 only at 100% condition", function()
+test("ambulance: pay formula $80-250, x2 only at 100% condition", function()
   setup()
   local pay = fake.env.VICEJOBS.ambulancePay
   for i = 1, 200 do
@@ -533,8 +548,8 @@ test("ambulance: pay formula $200-500, x2 only at 100% condition", function()
       driven = math.random(0, 9000), straight = math.random(300, 6000), damage = math.random() * 0.24,
       condition = math.random(0, 100)}
     local p, parts = pay(j, math.random(30, 900) * 1000)
-    local lo, hi = 200, 500
-    if parts.bonus then lo, hi = 400, 1000 end
+    local lo, hi = 80, 250
+    if parts.bonus then lo, hi = 160, 500 end
     ok(p >= lo and p <= hi, "pay in range: " .. p .. " (i=" .. i .. ")")
     eq(parts.bonus, j.condition >= 99.5, "bonus only at 100%")
   end
@@ -633,6 +648,151 @@ test("language: from VODKA, then from Windows, change in the settings", function
   fake.press("N")
   run(400)
   ok(shown("TAXI JOBS ON"), "in-game text in English")
+end)
+
+-- A tow job up to hooking the car: returns the truck and the job.
+local function towToHook(opts)
+  opts = opts or {}
+  local v = inCar(TOW, opts.at)
+  local j = callIn()
+  ok(j and j.kind == "tow" and j.phase == "to_pickup", "tow job from dispatch")
+  ok(j.pickup.d >= 250 and j.pickup.d <= 6 * 1609.34, "car within 5 miles: " .. j.pickup.d)
+  drive(v, {x = j.pickup.x + 150, y = j.pickup.y})
+  run(400)
+  ok(j.car ~= nil, "the car is there when the truck comes near")
+  return v, j
+end
+
+test("tow truck: horn, a parked car to repossess, hook it, tow it to the impound lot, pay", function()
+  setup()
+  local v, j = towToHook()
+  ok(fake.env.VICEJOBS.models.car[j.car.model], "an ordinary car model")
+  eq(W.locked[j.car], 2, "doors locked")
+  ok(W.policeIgnore == true, "police ignore the player")
+  drive(v, {x = j.car.pos.x + 6, y = j.car.pos.y})
+  W.hooked = j.car
+  run(400)
+  eq(j.phase, "to_drop", "hooked")
+  ok(shown("Car hooked"), "message")
+  local lot = j.dest
+  local best = math.huge
+  for _, l in ipairs(fake.env.VICEJOBS.impounds) do best = math.min(best, d2(l, j.car.pos)) end
+  ok(math.abs(d2(lot, j.car.pos) - best) < 1, "the nearest impound lot")
+  -- tow it: the car follows the truck
+  for k = 1, 10 do
+    local at = {x = j.car.pos.x + (lot.x - j.car.pos.x) * k / 10, y = j.car.pos.y + (lot.y - j.car.pos.y) * k / 10}
+    drive(v, {x = at.x + 5, y = at.y})
+    j.car.pos = {x = at.x, y = at.y, z = 5}
+    run(200)
+  end
+  drive(v, {x = lot.x + 5, y = lot.y})
+  j.car.pos = {x = lot.x, y = lot.y, z = 5}
+  run(600)
+  ok(job() == nil, "job done")
+  local s = stats()
+  eq(s.tow, 1, "tow jobs")
+  ok(s.earned >= 180 and s.earned <= 300, "pay for an undamaged car: " .. s.earned)
+  ok(shown("CAR IMPOUNDED"), "done message")
+  ok(W.policeIgnore == false, "police back to normal")
+end)
+
+test("tow truck: a car wrecked on the way pays nothing", function()
+  setup()
+  local v, j = towToHook()
+  W.hooked = j.car
+  drive(v, {x = j.car.pos.x + 6, y = j.car.pos.y})
+  run(400)
+  W.health[j.car] = 150
+  local lot = j.dest
+  drive(v, {x = lot.x + 5, y = lot.y})
+  j.car.pos = {x = lot.x, y = lot.y, z = 5}
+  run(600)
+  eq(stats().earned, 0, "no pay at 80 % damage")
+  ok(shown("No pay"), "message")
+end)
+
+test("tow truck: the car left behind for 15 s ends the job", function()
+  setup()
+  local v, j = towToHook()
+  W.hooked = j.car
+  drive(v, {x = j.car.pos.x + 6, y = j.car.pos.y})
+  run(400)
+  W.hooked = nil
+  drive(v, {x = j.car.pos.x + 300, y = j.car.pos.y})
+  run(16000)
+  ok(job() == nil, "job lost")
+  ok(shown("The car came off the hook."), "reason")
+end)
+
+test("taxi settings: distances, pay multiplier, any car, spawn", function()
+  setup()
+  local page = "ViceJobs: taxi"
+  fake.item(page, "Customer at least").fn(4)     -- 0.5 mi
+  fake.item(page, "Customer at most").fn(6)      -- 1 mi
+  fake.item(page, "Fare at least").fn(3)         -- 2 mi
+  fake.item(page, "Fare at most").fn(5)          -- 5 mi
+  fake.item(page, "Pay multiplier").fn(8)        -- 2x
+  ok(fake.files["save.txt"]:find("taxi_opts=0.5 1 2 5 2", 1, true), "saved: " .. (fake.files["save.txt"]:match("taxi_opts=[^\n]*") or "none"))
+  local v = inTaxi()
+  local j = callIn()
+  ok(j.pickup.d >= 0.5 * 1609.34 - 1 and j.pickup.d <= 1.3 * 1609.34, "customer 0.5-1 mi: " .. j.pickup.d)
+  local pay = fake.env.VICEJOBS.taxiPay
+  fake.env.VICEJOBS.settings.taxiMult = 1
+  local one = pay({damage = 0, loadDamage = 0, tripStraight = 3 * 1609.34, loadAt = 0, estDrop = 300}, 300000)
+  fake.env.VICEJOBS.settings.taxiMult = 2
+  local two = pay({damage = 0, loadDamage = 0, tripStraight = 3 * 1609.34, loadAt = 0, estDrop = 300}, 300000)
+  ok(math.abs(two - 2 * one) <= 1, "2x pay: " .. one .. " -> " .. two)
+  fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+  run(2500)
+  fake.enter(nil)
+  inCar(SEDAN)
+  fake.press("N")
+  run(600)
+  ok(fake.env.VICEJOBS.duty() == nil, "an ordinary car: no fares")
+  fake.item(page, "Fares in any ordinary car").fn(true)
+  fake.models[SEDAN].name = "buffalo"
+  fake.reload()
+  inCar(BUFFALO)
+  run(2500)
+  fake.press("N")
+  run(600)
+  ok(fake.env.VICEJOBS.duty() ~= nil and fake.env.VICEJOBS.duty().kind == "taxi", "any car: taxi fares")
+end)
+
+test("no-go zones: no pickup or destination on islands, airports or military sites", function()
+  setup()
+  local V = fake.env.VICEJOBS
+  ok(#V.nogo > 20, "zones loaded: " .. #V.nogo)
+  for _, p in ipairs(V.places) do ok(not V.nogo.has(p.x, p.y), "place outside the zones: " .. p.name) end
+  local v = inTaxi()
+  for _ = 1, 8 do
+    local j = callIn()
+    if j then ok(not V.nogo.has(j.pickup.x, j.pickup.y), "pickup outside the zones") end
+    fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+    run(2500)
+  end
+end)
+
+test("ambulance scene: the patient limps, a scene next to them, in and out through the rear doors", function()
+  setup()
+  plugin()
+  run(1200)
+  local v = inCar(AMB)
+  local j = callIn()
+  j.event = "crash"
+  approach(v, j, 4)
+  ok(#fake.called("PED::_FAKE_SET_PED_LOCO_INJURED") >= 1, "injured walk")
+  local cars = 0
+  for _, e in ipairs(j.props or {}) do if e.kind == "vehicle" then cars = cars + 1 end end
+  ok(cars >= 1 or not j.pickup.road and not j.pickup.snapped, "wrecked cars at the scene: " .. cars)
+  ok(#fake.called("VEHICLE::SET_VEHICLE_DOOR_OPEN") >= 1, "rear doors open")
+  run(3500)
+  eq(j.phase, "to_drop", "patient inside")
+  ok(#fake.called("PED::SET_PED_INTO_VEHICLE") >= 1, "climbed in at the back")
+  drive(v, {x = j.dest.x + 10, y = j.dest.y})
+  run(3500)
+  ok(job() == nil, "job done")
+  ok(j.props == nil, "scene handed over for cleanup")
 end)
 
 test("taxi: full 1-7 mile fare, customer 0.1-0.8 miles away, pay and message", function()
@@ -888,7 +1048,7 @@ test("with the plugin the customer stands on the sidewalk the game gives", funct
     fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
     run(2500)
   end
-  ok(checked >= 1, "sprawdzone kursy: " .. checked)
+  ok(checked >= 1, "fares checked: " .. checked)
 end)
 
 test("sidewalk from the game too far from the road: ped beside the road", function()
@@ -949,7 +1109,7 @@ test("ped pool without the plugin: at most 5, then reuse", function()
     fullAmbulanceRun({veh = v})
     run(3000)
   end
-  ok(#fake.spawned <= 5, "postaci utworzone: " .. #fake.spawned)
+  ok(#fake.spawned <= 5, "peds created: " .. #fake.spawned)
   eq(stats().amb, 6)
 end)
 
@@ -1154,7 +1314,7 @@ test("failed transfer: the reason in the player's language, retry with a new id"
   ok(fake.labels("ViceJobs")[3]:find("failed: 1", 1, true), "menu: failed")
   fake.select("ViceJobs: diagnostics", "Retry failed transfers")
   local again = requests()[1]
-  ok(again and again.id ~= first.id and again.amount == first.amount, "nowy numer, ta sama kwota")
+  ok(again and again.id ~= first.id and again.amount == first.amount, "new id, same amount")
   plugin()
   run(1200)
   eq(W.money.bank, 5000 + first.amount, "paid after the retry")
@@ -1252,7 +1412,7 @@ test("every job has a new ped of another model; the plugin deletes the old ones"
     fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
     run(3000)
   end
-  ok(#fake.spawned >= 3, "nowe postacie: " .. #fake.spawned)
+  ok(#fake.spawned >= 3, "new peds: " .. #fake.spawned)
   ok(models[1] ~= models[2] and models[2] ~= models[3], "a different model from last time")
   ok(fxHas("delete 0000000000007000 "), "the plugin deletes the old ped")
 end)

@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	المهام غير متاحة
 while you are wanted by the police	ما دامت الشرطة تطاردك
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] اركب إسعافًا أو تاكسي كسائق.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] هذه النسخة المدنية من السيارة. الرحلات فقط في تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] المهام: إسعاف أو تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan).
 Dispatch: no jobs	المركز: لا مهام
 You are wanted by the police.	الشرطة تطاردك.
 Dispatch is holding calls	المركز يوقف البلاغات
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (حساب في الهاتف)
 yes	نعم
 no	لا
 none	لا شيء
+Tow truck	شاحنة سحب
+Dispatch: no cars to tow in this area	المركز: لا سيارات للسحب في هذه المنطقة
+DISPATCH → TOW TRUCK	المركز ← شاحنة السحب
+Too late: another tow truck took the car.	فات الأوان: أخذت شاحنة سحب أخرى السيارة.
+Dispatch: the car is gone.	المركز: السيارة لم تعد موجودة.
+The car was destroyed.	دُمّرت السيارة.
+The owner is defending the car!	المالك يدافع عن سيارته!
+Car hooked	عُلّقت السيارة
+Tow it to the impound lot: %s (%s)	اسحبها إلى حجز الشرطة: %s (%s)
+Too late: the impound lot has closed the job.	فات الأوان: أغلق الحجز المهمة.
+The car came off the hook.	انفلتت السيارة من الخطاف.
+Towed car damage: %d%%	أضرار السيارة المسحوبة: %d%%
+CAR IMPOUNDED	حُجزت السيارة
+car damage: %d%%	أضرار السيارة: %d%%
+Towed: 	سُحبت: 
+TOW TRUCK JOBS ON	مهام شاحنة السحب مفعّلة
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] المهام: إسعاف، تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan) أو شاحنة سحب.
+driving to the car	في الطريق إلى السيارة
+getting in	الصعود
+towing to the impound lot	السحب إلى الحجز
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] انزل من المركبة أولًا.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] لا يعرف ViceMenu هذه المركبة.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] لم تُنشئ اللعبة المركبة (التفاصيل في ViceHook.log).
+ViceJobs: taxi	ViceJobs: التاكسي
+ViceJobs: tow truck	ViceJobs: شاحنة السحب
+Tow truck jobs: %d	مهام شاحنة السحب: %d
+Taxi settings	إعدادات التاكسي
+%g mi	%g ميل
+Customer at least	الزبون على الأقل
+Customer at most	الزبون على الأكثر
+Fare at least	الرحلة على الأقل
+Fare at most	الرحلة على الأكثر
+Pay multiplier	مضاعف الأجر
+Fares in any ordinary car	رحلات بأي سيارة عادية
+Spawn a taxi	أنشئ تاكسي
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	الزبون على بعد %g-%g ميل، الرحلة %g-%g ميل (القصيرة أكثر)، الأجر x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	اركب شاحنة سحب (بخطاف ورافعة) واضغط البوق: يرسلك المركز إلى سيارة.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	علّقها واسحبها إلى حجز الشرطة. حتى $300 دون أضرار، ولا شيء عند 80 % أضرار.
+Spawn a tow truck	أنشئ شاحنة سحب
+Shooting: a passer-by with a gunshot wound	إطلاق نار: أحد المارة مصاب برصاصة
+Street fight: a man with a knife wound	شجار في الشارع: رجل مصاب بطعنة سكين
+Two cars collided at a junction	تصادم سيارتين عند تقاطع
+Repossession: the owner stopped paying for the car	حجز: توقف المالك عن سداد أقساط السيارة
+Repossession: a leased car was not returned	حجز: لم تُعد سيارة مستأجرة
+Unpaid parking fines: tow the car to the impound lot	مخالفات غير مدفوعة: اسحب السيارة إلى حجز الشرطة
+Abandoned car reported by the neighbours	سيارة مهجورة أبلغ عنها الجيران

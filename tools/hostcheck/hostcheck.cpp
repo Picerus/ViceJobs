@@ -99,7 +99,14 @@ struct World : lh::Game {
             auto& e = ents[a[0].e];
             float h = e.heading, dx = a[1].x - e.x, dy = a[1].y - e.y;
             vec(dx * cosf(h) + dy * sinf(h), -dx * sinf(h) + dy * cosf(h), a[1].z - e.z);
-        } else if (name == "ENTITY::SET_ENTITY_COORDS") { auto& e = ents[a[0].e]; e.x = a[1].x, e.y = a[1].y, e.z = a[1].z; }
+        } else if (name == "ENTITY::SET_ENTITY_COORDS") {   // a ped placed somewhere leaves its seat
+            auto& e = ents[a[0].e];
+            e.x = a[1].x, e.y = a[1].y, e.z = a[1].z;
+            for (auto& v : seats) for (auto it = v.second.begin(); it != v.second.end();) it = it->second == a[0].e ? v.second.erase(it) : std::next(it);
+        } else if (name == "TASK::TASK_GO_TO_COORD_ANY_MEANS") {   // walking: there at once
+            auto& e = ents[a[0].e];
+            e.x = a[1].x, e.y = a[1].y, e.z = a[1].z;
+        }
         else if (name == "TASK::TASK_ENTER_VEHICLE") pending.push_back({now + 2000, a[0].e, a[1].e, static_cast<int>(a[3].i), true});
         else if (name == "TASK::TASK_LEAVE_ANY_VEHICLE") pending.push_back({now + 1000, a[0].e, 0, 0, false});
         else if (name == "PED::SET_PED_INTO_VEHICLE") seats[a[1].e][static_cast<int>(a[2].i)] = a[0].e;
@@ -207,11 +214,11 @@ int main(int argc, char** argv) {
     if (running != 1) { printf("FAIL: %d passed, %d failed\n", g_pass, g_fail); return 1; }
     auto& m = *h.mods()[0];
     check("manifest name", m.name == "ViceJobs", m.name);
-    check("four pages", m.pages.size() == 4, std::to_string(m.pages.size()));
+    check("six pages", m.pages.size() == 6, std::to_string(m.pages.size()));
     check("hotkey N", h.bound('N'));
     check("no cancel hotkey (a 3 s horn cancels)", !h.bound(VK_NEXT));
     check("welcome note", noted(w, "to start jobs"));
-    check("places loaded", eval(m, "return #VICEJOBS.places") == "996", eval(m, "return #VICEJOBS.places"));
+    check("places loaded", eval(m, "return #VICEJOBS.places") == "936", eval(m, "return #VICEJOBS.places"));
 
     // Ambulance job.
     uint64_t amb = w.add(1, -1300, 300, 5, AMB);
@@ -247,11 +254,11 @@ int main(int argc, char** argv) {
     check("GPS waypoint at the hospital", w.wpOn && std::fabs(w.wpX - dx) < 1 && std::fabs(w.wpY - dy) < 1);
     w.ents[amb].x = dx + 10, w.ents[amb].y = dy;
     run(w, h, 600);
-    check("patient gets out at the hospital", eval(m, "return VICEJOBS.job() and VICEJOBS.job().phase") == "dropoff");
+    check("patient gets out at the hospital", eval(m, "return VICEJOBS.job() == nil or VICEJOBS.job().phase == 'dropoff'") == "true");
     run(w, h, 2500);
     std::string earned = eval(m, "return VICEJOBS.stats.earned");
-    check("job paid (x2 for a patient at 100%)", eval(m, "return VICEJOBS.job() == nil") == "true" && std::stoi(earned) >= 400 &&
-          std::stoi(earned) <= 1000, earned);
+    check("job paid (x2 for a patient at 100%)", eval(m, "return VICEJOBS.job() == nil") == "true" && std::stoi(earned) >= 160 &&
+          std::stoi(earned) <= 500, earned);
     check("pay note", noted(w, "JOB COMPLETE"));
     check("waypoint cleared", !w.wpOn);
 

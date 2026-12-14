@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	INCARICHI NON DISPONIBILI
 while you are wanted by the police	mentre sei ricercato dalla polizia
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Sali su un'ambulanza o un taxi come conducente.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Questa è la versione civile dell'auto. Corse solo con un taxi con l'insegna TAXI sul tetto (Stanier G2, Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Incarichi: ambulanza o taxi con l'insegna TAXI sul tetto (Stanier G2, Minivan).
 Dispatch: no jobs	Centrale: nessun incarico
 You are wanted by the police.	Sei ricercato dalla polizia.
 Dispatch is holding calls	La centrale sospende le chiamate
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (conto sul telefono)
 yes	sì
 no	no
 none	nessuno
+Tow truck	Carro attrezzi
+Dispatch: no cars to tow in this area	Centrale: nessuna auto da rimuovere in questa zona
+DISPATCH → TOW TRUCK	CENTRALE → CARRO ATTREZZI
+Too late: another tow truck took the car.	Troppo tardi: un altro carro attrezzi ha preso l'auto.
+Dispatch: the car is gone.	Centrale: l'auto non c'è più.
+The car was destroyed.	L'auto è stata distrutta.
+The owner is defending the car!	Il proprietario difende l'auto!
+Car hooked	Auto agganciata
+Tow it to the impound lot: %s (%s)	Portala al deposito della polizia: %s (%s)
+Too late: the impound lot has closed the job.	Troppo tardi: il deposito ha chiuso l'incarico.
+The car came off the hook.	L'auto si è sganciata.
+Towed car damage: %d%%	Danni all'auto rimorchiata: %d%%
+CAR IMPOUNDED	AUTO RIMOSSA
+car damage: %d%%	danni all'auto: %d%%
+Towed: 	Rimorchiata: 
+TOW TRUCK JOBS ON	INCARICHI CARRO ATTREZZI ATTIVI
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Incarichi: ambulanza, taxi con l'insegna TAXI sul tetto (Stanier G2, Minivan) o carro attrezzi.
+driving to the car	verso l'auto
+getting in	salita a bordo
+towing to the impound lot	rimorchio al deposito
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Prima scendi dal veicolo.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu non conosce questo veicolo.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Il gioco non ha creato il veicolo (dettagli in ViceHook.log).
+ViceJobs: taxi	ViceJobs: taxi
+ViceJobs: tow truck	ViceJobs: carro attrezzi
+Tow truck jobs: %d	Incarichi carro attrezzi: %d
+Taxi settings	Impostazioni taxi
+%g mi	%g miglia
+Customer at least	Cliente almeno a
+Customer at most	Cliente al massimo a
+Fare at least	Corsa almeno
+Fare at most	Corsa al massimo
+Pay multiplier	Moltiplicatore guadagno
+Fares in any ordinary car	Corse con qualsiasi auto
+Spawn a taxi	Genera un taxi
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Cliente a %g-%g miglia, corsa di %g-%g miglia (le brevi più spesso), guadagno x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Sali su un carro attrezzi (con gancio e gru) e suona il clacson: la centrale ti manda a prendere un'auto.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Agganciala e portala al deposito della polizia. Fino a $300 senza danni, niente con l'80 % di danni.
+Spawn a tow truck	Genera un carro attrezzi
+Shooting: a passer-by with a gunshot wound	Sparatoria: un passante ferito da un proiettile
+Street fight: a man with a knife wound	Rissa in strada: un uomo con una ferita da coltello
+Two cars collided at a junction	Due auto si sono scontrate a un incrocio
+Repossession: the owner stopped paying for the car	Pignoramento: il proprietario ha smesso di pagare l'auto
+Repossession: a leased car was not returned	Pignoramento: un'auto in leasing non è stata restituita
+Unpaid parking fines: tow the car to the impound lot	Multe non pagate: porta l'auto al deposito della polizia
+Abandoned car reported by the neighbours	Auto abbandonata segnalata dai vicini

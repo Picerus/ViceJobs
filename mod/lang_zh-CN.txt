@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	任务不可用
 while you are wanted by the police	在你被警方通缉期间
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] 以司机身份坐进救护车或出租车。
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] 这是民用版车辆。只能用车顶有 TAXI 标志的出租车载客（Stanier G2、Minivan）。
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] 任务：救护车或车顶有 TAXI 标志的出租车（Stanier G2、Minivan）。
 Dispatch: no jobs	调度中心：没有任务
 You are wanted by the police.	你正被警方通缉。
 Dispatch is holding calls	调度中心暂停呼叫
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe（手机账户）
 yes	是
 no	否
 none	无
+Tow truck	拖车
+Dispatch: no cars to tow in this area	调度中心：此区域没有需要拖走的车
+DISPATCH → TOW TRUCK	调度中心 → 拖车
+Too late: another tow truck took the car.	太晚了：另一辆拖车拖走了这辆车。
+Dispatch: the car is gone.	调度中心：车已经不在了。
+The car was destroyed.	车辆已损毁。
+The owner is defending the car!	车主在保护他的车！
+Car hooked	车辆已挂上
+Tow it to the impound lot: %s (%s)	拖到警方扣车场：%s（%s）
+Too late: the impound lot has closed the job.	太晚了：扣车场已关闭任务。
+The car came off the hook.	车辆从拖钩上脱落了。
+Towed car damage: %d%%	被拖车辆损坏：%d%%
+CAR IMPOUNDED	车辆已扣押
+car damage: %d%%	车辆损坏：%d%%
+Towed: 	已拖走：
+TOW TRUCK JOBS ON	拖车任务已开启
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] 任务：救护车、车顶有 TAXI 标志的出租车（Stanier G2、Minivan）或拖车。
+driving to the car	前往车辆
+getting in	上车中
+towing to the impound lot	拖往扣车场
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] 请先下车。
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu 不认识这辆车。
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] 游戏没有生成车辆（详情见 ViceHook.log）。
+ViceJobs: taxi	ViceJobs：出租车
+ViceJobs: tow truck	ViceJobs：拖车
+Tow truck jobs: %d	拖车任务：%d
+Taxi settings	出租车设置
+%g mi	%g 英里
+Customer at least	乘客最近
+Customer at most	乘客最远
+Fare at least	行程最短
+Fare at most	行程最长
+Pay multiplier	收入倍数
+Fares in any ordinary car	任何普通车都可载客
+Spawn a taxi	生成出租车
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	乘客距离 %g-%g 英里，行程 %g-%g 英里（短途更常见），收入 x%g。
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	坐进拖车（带拖钩和吊臂）并按喇叭：调度中心会派你去拖一辆车。
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	挂上它并拖到警方扣车场。完好最多 $300，损坏 80% 则没有报酬。
+Spawn a tow truck	生成拖车
+Shooting: a passer-by with a gunshot wound	枪击：一名路人中枪受伤
+Street fight: a man with a knife wound	街头斗殴：一名男子被刀刺伤
+Two cars collided at a junction	两车在路口相撞
+Repossession: the owner stopped paying for the car	收车：车主停止还款
+Repossession: a leased car was not returned	收车：租赁车辆未归还
+Unpaid parking fines: tow the car to the impound lot	未缴罚单：把车拖到警方扣车场
+Abandoned car reported by the neighbours	邻居举报的废弃车辆

@@ -57,7 +57,6 @@ JOBS UNAVAILABLE	MISSIONS INDISPONIBLES
 while you are wanted by the police	tant que la police te recherche
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Monte dans une ambulance ou un taxi comme conducteur.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] C'est la version civile de la voiture. Courses uniquement en taxi avec l'enseigne TAXI sur le toit (Stanier G2, Minivan).
-[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Missions : ambulance ou taxi avec l'enseigne TAXI sur le toit (Stanier G2, Minivan).
 Dispatch: no jobs	Central : aucune mission
 You are wanted by the police.	La police te recherche.
 Dispatch is holding calls	Le central suspend les appels
@@ -198,3 +197,49 @@ BuckMe (phone account)	BuckMe (compte sur le téléphone)
 yes	oui
 no	non
 none	aucun
+Tow truck	Dépanneuse
+Dispatch: no cars to tow in this area	Central : aucune voiture à remorquer dans ce secteur
+DISPATCH → TOW TRUCK	CENTRAL → DÉPANNEUSE
+Too late: another tow truck took the car.	Trop tard : une autre dépanneuse a pris la voiture.
+Dispatch: the car is gone.	Central : la voiture n'est plus là.
+The car was destroyed.	La voiture a été détruite.
+The owner is defending the car!	Le propriétaire défend sa voiture !
+Car hooked	Voiture accrochée
+Tow it to the impound lot: %s (%s)	Remorque-la à la fourrière : %s (%s)
+Too late: the impound lot has closed the job.	Trop tard : la fourrière a clos la mission.
+The car came off the hook.	La voiture s'est décrochée.
+Towed car damage: %d%%	Dégâts de la voiture remorquée : %d%%
+CAR IMPOUNDED	VOITURE EN FOURRIÈRE
+car damage: %d%%	dégâts de la voiture : %d%%
+Towed: 	Remorquée : 
+TOW TRUCK JOBS ON	MISSIONS DÉPANNEUSE ACTIVÉES
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Missions : ambulance, taxi avec l'enseigne TAXI sur le toit (Stanier G2, Minivan) ou dépanneuse.
+driving to the car	en route vers la voiture
+getting in	montée à bord
+towing to the impound lot	remorquage vers la fourrière
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Descends d'abord du véhicule.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu ne connaît pas ce véhicule.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Le jeu n'a pas créé le véhicule (détails dans ViceHook.log).
+ViceJobs: taxi	ViceJobs : taxi
+ViceJobs: tow truck	ViceJobs : dépanneuse
+Tow truck jobs: %d	Missions dépanneuse : %d
+Taxi settings	Paramètres du taxi
+%g mi	%g miles
+Customer at least	Client au moins à
+Customer at most	Client au plus à
+Fare at least	Course au moins
+Fare at most	Course au plus
+Pay multiplier	Multiplicateur de gains
+Fares in any ordinary car	Courses dans n'importe quelle voiture
+Spawn a taxi	Faire apparaître un taxi
+Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Client à %g-%g miles, course de %g-%g miles (les courtes plus souvent), gains x%g.
+Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Monte dans une dépanneuse (avec crochet et grue) et klaxonne : le central t'envoie chercher une voiture.
+Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Accroche-la et remorque-la à la fourrière. Jusqu'à 300 $ sans dégâts, rien à 80 % de dégâts.
+Spawn a tow truck	Faire apparaître une dépanneuse
+Shooting: a passer-by with a gunshot wound	Fusillade : un passant blessé par balle
+Street fight: a man with a knife wound	Bagarre de rue : un homme blessé au couteau
+Two cars collided at a junction	Deux voitures se sont percutées à un carrefour
+Repossession: the owner stopped paying for the car	Saisie : le propriétaire ne paie plus sa voiture
+Repossession: a leased car was not returned	Saisie : une voiture en leasing n'a pas été rendue
+Unpaid parking fines: tow the car to the impound lot	Amendes impayées : remorque la voiture à la fourrière
+Abandoned car reported by the neighbours	Voiture abandonnée signalée par les voisins
