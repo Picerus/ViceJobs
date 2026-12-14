@@ -2,7 +2,7 @@
 
 **Ambulance and taxi side jobs for GTA VI story mode, started with the horn like in GTA V.**
 
-[Download the latest release](https://github.com/picerusonix-cmd/ViceJobs/releases/latest) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/picerusonix-cmd/ViceJobs/issues)
+[Download the latest release](https://github.com/Picerus/ViceJobs/releases/latest) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/Picerus/ViceJobs/issues)
 
 ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VODKA** (or larp / VIctory). It runs on **ViceHook** and **ViceMenu**. Earnings go straight into the game, to your **BuckMe** account or your character's **cash**.
 
@@ -41,7 +41,7 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 
 ## Installation
 
-Download the files from the [latest release](https://github.com/picerusonix-cmd/ViceJobs/releases/latest) and check them against `SHA256SUMS.txt`:
+Download the files from the [latest release](https://github.com/Picerus/ViceJobs/releases/latest) and check them against `SHA256SUMS.txt`:
 
 ```powershell
 Get-FileHash -Algorithm SHA256 .\ViceJobs-*-installer.zip
@@ -115,7 +115,7 @@ Open **ViceMenu → Lua mods → ViceJobs → Diagnostics**:
 3. **Banner and sound test** should show the gold "job complete" screen and play a short tune.
 4. **Passenger test** shows a ped who gets in and out.
 
-If something still does not work, choose **Save a report to ViceHook.log** and attach `ViceHook.log` (next to `ViceHook.dll`) to an [issue](https://github.com/picerusonix-cmd/ViceJobs/issues).
+If something still does not work, choose **Save a report to ViceHook.log** and attach `ViceHook.log` (next to `ViceHook.dll`) to an [issue](https://github.com/Picerus/ViceJobs/issues).
 
 ## Building from source
 
