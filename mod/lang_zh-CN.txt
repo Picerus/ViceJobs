@@ -253,3 +253,5 @@ cash	现金
 yes	是
 no	否
 none	无
+The owner pulled a gun!	车主掏出了枪！
+Armed owner (day)	持枪车主（白天）

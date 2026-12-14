@@ -253,3 +253,5 @@ cash	نقدًا
 yes	نعم
 no	لا
 none	لا شيء
+The owner pulled a gun!	أخرج المالك سلاحًا!
+Armed owner (day)	مالك مسلح (نهارًا)

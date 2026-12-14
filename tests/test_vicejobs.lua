@@ -696,6 +696,28 @@ test("tow truck: horn, a parked car to repossess, hook it, tow it to the impound
   ok(W.policeIgnore == false, "police back to normal")
 end)
 
+test("tow truck: an owner with a gun (chance from the menu, the same for every owner)", function()
+  setup()
+  fake.item("ViceJobs: tow truck", "Armed owner (day)").fn(8)   -- 50 %
+  fake.env.VICEJOBS.settings.armed = 100
+  local armedSeen = false
+  for _ = 1, 6 do
+    local v, j = towToHook()
+    if j.owner then
+      drive(v, {x = j.owner.pos.x + 5, y = j.owner.pos.y})
+      run(400)
+      ok(#fake.called("WEAPON::_GIVE_WEAPON_COLLECTION_TO_PED") >= 1, "the owner gets a gun")
+      ok(shown("The owner pulled a gun!"), "message")
+      armedSeen = true
+      break
+    end
+    fake.select("ViceJobs", "Stop jobs")
+    run(2500)
+  end
+  ok(fake.files["save.txt"]:find("armed=", 1, true), "chance saved")
+  if not armedSeen then print("  (no owner in 6 jobs)") end
+end)
+
 test("tow truck: a car wrecked on the way pays nothing", function()
   setup()
   local v, j = towToHook()

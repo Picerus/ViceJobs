@@ -253,3 +253,5 @@ cash	Bargeld
 yes	ja
 no	nein
 none	keins
+The owner pulled a gun!	Der Besitzer zieht eine Waffe!
+Armed owner (day)	Bewaffneter Besitzer (Tag)

@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.5.3"
+local VERSION = "0.5.4"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -80,6 +80,7 @@ local S = {
   ambMult = 1,
   towMin = 0.3, towMax = 5,       -- tow truck: the car, miles away
   towMult = 1,
+  armed = 8,                      -- % of car owners with a gun in the day (x2 at night, x1.5 for an expensive car)
   anyCar = false,                 -- taxi fares in any ordinary car      -- language: "auto" (like VODKA, else Windows) or a code from LANG.codes
 }
 
@@ -201,6 +202,7 @@ DATA.looks = {
 -- Taxi settings (Taxi page): customer distance, fare length (miles) and the pay multiplier.
 DATA.taxiOpt = {pick = {0.1, 0.2, 0.3, 0.5, 0.6, 0.8, 1, 1.5, 2, 3}, trip = {0.5, 1, 2, 3, 5, 7, 10, 15},
   amb = {0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.6, 2, 3, 5}, tow = {0.1, 0.3, 0.5, 1, 2, 3, 5, 7, 10},
+  armed = {0, 2, 5, 8, 10, 15, 25, 50},
   mult = {0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10}}
 local FAST_ROAD = 24                 -- m/s (86 km/h): a road point learned faster than this is a highway
 local HOLD_CANCEL_MS = 3000          -- holding the horn ends the job and the duty
@@ -350,6 +352,7 @@ local function save()
   out[#out + 1] = string.format("amb_opts=%g %g %g", S.ambMin, S.ambMax, S.ambMult)
   out[#out + 1] = string.format("looks=%d %d %d", S.look.amb, S.look.tow, S.look.taxi)
   out[#out + 1] = string.format("tow_opts=%g %g %g", S.towMin, S.towMax, S.towMult)
+  out[#out + 1] = "armed=" .. S.armed
   out[#out + 1] = string.format("road_check=%s %d %d", roadCheck.state, roadCheck.yes, roadCheck.no)
   out[#out + 1] = "intro=" .. introSession
   out[#out + 1] = "transfer_seq=" .. Bank.seq
@@ -392,6 +395,7 @@ local function load()
     elseif k == "stop" then S.stop = tonumber(v) or S.stop
     elseif k == "pay_to" then S.payTo = (v == "cash") and "cash" or "bank"
     elseif k == "lang" then S.lang = v
+    elseif k == "armed" then S.armed = clamp(tonumber(v) or S.armed, 0, 100)
     elseif k == "looks" then
       local a, b, c = v:match("^(%d+) (%d+) (%d+)$")
       S.look = {amb = math.min(tonumber(a) or 1, #DATA.looks.amb), tow = math.min(tonumber(b) or 1, #DATA.looks.tow),
@@ -1634,6 +1638,17 @@ end
 -- (roadside, a car park, a petrol station, a shop, a driveway). Hook it up, tow it to the nearest police impound lot.
 -- Pay by the distance towed and the car's damage: up to $300 undamaged, nothing at 80 %. Sometimes the owner is next
 -- to the car and fights for it. The police ignore the player during the job.
+-- Car owners who fight for the car: a few have a gun. The chance is the same for every owner, set on the Tow truck
+-- page (8 % in the day by default), twice as high at night (20:00-6:00) and 1.5 times for an expensive car.
+-- The gun is the game's basic cheat loadout (_GIVE_WEAPON_COLLECTION_TO_PED, as Kerosene gives weapons).
+Tow.PREMIUM = {banshee = true, elegy = true, neon = true, comet7 = true, raiden = true, jubilee = true, windsor2 = true,
+  zion2 = true, baller2 = true, xls = true, dubsta = true, schafter3 = true, cypher = true}
+function Tow.armedChance(carName)
+  local h = try("CLOCK::GET_CLOCK_HOURS") or 12
+  local night = h >= 20 or h < 6
+  return math.min(0.9, S.armed / 100 * (night and 2 or 1) * (Tow.PREMIUM[carName] and 1.5 or 1))
+end
+
 Tow.PARK = {"park", "garage", "gas", "station", "market", "store", "shop", "motel", "hotel", "apartment",
   "condo", "house", "plaza", "mall", "center", "diner", "bar", "restaurant", "dealership"}
 
@@ -1712,6 +1727,7 @@ function Tow.spawnCar(j, here, paved)
   if j.owned and j.side then
     local o = vec(at.x + j.side.nx * 2.2, at.y + j.side.ny * 2.2, at.z)
     j.owner = Scene.witness(j, o, heading, false)
+    j.ownerArmed = j.owner ~= nil and math.random() < Tow.armedChance(j.carName)
   end
   vh.log(string.format("ViceJobs: tow target %s at %.1f %.1f (%s)%s", j.carName, at.x, at.y,
     paved and "at the curb by the sidewalk" or "beside the lane", j.owner and ", owner there" or ""))
@@ -1757,8 +1773,11 @@ function Tow.update(j, p, v, now, here)
       j.ownerAngry = true
       try("ENTITY::SET_ENTITY_INVINCIBLE", j.owner, false)
       try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.owner, false)
+      if j.ownerArmed then
+        try("WEAPON::_GIVE_WEAPON_COLLECTION_TO_PED", j.owner, joaat("LOADOUT_CHEAT_BASIC_WEAPONS"), joaat("loadout"))
+      end
       try("TASK::TASK_COMBAT_PED", j.owner, p, 0, 16, 120000, 0)
-      show("status", L"The owner is defending the car!", nil, nil, 4000)
+      show("status", j.ownerArmed and L"The owner pulled a gun!" or L"The owner is defending the car!", nil, nil, 4000)
     end
     if Tow.hooked(j, v, now) then
       local lot, d = Tow.impound(posOf(j.car))
@@ -2482,6 +2501,9 @@ build = function()
   UI.tow:clear()
   range(UI.tow, L"Car from", L"Car up to", DATA.taxiOpt.tow, "towMin", "towMax")
   mult(UI.tow, "towMult")
+  local pct = {}
+  for i, a in ipairs(DATA.taxiOpt.armed) do pct[i] = a .. "%" end
+  UI.tow:choice(L"Armed owner (day)", pct, near(DATA.taxiOpt.armed, S.armed), function(i) S.armed = DATA.taxiOpt.armed[i] save() end)
   UI.lookChoice(UI.tow, "tow")
   UI.tow:action(L"Spawn tow truck", function() UI.spawn("tow") end)
   UI.tow:info(L"Tow cars to the police impound")

@@ -253,3 +253,5 @@ cash	nakit
 yes	evet
 no	hayır
 none	yok
+The owner pulled a gun!	Sahibi silah çekti!
+Armed owner (day)	Silahlı sahip (gündüz)

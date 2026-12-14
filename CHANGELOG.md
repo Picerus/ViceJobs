@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.3
+## 0.5.4
 
 - **New job: tow truck (repossession).** Honk in a tow truck: dispatch sends you to a parked car up to 5 miles away
   (roadside, car parks, petrol stations, shops, driveways), a random ordinary car. Hook it up and tow it to the nearest
@@ -27,6 +27,8 @@
 - The ambulance opens only its back doors; Diagnostics has a door test. The patient limps (injury level, slow walk).
 - Tow jobs only where the road is known; the car is parked at the curb next to the sidewalk the game gives (never in
   the lane). Tow truck versions without the plain truck and repeats. Taxi versions applied once the car is loaded.
+- Car owners: a chance that the owner has a gun, the same for every owner, set on the Tow truck page (8 % in the
+  day by default), twice as high at night and 1.5x for an expensive car.
 - Taxi customer 0.1-0.6 miles by default. Menu lines stay one line each (cut to fit).
 - All new text in the 13 languages.
 

@@ -253,3 +253,5 @@ cash	espèces
 yes	oui
 no	non
 none	aucun
+The owner pulled a gun!	Le propriétaire sort une arme !
+Armed owner (day)	Propriétaire armé (jour)

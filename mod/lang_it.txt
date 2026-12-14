@@ -253,3 +253,5 @@ cash	contanti
 yes	sì
 no	no
 none	nessuno
+The owner pulled a gun!	Il proprietario ha estratto una pistola!
+Armed owner (day)	Proprietario armato (giorno)

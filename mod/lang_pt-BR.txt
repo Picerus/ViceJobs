@@ -253,3 +253,5 @@ cash	dinheiro
 yes	sim
 no	não
 none	nenhum
+The owner pulled a gun!	O dono sacou uma arma!
+Armed owner (day)	Dono armado (dia)

@@ -253,3 +253,5 @@ cash	gotówka
 yes	tak
 no	nie
 none	brak
+The owner pulled a gun!	Właściciel wyciągnął broń!
+Armed owner (day)	Uzbrojony właściciel (dzień)

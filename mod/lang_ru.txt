@@ -253,3 +253,5 @@ cash	наличные
 yes	да
 no	нет
 none	нет
+The owner pulled a gun!	Владелец достал оружие!
+Armed owner (day)	Владелец с оружием (день)
