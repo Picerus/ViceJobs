@@ -106,12 +106,12 @@ cash and BuckMe	現金和 BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] 錢包已達 $20,000（遊戲上限），BuckMe 也不接受其餘部分。
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] 轉帳 %s 失敗：%s。可在選單中重試（診斷）。
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] ViceJobsBank.asi 外掛未執行：%s 等待支付。請用 ViceJobs 安裝程式安裝。
- | waiting 	 | 等待 
- | failed: 	 | 失敗：
-Payouts to %s: the ViceJobsBank plugin is not running	支付到 %s：ViceJobsBank 外掛未執行
-Payouts to %s: the plugin is waiting for the character to be in game	支付到 %s：外掛正在等待角色進入遊戲
-Payouts: plugin inactive (	支付：外掛未啟用（
-Payouts to %s | BuckMe %s, cash %s%s	支付到 %s | BuckMe %s，現金 %s%s
+ +%s waiting	 +%s 等待
+, %d failed	，失敗 %d
+Payouts off: no plugin	支付關閉：無外掛
+Payouts: waiting	支付：等待中
+Payouts: inactive	支付：未啟用
+BuckMe %s, cash %s	BuckMe %s，現金 %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] ViceJobsBank.asi 外掛未執行（沒有最新的 bank_status.txt）。它應放在 mods 資料夾中 ViceMenu.asi 旁邊。
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] 外掛 %s：%s%s | BuckMe %s，現金 %s，現金支付：%s
 yes	是
@@ -132,6 +132,7 @@ passenger getting out	乘客下車中
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] 請先下車。
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu 不認識這輛車。
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] 遊戲沒有生成車輛（詳情見 ViceHook.log）。
+Version	版本
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] 600 公尺內沒有醫院（最近：%s）。
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] 已儲存入口：%s（半徑 15 公尺）。
 [Diagnostics] You are not in a vehicle.	[診斷] 你不在車上。
@@ -178,12 +179,11 @@ Fare from	行程最短
 Fare up to	行程最長
 Any ordinary car	任何普通車
 Spawn taxi	生成計程車
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	計程車：帶 TAXI 標誌的 Stanier G2、Minivan、Vivanite
 Car from	車輛最近
 Car up to	車輛最遠
 Spawn tow truck	生成拖車
-Hook the car, tow it to the police impound lot.	掛上車，拖到警方扣車場。
-Up to $%d undamaged, $0 at 80%% damage	完好最多 $%d，損壞 80%% 為 $0
+Tow cars to the police impound	把車拖到警方扣車場
+Up to $%d, $0 at 80%% damage	最多 $%d，損壞 80%% 為 $0
 Auto (VODKA)	自動（VODKA）
 Horn key	喇叭按鍵
 Horn on pad (L3)	手把喇叭（L3）
@@ -197,7 +197,7 @@ Paid into the game: %s	已存入遊戲：%s
 Best: %s, driven: %s	最佳：%s，行駛：%s
 Ambulance %d, taxi %d, tow %d, failed %d	救護車 %d，計程車 %d，拖車 %d，失敗 %d
 No jobs yet.	還沒有任務。
-Places %d, roads %d, road test: %s	地點 %d，道路 %d，檢測：%s
+Places %d, roads %d	地點 %d，道路 %d
 Vehicle report	車輛報告
 Is there a road here?	這裡有路嗎？
 Bank plugin status	銀行外掛狀態
@@ -215,6 +215,8 @@ Passenger voice test	乘客語音測試
 [Diagnostics] The passenger in seat %s should say something.	[診斷] %s 号座位的乘客應該会說話。
 [Diagnostics] No passenger in the vehicle.	[診斷] 車上沒有乘客。
 Report to ViceHook.log	報告到 ViceHook.log
+Door test (next door)	車門測試（下一扇）
+[Diagnostics] Door %d open.	[診斷] %d 號車門已打開。
 Clear learned roads	清除記住的道路
 [Diagnostics] Learned roads cleared.	[診斷] 已清除記住的道路。
 ViceJobs: error (details in ViceHook.log): 	ViceJobs：錯誤（詳情見 ViceHook.log）：

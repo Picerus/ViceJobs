@@ -106,12 +106,12 @@ cash and BuckMe	نقدًا وBuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] بلغت المحفظة $20,000 (حد اللعبة)، ولم يقبل BuckMe الباقي.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] فشل التحويل %s: %s. يمكنك إعادته من القائمة (التشخيص).
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] إضافة ViceJobsBank.asi لا تعمل: %s بانتظار الدفع. ثبّتها بمثبّت ViceJobs.
- | waiting 	 | بانتظار 
- | failed: 	 | فاشلة: 
-Payouts to %s: the ViceJobsBank plugin is not running	الدفع إلى %s: إضافة ViceJobsBank لا تعمل
-Payouts to %s: the plugin is waiting for the character to be in game	الدفع إلى %s: الإضافة تنتظر دخول الشخصية إلى اللعبة
-Payouts: plugin inactive (	الدفعات: الإضافة غير نشطة (
-Payouts to %s | BuckMe %s, cash %s%s	الدفع إلى %s | BuckMe %s، نقدًا %s%s
+ +%s waiting	 +%s بانتظار
+, %d failed	، فاشلة %d
+Payouts off: no plugin	الدفعات متوقفة: لا إضافة
+Payouts: waiting	الدفعات: بانتظار
+Payouts: inactive	الدفعات: غير نشطة
+BuckMe %s, cash %s	BuckMe %s، نقدًا %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] إضافة ViceJobsBank.asi لا تعمل (لا يوجد bank_status.txt حديث). يجب أن تكون في مجلد mods بجانب ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] الإضافة %s: %s%s | BuckMe %s، نقدًا %s، الدفع نقدًا: %s
 yes	نعم
@@ -132,6 +132,7 @@ passenger getting out	الراكب ينزل
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] انزل من المركبة أولًا.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] لا يعرف ViceMenu هذه المركبة.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] لم تُنشئ اللعبة المركبة (التفاصيل في ViceHook.log).
+Version	الإصدار
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] لا يوجد مستشفى أقرب من 600 م (الأقرب: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] حُفظ المدخل: %s (نصف قطر 15 م).
 [Diagnostics] You are not in a vehicle.	[التشخيص] لست في مركبة.
@@ -178,12 +179,11 @@ Fare from	الرحلة من
 Fare up to	الرحلة حتى
 Any ordinary car	أي سيارة عادية
 Spawn taxi	أنشئ تاكسي
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	التاكسي: Stanier G2، Minivan، Vivanite بلافتة TAXI
 Car from	السيارة من
 Car up to	السيارة حتى
 Spawn tow truck	أنشئ شاحنة سحب
-Hook the car, tow it to the police impound lot.	علّق السيارة وخذها إلى حجز الشرطة.
-Up to $%d undamaged, $0 at 80%% damage	حتى $%d دون أضرار، $0 عند 80%%
+Tow cars to the police impound	اسحب السيارات إلى حجز الشرطة
+Up to $%d, $0 at 80%% damage	حتى $%d، $0 عند 80%%
 Auto (VODKA)	تلقائي (VODKA)
 Horn key	مفتاح البوق
 Horn on pad (L3)	البوق من اليد (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	المدفوع في اللعبة: %s
 Best: %s, driven: %s	الأفضل: %s، المسافة: %s
 Ambulance %d, taxi %d, tow %d, failed %d	إسعاف %d، تاكسي %d، سحب %d، فاشلة %d
 No jobs yet.	لا مهام بعد.
-Places %d, roads %d, road test: %s	أماكن %d، طرق %d، اختبار: %s
+Places %d, roads %d	أماكن %d، طرق %d
 Vehicle report	تقرير المركبة
 Is there a road here?	هل يوجد طريق هنا؟
 Bank plugin status	حالة إضافة البنك
@@ -215,6 +215,8 @@ Passenger voice test	اختبار صوت الراكب
 [Diagnostics] The passenger in seat %s should say something.	[التشخيص] يجب أن يقول الراكب في المقعد %s شيئًا.
 [Diagnostics] No passenger in the vehicle.	[التشخيص] لا راكب في المركبة.
 Report to ViceHook.log	تقرير في ViceHook.log
+Door test (next door)	اختبار الأبواب (التالي)
+[Diagnostics] Door %d open.	[التشخيص] الباب %d مفتوح.
 Clear learned roads	امسح الطرق المحفوظة
 [Diagnostics] Learned roads cleared.	[التشخيص] مُسحت الطرق المحفوظة.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: خطأ (التفاصيل في ViceHook.log): 

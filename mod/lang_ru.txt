@@ -106,12 +106,12 @@ cash and BuckMe	наличные и BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Кошелёк достиг $20 000 (лимит игры), а BuckMe не принял остаток.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] Перевод %s не прошёл: %s. Его можно повторить в меню (Диагностика).
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] Плагин ViceJobsBank.asi не работает: %s ждёт выплаты. Установите его установщиком ViceJobs.
- | waiting 	 | ждёт 
- | failed: 	 | неудачных: 
-Payouts to %s: the ViceJobsBank plugin is not running	Выплаты на %s: плагин ViceJobsBank не работает
-Payouts to %s: the plugin is waiting for the character to be in game	Выплаты на %s: плагин ждёт, пока персонаж будет в игре
-Payouts: plugin inactive (	Выплаты: плагин неактивен (
-Payouts to %s | BuckMe %s, cash %s%s	Выплаты на %s | BuckMe %s, наличные %s%s
+ +%s waiting	 +%s ждёт
+, %d failed	, неудачных: %d
+Payouts off: no plugin	Выплаты выкл.: нет плагина
+Payouts: waiting	Выплаты: ожидание
+Payouts: inactive	Выплаты: неактивны
+BuckMe %s, cash %s	BuckMe %s, нал. %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Плагин ViceJobsBank.asi не работает (нет свежего bank_status.txt). Он должен лежать в папке mods рядом с ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Плагин %s: %s%s | BuckMe %s, наличные %s, выплата наличными: %s
 yes	да
@@ -132,6 +132,7 @@ passenger getting out	пассажир выходит
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] Сначала выйдите из машины.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu не знает эту машину.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Игра не создала машину (подробности в ViceHook.log).
+Version	Версия
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Ни одна больница не ближе 600 м (ближайшая: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Подъезд сохранён: %s (радиус 15 м).
 [Diagnostics] You are not in a vehicle.	[Диагностика] Вы не в машине.
@@ -178,12 +179,11 @@ Fare from	Поездка от
 Fare up to	Поездка до
 Any ordinary car	Любая обычная машина
 Spawn taxi	Создать такси
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Такси: Stanier G2, Minivan, Vivanite с табличкой TAXI
 Car from	Машина от
 Car up to	Машина до
 Spawn tow truck	Создать эвакуатор
-Hook the car, tow it to the police impound lot.	Зацепите машину, везите на штрафстоянку.
-Up to $%d undamaged, $0 at 80%% damage	До $%d без повреждений, $0 при 80%%
+Tow cars to the police impound	Везите машины на штрафстоянку
+Up to $%d, $0 at 80%% damage	До $%d, $0 при 80%%
 Auto (VODKA)	Авто (VODKA)
 Horn key	Клавиша клаксона
 Horn on pad (L3)	Клаксон с геймпада (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	Выплачено в игру: %s
 Best: %s, driven: %s	Лучший: %s, проехано: %s
 Ambulance %d, taxi %d, tow %d, failed %d	Скорая %d, такси %d, эвак. %d, неуд. %d
 No jobs yet.	Заказов пока нет.
-Places %d, roads %d, road test: %s	Места %d, дороги %d, проверка: %s
+Places %d, roads %d	Места %d, дороги %d
 Vehicle report	Отчёт о машине
 Is there a road here?	Здесь есть дорога?
 Bank plugin status	Состояние банковского плагина
@@ -215,6 +215,8 @@ Passenger voice test	Проверка голоса пассажира
 [Diagnostics] The passenger in seat %s should say something.	[Диагностика] Пассажир на месте %s должен что-то сказать.
 [Diagnostics] No passenger in the vehicle.	[Диагностика] В машине нет пассажира.
 Report to ViceHook.log	Отчёт в ViceHook.log
+Door test (next door)	Тест дверей (следующая)
+[Diagnostics] Door %d open.	[Диагностика] Дверь %d открыта.
 Clear learned roads	Очистить запомненные дороги
 [Diagnostics] Learned roads cleared.	[Диагностика] Запомненные дороги очищены.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: ошибка (подробности в ViceHook.log): 

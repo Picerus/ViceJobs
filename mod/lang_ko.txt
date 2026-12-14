@@ -106,12 +106,12 @@ cash and BuckMe	현금과 BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] 지갑이 $20,000(게임 한도)에 도달했고 BuckMe가 나머지를 받지 않았습니다.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] 송금 %s 실패: %s. 메뉴(진단)에서 다시 시도할 수 있습니다.
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] ViceJobsBank.asi 플러그인이 작동하지 않습니다: %s 지급 대기 중. ViceJobs 설치 프로그램으로 설치하세요.
- | waiting 	 | 대기 
- | failed: 	 | 실패: 
-Payouts to %s: the ViceJobsBank plugin is not running	%s(으)로 지급: ViceJobsBank 플러그인이 작동하지 않음
-Payouts to %s: the plugin is waiting for the character to be in game	%s(으)로 지급: 플러그인이 캐릭터가 게임에 들어오기를 기다림
-Payouts: plugin inactive (	지급: 플러그인 비활성 (
-Payouts to %s | BuckMe %s, cash %s%s	%s(으)로 지급 | BuckMe %s, 현금 %s%s
+ +%s waiting	 +%s 대기
+, %d failed	, 실패 %d
+Payouts off: no plugin	지급 꺼짐: 플러그인 없음
+Payouts: waiting	지급: 대기 중
+Payouts: inactive	지급: 비활성
+BuckMe %s, cash %s	BuckMe %s, 현금 %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] ViceJobsBank.asi 플러그인이 작동하지 않습니다 (최신 bank_status.txt 없음). mods 폴더의 ViceMenu.asi 옆에 있어야 합니다.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] 플러그인 %s: %s%s | BuckMe %s, 현금 %s, 현금 지급: %s
 yes	예
@@ -132,6 +132,7 @@ passenger getting out	승객 하차 중
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] 먼저 차량에서 내리세요.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu가 이 차량을 모릅니다.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] 게임이 차량을 만들지 않았습니다 (자세한 내용은 ViceHook.log).
+Version	버전
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] 600m 안에 병원이 없습니다 (가장 가까운 곳: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] 진입로 저장: %s (반경 15m).
 [Diagnostics] You are not in a vehicle.	[진단] 차량에 타고 있지 않습니다.
@@ -178,12 +179,11 @@ Fare from	운행 최소
 Fare up to	운행 최대
 Any ordinary car	모든 일반 차량
 Spawn taxi	택시 생성
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	택시: TAXI 표시가 있는 Stanier G2, Minivan, Vivanite
 Car from	차량 최소
 Car up to	차량 최대
 Spawn tow truck	견인차 생성
-Hook the car, tow it to the police impound lot.	차를 연결해 경찰 보관소로.
-Up to $%d undamaged, $0 at 80%% damage	손상 없으면 최대 $%d, 80%%면 $0
+Tow cars to the police impound	차를 경찰 보관소로 견인
+Up to $%d, $0 at 80%% damage	최대 $%d, 80%%면 $0
 Auto (VODKA)	자동 (VODKA)
 Horn key	경적 키
 Horn on pad (L3)	패드 경적 (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	게임에 지급: %s
 Best: %s, driven: %s	최고: %s, 주행: %s
 Ambulance %d, taxi %d, tow %d, failed %d	구급차 %d, 택시 %d, 견인 %d, 실패 %d
 No jobs yet.	아직 일이 없습니다.
-Places %d, roads %d, road test: %s	장소 %d, 도로 %d, 검사: %s
+Places %d, roads %d	장소 %d, 도로 %d
 Vehicle report	차량 보고서
 Is there a road here?	여기가 도로인가요?
 Bank plugin status	은행 플러그인 상태
@@ -215,6 +215,8 @@ Passenger voice test	승객 음성 테스트
 [Diagnostics] The passenger in seat %s should say something.	[진단] %s번 좌석의 승객이 무언가 말해야 합니다.
 [Diagnostics] No passenger in the vehicle.	[진단] 차량에 승객이 없습니다.
 Report to ViceHook.log	ViceHook.log에 보고서
+Door test (next door)	문 테스트 (다음 문)
+[Diagnostics] Door %d open.	[진단] %d번 문 열림.
 Clear learned roads	기억한 도로 지우기
 [Diagnostics] Learned roads cleared.	[진단] 기억한 도로를 지웠습니다.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: 오류 (자세한 내용은 ViceHook.log): 

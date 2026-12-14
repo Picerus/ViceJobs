@@ -106,12 +106,12 @@ cash and BuckMe	gotówka i BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.
- | waiting 	 | czeka 
- | failed: 	 | nieudane: 
-Payouts to %s: the ViceJobsBank plugin is not running	Wypłaty na %s: wtyczka ViceJobsBank nie działa
-Payouts to %s: the plugin is waiting for the character to be in game	Wypłaty na %s: wtyczka czeka, aż postać będzie w grze
-Payouts: plugin inactive (	Wypłaty: wtyczka nieaktywna (
-Payouts to %s | BuckMe %s, cash %s%s	Wypłaty na %s | BuckMe %s, gotówka %s%s
+ +%s waiting	 +%s czeka
+, %d failed	, nieudane: %d
+Payouts off: no plugin	Wypłaty wył.: brak wtyczki
+Payouts: waiting	Wypłaty: czekają
+Payouts: inactive	Wypłaty: nieaktywne
+BuckMe %s, cash %s	BuckMe %s, gotówka %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s
 yes	tak
@@ -132,6 +132,7 @@ passenger getting out	pasażer wysiada
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] Najpierw wysiądź z pojazdu.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu nie zna tego pojazdu.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Gra nie utworzyła pojazdu (szczegóły w ViceHook.log).
+Version	Wersja
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Zapisano podjazd: %s (promień 15 m).
 [Diagnostics] You are not in a vehicle.	[Diagnostyka] Nie jesteś w pojeździe.
@@ -178,12 +179,11 @@ Fare from	Kurs od
 Fare up to	Kurs do
 Any ordinary car	Każde zwykłe auto
 Spawn taxi	Zespawnuj taksówkę
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Taksówki: Stanier G2, Minivan, Vivanite z szyldem TAXI
 Car from	Auto od
 Car up to	Auto do
 Spawn tow truck	Zespawnuj lawetę
-Hook the car, tow it to the police impound lot.	Podczep auto i zawieź na parking policyjny.
-Up to $%d undamaged, $0 at 80%% damage	Do $%d bez uszkodzeń, $0 przy 80%%
+Tow cars to the police impound	Holuj auta na parking policji
+Up to $%d, $0 at 80%% damage	Do $%d, $0 przy 80%% uszk.
 Auto (VODKA)	Auto (VODKA)
 Horn key	Klawisz klaksonu
 Horn on pad (L3)	Klakson z pada (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	Wpłacono do gry: %s
 Best: %s, driven: %s	Rekord: %s, przejechano: %s
 Ambulance %d, taxi %d, tow %d, failed %d	Karetka %d, taxi %d, laweta %d, nieudane %d
 No jobs yet.	Brak zleceń.
-Places %d, roads %d, road test: %s	Miejsca %d, drogi %d, test dróg: %s
+Places %d, roads %d	Miejsca %d, drogi %d
 Vehicle report	Raport pojazdu
 Is there a road here?	Czy tu jest droga?
 Bank plugin status	Stan wtyczki bankowej
@@ -215,6 +215,8 @@ Passenger voice test	Test głosu pasażera
 [Diagnostics] The passenger in seat %s should say something.	[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.
 [Diagnostics] No passenger in the vehicle.	[Diagnostyka] Brak pasażera w pojeździe.
 Report to ViceHook.log	Raport do ViceHook.log
+Door test (next door)	Test drzwi (kolejne)
+[Diagnostics] Door %d open.	[Diagnostyka] Otwarte drzwi %d.
 Clear learned roads	Wyczyść zapamiętane drogi
 [Diagnostics] Learned roads cleared.	[Diagnostyka] Zapamiętane drogi wyczyszczone.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: błąd (szczegóły w ViceHook.log): 

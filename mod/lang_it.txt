@@ -106,12 +106,12 @@ cash and BuckMe	contanti e BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Il portafoglio ha raggiunto $20.000 (limite del gioco) e BuckMe non ha accettato il resto.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] Il bonifico %s non è riuscito: %s. Puoi ripeterlo nel menu (Diagnostica).
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] Il plugin ViceJobsBank.asi non funziona: %s attende il pagamento. Installalo con l'installer di ViceJobs.
- | waiting 	 | in attesa 
- | failed: 	 | falliti: 
-Payouts to %s: the ViceJobsBank plugin is not running	Pagamenti su %s: il plugin ViceJobsBank non funziona
-Payouts to %s: the plugin is waiting for the character to be in game	Pagamenti su %s: il plugin aspetta che il personaggio sia in gioco
-Payouts: plugin inactive (	Pagamenti: plugin inattivo (
-Payouts to %s | BuckMe %s, cash %s%s	Pagamenti su %s | BuckMe %s, contanti %s%s
+ +%s waiting	 +%s in attesa
+, %d failed	, %d falliti
+Payouts off: no plugin	Pagamenti off: no plugin
+Payouts: waiting	Pagamenti: in attesa
+Payouts: inactive	Pagamenti: inattivi
+BuckMe %s, cash %s	BuckMe %s, contanti %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Il plugin ViceJobsBank.asi non funziona (nessun bank_status.txt recente). Deve stare nella cartella mods accanto a ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Plugin %s: %s%s | BuckMe %s, contanti %s, pagamento in contanti: %s
 yes	sì
@@ -132,6 +132,7 @@ passenger getting out	il passeggero scende
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] Prima scendi dal veicolo.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu non conosce questo veicolo.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Il gioco non ha creato il veicolo (dettagli in ViceHook.log).
+Version	Versione
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Nessun ospedale è più vicino di 600 m (il più vicino: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Ingresso salvato: %s (raggio 15 m).
 [Diagnostics] You are not in a vehicle.	[Diagnostica] Non sei in un veicolo.
@@ -178,12 +179,11 @@ Fare from	Corsa da
 Fare up to	Corsa fino a
 Any ordinary car	Qualsiasi auto
 Spawn taxi	Genera taxi
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Taxi: Stanier G2, Minivan, Vivanite con insegna TAXI
 Car from	Auto da
 Car up to	Auto fino a
 Spawn tow truck	Genera carro attrezzi
-Hook the car, tow it to the police impound lot.	Aggancia l'auto, portala al deposito.
-Up to $%d undamaged, $0 at 80%% damage	Fino a $%d integra, $0 all'80%%
+Tow cars to the police impound	Porta le auto al deposito
+Up to $%d, $0 at 80%% damage	Fino a $%d, $0 all'80%%
 Auto (VODKA)	Auto (VODKA)
 Horn key	Tasto del clacson
 Horn on pad (L3)	Clacson dal pad (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	Versato nel gioco: %s
 Best: %s, driven: %s	Record: %s, percorso: %s
 Ambulance %d, taxi %d, tow %d, failed %d	Ambul. %d, taxi %d, carro %d, falliti %d
 No jobs yet.	Ancora nessun incarico.
-Places %d, roads %d, road test: %s	Luoghi %d, strade %d, test: %s
+Places %d, roads %d	Luoghi %d, strade %d
 Vehicle report	Rapporto veicolo
 Is there a road here?	C'è una strada qui?
 Bank plugin status	Stato del plugin bancario
@@ -215,6 +215,8 @@ Passenger voice test	Test della voce del passeggero
 [Diagnostics] The passenger in seat %s should say something.	[Diagnostica] Il passeggero al posto %s dovrebbe dire qualcosa.
 [Diagnostics] No passenger in the vehicle.	[Diagnostica] Nessun passeggero nel veicolo.
 Report to ViceHook.log	Rapporto in ViceHook.log
+Door test (next door)	Test porte (successiva)
+[Diagnostics] Door %d open.	[Diagnostica] Porta %d aperta.
 Clear learned roads	Cancella le strade memorizzate
 [Diagnostics] Learned roads cleared.	[Diagnostica] Strade memorizzate cancellate.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: errore (dettagli in ViceHook.log): 

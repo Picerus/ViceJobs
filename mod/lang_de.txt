@@ -106,12 +106,12 @@ cash and BuckMe	Bargeld und BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Die Geldbörse hat $20.000 erreicht (Spiellimit), und BuckMe hat den Rest nicht angenommen.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] Überweisung %s fehlgeschlagen: %s. Du kannst sie im Menü wiederholen (Diagnose).
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] Das Plugin ViceJobsBank.asi läuft nicht: %s wartet auf Auszahlung. Installiere es mit dem ViceJobs-Installer.
- | waiting 	 | wartet 
- | failed: 	 | fehlgeschlagen: 
-Payouts to %s: the ViceJobsBank plugin is not running	Auszahlung auf %s: das Plugin ViceJobsBank läuft nicht
-Payouts to %s: the plugin is waiting for the character to be in game	Auszahlung auf %s: das Plugin wartet, bis die Figur im Spiel ist
-Payouts: plugin inactive (	Auszahlung: Plugin inaktiv (
-Payouts to %s | BuckMe %s, cash %s%s	Auszahlung auf %s | BuckMe %s, Bargeld %s%s
+ +%s waiting	 +%s wartet
+, %d failed	, %d fehlgeschl.
+Payouts off: no plugin	Auszahlung aus: kein Plugin
+Payouts: waiting	Auszahlung: wartet
+Payouts: inactive	Auszahlung: inaktiv
+BuckMe %s, cash %s	BuckMe %s, bar %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Das Plugin ViceJobsBank.asi läuft nicht (kein aktuelles bank_status.txt). Es gehört in den Ordner mods neben ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Plugin %s: %s%s | BuckMe %s, Bargeld %s, Bargeldauszahlung: %s
 yes	ja
@@ -132,6 +132,7 @@ passenger getting out	Fahrgast steigt aus
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] Steig zuerst aus dem Fahrzeug aus.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu kennt dieses Fahrzeug nicht.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Das Spiel hat das Fahrzeug nicht erstellt (Details in ViceHook.log).
+Version	Version
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Kein Krankenhaus ist näher als 600 m (nächstes: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Zufahrt gespeichert: %s (Radius 15 m).
 [Diagnostics] You are not in a vehicle.	[Diagnose] Du bist in keinem Fahrzeug.
@@ -178,12 +179,11 @@ Fare from	Fahrt ab
 Fare up to	Fahrt bis
 Any ordinary car	Jedes normale Auto
 Spawn taxi	Taxi spawnen
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Taxis: Stanier G2, Minivan, Vivanite mit TAXI-Schild
 Car from	Auto ab
 Car up to	Auto bis
 Spawn tow truck	Abschleppwagen spawnen
-Hook the car, tow it to the police impound lot.	Auto anhängen, zum Polizeiparkplatz bringen.
-Up to $%d undamaged, $0 at 80%% damage	Bis $%d unbeschädigt, $0 bei 80%%
+Tow cars to the police impound	Autos zum Polizeiparkplatz
+Up to $%d, $0 at 80%% damage	Bis $%d, $0 bei 80%% Schaden
 Auto (VODKA)	Auto (VODKA)
 Horn key	Hupentaste
 Horn on pad (L3)	Hupe am Pad (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	Ins Spiel gezahlt: %s
 Best: %s, driven: %s	Bester: %s, gefahren: %s
 Ambulance %d, taxi %d, tow %d, failed %d	Krankenwagen %d, Taxi %d, Abschlepp %d, fehlg. %d
 No jobs yet.	Noch keine Aufträge.
-Places %d, roads %d, road test: %s	Orte %d, Straßen %d, Test: %s
+Places %d, roads %d	Orte %d, Straßen %d
 Vehicle report	Fahrzeugbericht
 Is there a road here?	Ist hier eine Straße?
 Bank plugin status	Status des Bank-Plugins
@@ -215,6 +215,8 @@ Passenger voice test	Test der Fahrgaststimme
 [Diagnostics] The passenger in seat %s should say something.	[Diagnose] Der Fahrgast auf Platz %s sollte etwas sagen.
 [Diagnostics] No passenger in the vehicle.	[Diagnose] Kein Fahrgast im Fahrzeug.
 Report to ViceHook.log	Bericht in ViceHook.log
+Door test (next door)	Türtest (nächste Tür)
+[Diagnostics] Door %d open.	[Diagnose] Tür %d offen.
 Clear learned roads	Gemerkte Straßen löschen
 [Diagnostics] Learned roads cleared.	[Diagnose] Gemerkte Straßen gelöscht.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: Fehler (Details in ViceHook.log): 

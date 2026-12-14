@@ -106,12 +106,12 @@ cash and BuckMe	espèces et BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Le portefeuille a atteint 20 000 $ (limite du jeu) et BuckMe n'a pas accepté le reste.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] Le virement %s a échoué : %s. Tu peux le relancer dans le menu (Diagnostic).
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] Le plugin ViceJobsBank.asi ne fonctionne pas : %s attend d'être versé. Installe-le avec l'installateur ViceJobs.
- | waiting 	 | en attente 
- | failed: 	 | échoués : 
-Payouts to %s: the ViceJobsBank plugin is not running	Paiements vers %s : le plugin ViceJobsBank ne fonctionne pas
-Payouts to %s: the plugin is waiting for the character to be in game	Paiements vers %s : le plugin attend que le personnage soit en jeu
-Payouts: plugin inactive (	Paiements : plugin inactif (
-Payouts to %s | BuckMe %s, cash %s%s	Paiements vers %s | BuckMe %s, espèces %s%s
+ +%s waiting	 +%s en attente
+, %d failed	, %d échoués
+Payouts off: no plugin	Paiements off : pas de plugin
+Payouts: waiting	Paiements : en attente
+Payouts: inactive	Paiements : inactifs
+BuckMe %s, cash %s	BuckMe %s, espèces %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Le plugin ViceJobsBank.asi ne fonctionne pas (pas de bank_status.txt récent). Il doit être dans le dossier mods à côté de ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Plugin %s : %s%s | BuckMe %s, espèces %s, paiement en espèces : %s
 yes	oui
@@ -132,6 +132,7 @@ passenger getting out	le passager descend
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] Descends d'abord du véhicule.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu ne connaît pas ce véhicule.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Le jeu n'a pas créé le véhicule (détails dans ViceHook.log).
+Version	Version
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Aucun hôpital à moins de 600 m (le plus proche : %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Accès enregistré : %s (rayon 15 m).
 [Diagnostics] You are not in a vehicle.	[Diagnostic] Tu n'es pas dans un véhicule.
@@ -178,12 +179,11 @@ Fare from	Course dès
 Fare up to	Course jusqu'à
 Any ordinary car	Toute voiture normale
 Spawn taxi	Faire apparaître taxi
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Taxis : Stanier G2, Minivan, Vivanite avec enseigne TAXI
 Car from	Voiture dès
 Car up to	Voiture jusqu'à
 Spawn tow truck	Faire apparaître dépanneuse
-Hook the car, tow it to the police impound lot.	Accroche la voiture, va à la fourrière.
-Up to $%d undamaged, $0 at 80%% damage	Jusqu'à $%d intacte, $0 à 80 %%
+Tow cars to the police impound	Remorque vers la fourrière
+Up to $%d, $0 at 80%% damage	Jusqu'à $%d, $0 à 80 %%
 Auto (VODKA)	Auto (VODKA)
 Horn key	Touche du klaxon
 Horn on pad (L3)	Klaxon manette (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	Versé dans le jeu : %s
 Best: %s, driven: %s	Record : %s, parcouru : %s
 Ambulance %d, taxi %d, tow %d, failed %d	Ambul. %d, taxi %d, dépann. %d, échecs %d
 No jobs yet.	Aucune mission pour l'instant.
-Places %d, roads %d, road test: %s	Lieux %d, routes %d, test : %s
+Places %d, roads %d	Lieux %d, routes %d
 Vehicle report	Rapport du véhicule
 Is there a road here?	Y a-t-il une route ici ?
 Bank plugin status	État du plugin bancaire
@@ -215,6 +215,8 @@ Passenger voice test	Test de la voix du passager
 [Diagnostics] The passenger in seat %s should say something.	[Diagnostic] Le passager à la place %s devrait dire quelque chose.
 [Diagnostics] No passenger in the vehicle.	[Diagnostic] Aucun passager dans le véhicule.
 Report to ViceHook.log	Rapport dans ViceHook.log
+Door test (next door)	Test des portes
+[Diagnostics] Door %d open.	[Diagnostic] Porte %d ouverte.
 Clear learned roads	Effacer les routes mémorisées
 [Diagnostics] Learned roads cleared.	[Diagnostic] Routes mémorisées effacées.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs : erreur (détails dans ViceHook.log) : 

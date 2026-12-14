@@ -106,12 +106,12 @@ cash and BuckMe	efectivo y BuckMe
 [Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] La cartera llegó a $20.000 (límite del juego) y BuckMe no aceptó el resto.
 [Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] La transferencia %s falló: %s. Puedes repetirla en el menú (Diagnóstico).
 [Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] El plugin ViceJobsBank.asi no funciona: %s espera el pago. Instálalo con el instalador de ViceJobs.
- | waiting 	 | pendiente 
- | failed: 	 | fallidas: 
-Payouts to %s: the ViceJobsBank plugin is not running	Pagos a %s: el plugin ViceJobsBank no funciona
-Payouts to %s: the plugin is waiting for the character to be in game	Pagos a %s: el plugin espera a que el personaje esté en el juego
-Payouts: plugin inactive (	Pagos: plugin inactivo (
-Payouts to %s | BuckMe %s, cash %s%s	Pagos a %s | BuckMe %s, efectivo %s%s
+ +%s waiting	 +%s pendiente
+, %d failed	, %d fallidos
+Payouts off: no plugin	Pagos off: sin plugin
+Payouts: waiting	Pagos: esperando
+Payouts: inactive	Pagos: inactivos
+BuckMe %s, cash %s	BuckMe %s, efectivo %s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] El plugin ViceJobsBank.asi no funciona (sin bank_status.txt reciente). Debe estar en la carpeta mods junto a ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Plugin %s: %s%s | BuckMe %s, efectivo %s, pago en efectivo: %s
 yes	sí
@@ -132,6 +132,7 @@ passenger getting out	el pasajero se baja
 [ViceJobs] Get out of the vehicle first.	[ViceJobs] Primero bájate del vehículo.
 [ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu no conoce este vehículo.
 [ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] El juego no creó el vehículo (detalles en ViceHook.log).
+Version	Versión
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Ningún hospital está a menos de 600 m (el más cercano: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Entrada guardada: %s (radio 15 m).
 [Diagnostics] You are not in a vehicle.	[Diagnóstico] No estás en un vehículo.
@@ -178,12 +179,11 @@ Fare from	Viaje desde
 Fare up to	Viaje hasta
 Any ordinary car	Cualquier coche normal
 Spawn taxi	Generar taxi
-Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Taxis: Stanier G2, Minivan, Vivanite con letrero TAXI
 Car from	Coche desde
 Car up to	Coche hasta
 Spawn tow truck	Generar grúa
-Hook the car, tow it to the police impound lot.	Engancha el coche y llévalo al depósito.
-Up to $%d undamaged, $0 at 80%% damage	Hasta $%d sin daños, $0 al 80%%
+Tow cars to the police impound	Remolca coches al depósito
+Up to $%d, $0 at 80%% damage	Hasta $%d, $0 al 80%% de daño
 Auto (VODKA)	Auto (VODKA)
 Horn key	Tecla del claxon
 Horn on pad (L3)	Claxon en mando (L3)
@@ -197,7 +197,7 @@ Paid into the game: %s	Pagado al juego: %s
 Best: %s, driven: %s	Mejor: %s, recorrido: %s
 Ambulance %d, taxi %d, tow %d, failed %d	Ambul. %d, taxi %d, grúa %d, fallidos %d
 No jobs yet.	Aún no hay trabajos.
-Places %d, roads %d, road test: %s	Lugares %d, carreteras %d, prueba: %s
+Places %d, roads %d	Lugares %d, carreteras %d
 Vehicle report	Informe del vehículo
 Is there a road here?	¿Hay carretera aquí?
 Bank plugin status	Estado del plugin bancario
@@ -215,6 +215,8 @@ Passenger voice test	Prueba de voz del pasajero
 [Diagnostics] The passenger in seat %s should say something.	[Diagnóstico] El pasajero del asiento %s debería decir algo.
 [Diagnostics] No passenger in the vehicle.	[Diagnóstico] No hay pasajero en el vehículo.
 Report to ViceHook.log	Informe a ViceHook.log
+Door test (next door)	Prueba de puertas
+[Diagnostics] Door %d open.	[Diagnóstico] Puerta %d abierta.
 Clear learned roads	Borrar carreteras recordadas
 [Diagnostics] Learned roads cleared.	[Diagnóstico] Carreteras recordadas borradas.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: error (detalles en ViceHook.log): 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.1
+## 0.5.2
 
 - **New job: tow truck (repossession).** Honk in a tow truck: dispatch sends you to a parked car up to 5 miles away
   (roadside, car parks, petrol stations, shops, driveways), a random ordinary car. Hook it up and tow it to the nearest
@@ -21,6 +21,11 @@
   dents), both are wrecked (broken doors, burst tyres, smoke), the patient waits by the wreck and the other driver
   sits in their car or stands next to it.
 - Shorter menu texts; long info lines wrap onto the next line so nothing runs out of the ViceMenu window.
+- Vehicle versions: the Ambulance, Taxi and Tow truck pages choose which version a spawn uses (the game's presets:
+  ambulance liveries, Stanier / Minivan taxis, the tow truck's versions); choosing one also changes the vehicle you
+  sit in. Taxi spawns no longer get two roof signs.
+- The ambulance opens only its back doors; Diagnostics has a door test. The patient limps (injury level, slow walk).
+- Taxi customer 0.1-0.6 miles by default. Menu lines stay one line each (cut to fit).
 - All new text in the 13 languages.
 
 ## 0.4.0

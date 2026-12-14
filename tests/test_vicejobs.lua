@@ -728,7 +728,7 @@ test("taxi settings: distances, pay multiplier, any car, spawn", function()
   setup()
   local page = "ViceJobs: taxi"
   fake.item(page, "Customer from").fn(4)     -- 0.5 mi
-  fake.item(page, "Customer up to").fn(6)      -- 1 mi
+  fake.item(page, "Customer up to").fn(7)      -- 1 mi
   fake.item(page, "Fare from").fn(3)         -- 2 mi
   fake.item(page, "Fare up to").fn(5)          -- 5 mi
   fake.item(page, "Pay multiplier").fn(8)        -- 2x
@@ -1257,7 +1257,7 @@ test("payout: the pay for a job goes to BuckMe through the plugin", function()
   plugin()
   run(3000)
   eq(W.money.bank, 5000 + pay, "no second payout")
-  ok(table.concat(fake.labels("ViceJobs"), " "):find("Payouts to BuckMe", 1, true), "payout status in the menu: " .. fake.labels("ViceJobs")[3])
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("BuckMe $", 1, true), "payout status in the menu: " .. fake.labels("ViceJobs")[3])
 end)
 
 test("payout to cash; above the $20,000 limit the plugin pays to BuckMe", function()
@@ -1293,7 +1293,7 @@ test("without the plugin: earnings wait, a warning, the transfer after a restart
   local pay = stats().earned
   run(25000)
   ok(fake.noted("The ViceJobsBank.asi plugin is not running"), "warning")
-  ok(table.concat(fake.labels("ViceJobs"), " "):find("waiting " .. fake.env.VICEJOBS.money(pay), 1, true), "menu: waiting")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find(fake.env.VICEJOBS.money(pay) .. " waiting", 1, true), "menu: waiting")
   fake.restart()
   eq(#requests(), 1, "the transfer waits after a restart")
   plugin()
@@ -1311,7 +1311,7 @@ test("failed transfer: the reason in the player's language, retry with a new id"
   run(1200)
   ok(fake.noted("the wallet is full"), "reason")
   eq(#requests(), 0, "a failed one does not wait")
-  ok(table.concat(fake.labels("ViceJobs"), " "):find("failed: 1", 1, true), "menu: failed")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("1 failed", 1, true), "menu: failed")
   fake.select("ViceJobs: diagnostics", "Retry failed transfers")
   local again = requests()[1]
   ok(again and again.id ~= first.id and again.amount == first.amount, "new id, same amount")
@@ -1327,10 +1327,10 @@ test("the plugin on another game version: status shown in diagnostics", function
   run(1200)
   fake.select("ViceJobs: diagnostics", "Bank plugin status")
   ok(fake.noted("unsupported (game build 1.0.3.0)"), "plugin status")
-  ok(table.concat(fake.labels("ViceJobs"), " "):find("plugin inactive", 1, true), "menu")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("Payouts: inactive", 1, true), "menu")
   fake.now = fake.now + 20000
   run(1200)
-  ok(table.concat(fake.labels("ViceJobs"), " "):find("not running", 1, true), "old bank_status.txt: plugin not running")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("Payouts off", 1, true), "old bank_status.txt: plugin not running")
 end)
 
 test("a 0.1.0 save: old taxi and marker settings are skipped", function()
