@@ -1,5 +1,12 @@
 # Zmiany
 
+## 0.3.1 (2026-12-14)
+
+- Postacie były niewidoczne: gra tworzy je ukryte (IS_ENTITY_VISIBLE: false). Mod je teraz pokazuje
+  (SET_ENTITY_VISIBLE) i pilnuje co sekundę, że są widoczne.
+- Autostrady: zapamiętane drogi przejechane szybciej niż 86 km/h są oznaczane jako autostrada (także punkty zapisane
+  przez starsze wersje), więc nie są już ani miejscem odbioru, ani celem kursu.
+
 ## 0.3.0 (2026-12-14)
 
 - **Dyżur:** klakson w karetce albo taksówce włącza zlecenia (napis na środku ekranu), zgłoszenia przychodzą same po

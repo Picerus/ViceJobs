@@ -415,6 +415,9 @@ test("karetka: ranny czeka w miejscu celu, a waypoint jest na nim", function()
   ok(d2(W.waypoint, pp) < 1, "waypoint na rannym")
   ok(d2(pp, j.pickup) < 12, "przy drodze")
   ok(#fake.called("TASK::TASK_ENTER_VEHICLE") == 0, "nie wsiada, póki karetka jedzie")
+  local shownCalls = 0
+  for _, c in ipairs(fake.called("ENTITY::SET_ENTITY_VISIBLE")) do if c.args[1] == j.ped and c.args[2] == true then shownCalls = shownCalls + 1 end end
+  ok(shownCalls >= 2, "postać pokazana (gra tworzy ją ukrytą) i pilnowana: " .. shownCalls)
 end)
 
 test("karetka: trasa GPS na miejsce zdarzenia, potem do szpitala, po zleceniu zdjęta", function()
@@ -746,6 +749,14 @@ test("nauka dróg: punkty co ~90 m podczas jazdy, z prędkością, zapis do road
   ok(fake.files["roads.txt"] and select(2, fake.files["roads.txt"]:gsub("\n", "")) == n + 1, "roads.txt")
   ok(fake.files["roads.txt"]:find(" 15\n", 1, true), "prędkość w roads.txt")
   eq(fake.env.VICEJOBS.roads[1].fast, false, "15 m/s to nie autostrada")
+  W.speed[v] = 30.0   -- ta sama droga przejechana szybko: autostrada
+  for i = 1, 40 do
+    drive(v, {x = i * 25, y = 0, z = 5})
+    run(1100)
+  end
+  local fast = 0
+  for _, r in ipairs(fake.env.VICEJOBS.roads) do if r.fast then fast = fast + 1 end end
+  eq(fast, n, "zapamiętane punkty oznaczone jako autostrada")
 end)
 
 test("zapamiętane drogi są celem kursu, klient stoi przy krawężniku", function()

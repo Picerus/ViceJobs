@@ -1,4 +1,4 @@
--- ViceJobs 0.3.0: zlecenia dla kierowcy karetki i taksówki w GTA VI (tryb fabularny), jako mod Lua dla ViceMenu
+-- ViceJobs 0.3.1: zlecenia dla kierowcy karetki i taksówki w GTA VI (tryb fabularny), jako mod Lua dla ViceMenu
 -- (ViceHook 0.9.0+, pod VODKA / larp / VIctory). Używa tylko publicznego API Lua ViceHooka (docs/lua-api.md).
 --
 -- Jak grać: wsiądź do karetki albo taksówki (żółty Stanier G2 lub Minivan z kogutem TAXI) jako kierowca i zatrąb
@@ -12,7 +12,7 @@
 -- Zapłata trafia na konto BuckMe albo do gotówki postaci przez wtyczkę ViceJobsBank.asi (pliki bank_*.txt w folderze
 -- moda): API Lua nie sięga pieniędzy w grze.
 
-local VERSION = "0.3.0"
+local VERSION = "0.3.1"
 local SAVE_FILE, ROADS_FILE, BLIP_FILE, PLACES_FILE = "save.txt", "roads.txt", "blip.txt", "places.txt"
 local BANK_FILES = {requests = "bank_requests.txt", results = "bank_results.txt", status = "bank_status.txt"}
 local FX_FILE, INPUT_FILE = "fx.txt", "input.txt"   -- polecenia dla wtyczki (napisy, dźwięki, głos) i klakson od niej
@@ -470,6 +470,11 @@ local function learn(now, v)
       or try("ENTITY::IS_ENTITY_IN_AIR", v) then return end
   local p = posOf(v)
   if p.z < 0.3 then return end
+  local near = roadNear(p.x, p.y, 45)   -- droga już zapamiętana: jej prędkość rośnie do najwyższej widzianej (autostrady)
+  if near and sp > (near.sp or 0) then
+    near.sp, near.fast = round(sp), sp > FAST_ROAD
+    roadsDirty = true
+  end
   calibrateRoadCheck(p)
   if roadCheck.state == "works" and not onRoad(p) then return end
   if #ROADS >= MAX_ROADS or roadNear(p.x, p.y, ROAD_SPACING) then return end
@@ -607,7 +612,15 @@ local function releasePed(ped)
   if e then e.busy = false end
 end
 
+-- Gra tworzy postać ukrytą (IS_ENTITY_VISIBLE: false): mod ją pokazuje, a w trakcie zlecenia pilnuje, żeby została widoczna.
+local function showPed(ped)
+  if try("ENTITY::IS_ENTITY_VISIBLE", ped) ~= true then try("ENTITY::SET_ENTITY_VISIBLE", ped, true) end
+end
+
 local function setupPed(ped)
+  try("ENTITY::SET_ENTITY_VISIBLE", ped, true)
+  try("ENTITY::SET_ENTITY_COLLISION", ped, true, true, false)
+  try("ENTITY::FREEZE_ENTITY_POSITION", ped, false)
   try("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", ped, true, true)
   try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", ped, true)
   try("ENTITY::SET_ENTITY_INVINCIBLE", ped, true)
@@ -623,6 +636,7 @@ local function acquirePed(at, heading, playerPos)
       native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", e.ped, false, false)
       native("ENTITY::SET_ENTITY_COORDS", e.ped, at, false, false, false, false, -1.0)
       try("ENTITY::SET_ENTITY_HEADING", e.ped, heading or 0.0)
+      try("ENTITY::SET_ENTITY_VISIBLE", e.ped, true)
       e.busy = true
       vh.log(string.format("ViceJobs: postać %s użyta ponownie w %.1f %.1f %.1f", tostring(e.ped), at.x, at.y, at.z))
       return e.ped
@@ -1190,6 +1204,7 @@ end
 
 local function updateJob(now, p, v, isDriver)
   local j = job
+  if j.ped and now >= (j.visibleAt or 0) then j.visibleAt = now + 1000 showPed(j.ped) end
   if not alive(p) then fail("Zginąłeś. Zlecenie przepadło.", now, true) return end
   if not exists(j.veh) or native("ENTITY::IS_ENTITY_DEAD", j.veh) then fail("Pojazd zniszczony.", now, true) return end
   if j.kind == "taxi" and wanted(p) then
