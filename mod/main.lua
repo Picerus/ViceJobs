@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.5.2"
+local VERSION = "0.5.3"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -191,10 +191,9 @@ local MILE = 1609.34
 DATA.looks = {
   amb = {{"ambulance", 0x7F996E99}, {"ambulance", 0xEAADF9E2}, {"ambulance", 0x2AB73B9F}, {"ambulance", 0xD23AC207},
     {"ambulance", 0x92E0E465}, {"ambulance", 0x6E1A9B59}, {"ambulance2", 0x36C1059E}, {"ambulance2", 0xFA358EC9}},
-  tow = {{"towtruck", 0xC9BD063C}, {"towtruck", 0x7CA87402}, {"towtruck", 0x689467FE}, {"towtruck", 0xA2B88B4D},
-    {"towtruck", 0x0BC580F5}, {"towtruck", 0x61F6022A}, {"towtruck", 0xACB622E5}, {"towtruck", 0x938581E5},
-    {"towtruck", 0x13391A09}, {"towtruck", 0x41E1775D}, {"towtruck", 0xA2D2ECC9}, {"towtruck", 0xFFBA5E01},
-    {"towtruck", 0x471963A4}},
+  tow = {{"towtruck", 0xC9BD063C}, {"towtruck", 0x689467FE}, {"towtruck", 0xA2B88B4D},   -- tested in game: the
+    {"towtruck", 0x0BC580F5}, {"towtruck", 0x61F6022A}, {"towtruck", 0xACB622E5}, {"towtruck", 0x938581E5},   -- plain
+    {"towtruck", 0xA2D2ECC9}, {"towtruck", 0xFFBA5E01}, {"towtruck", 0x471963A4}},   -- truck and two repeats left out
   taxi = {{"stanierg2", 0x56C55834}, {"stanierg2", 0x9B0D3072}, {"stanierg2", 0x6A501E37}, {"minivan", 0x1E3584FF},
     {"vivanite", nil}},
 }
@@ -1374,7 +1373,7 @@ end
 -- Sidewalk from the game: the plugin asks GET_SAFE_COORD_FOR_PED (pavement only) when the player is ~280 m from the
 -- customer; the answer is in safe.txt: "<id> 1 x y z" or "<id> 0".
 function FX.askPavement(j, v)
-  if j.safeId or j.ped or j.virtual or not S.realPeds or not fxReady() then return end
+  if j.safeId or j.ped or j.virtual or not (S.realPeds or j.kind == "tow") or not fxReady() then return end
   local vp = posOf(v)
   snapTarget(j.pickup, vp.z)
   if not (j.pickup.road or j.pickup.snapped) then return end
@@ -1645,6 +1644,7 @@ function Tow.spot(from)
       local _, ld = Tow.impound(c)
       if ld < 800 then return false end   -- a tow worth the name
       if c.road then return true end
+      if not nearestRoad(c.x, c.y, 60) then return false end   -- the road next to it must be known (a curb to park at)
       local n = c.name:lower()
       for _, w in ipairs(Tow.PARK) do if n:find(w, 1, true) then return true end end
       return false
@@ -1675,7 +1675,7 @@ function Tow.start(j, p)
 end
 
 -- The car, parked by the curb (1 m in from it) along the road, once the player is near (the world is loaded).
-function Tow.spawnCar(j, here)
+function Tow.spawnCar(j, here, paved)
   local t = j.pickup
   snapTarget(t, here.z)
   local lx, ly, cx, cy
@@ -1686,13 +1686,19 @@ function Tow.spawnCar(j, here)
     local n = math.max(0.1, math.sqrt(dx * dx + dy * dy))
     cx, cy = t.x + dx / n * 4.5, t.y + dy / n * 4.5
   end
-  local at, heading = vec(t.x, t.y, here.z + 0.5), math.random() * 6.28
-  if lx then
+  if not lx then return false end
+  local at, heading
+  do
     local nx, ny = cx - lx, cy - ly
+    if paved then nx, ny = paved.x - lx, paved.y - ly end
     local n = math.max(0.1, math.sqrt(nx * nx + ny * ny))
     nx, ny = nx / n, ny / n
-    at = vec(lx + nx * 3.4, ly + ny * 3.4, here.z + 0.5)
-    heading = math.atan(ny, -nx) + (math.random() < 0.5 and 0 or math.pi)   -- along the road, either way
+    if paved and n > 3 then   -- just off the sidewalk the game gives: parked at the curb
+      at = vec(paved.x - nx * 2.3, paved.y - ny * 2.3, paved.z + 0.4)
+    else
+      at = vec(lx + nx * 3.4, ly + ny * 3.4, here.z + 0.5)
+    end
+    heading = math.atan(ny, nx) + (math.random() < 0.5 and 0 or math.pi)   -- along the road (game heading of (-ny, nx)), either way
     j.side = {nx = nx, ny = ny}
   end
   local car, key = Scene.vehicle(MODELS.carList, at, heading)
@@ -1707,7 +1713,8 @@ function Tow.spawnCar(j, here)
     local o = vec(at.x + j.side.nx * 2.2, at.y + j.side.ny * 2.2, at.z)
     j.owner = Scene.witness(j, o, heading, false)
   end
-  vh.log(string.format("ViceJobs: tow target %s at %.1f %.1f%s", j.carName, at.x, at.y, j.owner and ", owner there" or ""))
+  vh.log(string.format("ViceJobs: tow target %s at %.1f %.1f (%s)%s", j.carName, at.x, at.y,
+    paved and "at the curb by the sidewalk" or "beside the lane", j.owner and ", owner there" or ""))
   return true
 end
 
@@ -1736,8 +1743,12 @@ function Tow.update(j, p, v, now, here)
   if j.phase == "to_pickup" then
     if j.deadline and now > j.deadline then fail(L"Too late: another tow truck took the car.", now) return end
     if not j.car then
-      if dist2(here, j.pickup) < 250 and not Tow.spawnCar(j, here) then
-        fail(L"Dispatch: the car is gone.", now) return
+      local d = dist2(here, j.pickup)
+      if d < 300 then FX.askPavement(j, v) end
+      if d < 250 then
+        local paved = j.safeId and FX.pavement(j)
+        if paved == nil and j.safeId and now - j.safeAt < 1500 then return end   -- a moment for the plugin
+        if not Tow.spawnCar(j, here, paved or nil) then fail(L"Dispatch: the car is gone.", now) return end
       end
       return
     end
@@ -2287,7 +2298,10 @@ end
 -- Spawn a taxi (a Stanier G2 with its taxi kit) or a tow truck in front of the player and put them behind the wheel.
 function UI.look(v, what)
   local l = DATA.looks[what][S.look[what]]
-  if l and l[2] then try("_UNNAMED::_0x6641A3E95C5A9BCF", v, l[2]) end
+  if l and l[2] then
+    if what == "taxi" then UI.pendingLook = {v = v, id = l[2], at = vh.ticks() + 500}   -- once the car is streamed in
+    else try("_UNNAMED::_0x6641A3E95C5A9BCF", v, l[2]) end
+  end
   if what == "taxi" and l and not l[2] then   -- the Vivanite has no taxi version: its taxi parts
     local m = TAXI_MODELS[vh.model_key(v)]
     for _, id in ipairs(m and m.parts or {}) do vh.add_part(v, id) end
@@ -2600,6 +2614,11 @@ local function frame(now)
   if duty and not job then updateDuty(now, p, v, isDriver) end
   updatePolice(p)
   updateWantedNotice(now, p, v, isDriver)
+  if UI.pendingLook and now >= UI.pendingLook.at then
+    local pl = UI.pendingLook
+    UI.pendingLook = nil
+    if exists(pl.v) and not vh.add_part(pl.v, pl.id) then try("_UNNAMED::_0x6641A3E95C5A9BCF", pl.v, pl.id) end
+  end
   Scene.cleanup(now, posOf(v or p))
   FX.fuel(now, v, isDriver)
   updateLeaving(now)
