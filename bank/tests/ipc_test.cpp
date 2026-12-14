@@ -3,6 +3,8 @@
 #include <string>
 
 #include "../src/ipc.hpp"
+#include "../src/fx.hpp"
+#include <cstring>
 
 static int g_fail, g_pass;
 static void check(const char* what, bool ok) {
@@ -11,6 +13,27 @@ static void check(const char* what, bool ok) {
 }
 
 int main() {
+    // ---- effects (fx.hpp) ----
+    {
+        auto cmds = vjfx::parseCommands("# x\n15 sound done\n12 banner 4000 info Hello|World\nbad\n9 sound old\n20 speak 2 scared\r\n", 10);
+        check("fx: new commands in seq order", cmds.size() == 3 && cmds[0].seq == 12 && cmds[1].verb == "sound" &&
+              cmds[2].verb == "speak" && cmds[2].args == "2 scared");
+        check("fx: max seq", vjfx::maxSeq("5 a b\n77 c d\n") == 77);
+        vjfx::Banner b;
+        check("fx: banner", vjfx::parseBanner("6000 done ZLECENIE WYKONANE|+$480|premia x2", &b) && b.ms == 6000 &&
+              b.style == "done" && b.title == "ZLECENIE WYKONANE" && b.lines.size() == 2 && b.lines[1] == "premia x2");
+        check("fx: banner refuses junk", !vjfx::parseBanner("10 info x", &b) && !vjfx::parseBanner("4000 info", &b));
+        std::string key; bool pad = false;
+        vjfx::hornFromSave("version=1\nhorn=PAGEUP\r\npad_horn=0\n", &key, &pad);
+        check("fx: horn from save", key == "PAGEUP" && !pad && vjfx::hornVk(key) == 0x21 && vjfx::hornVk("N") == 'N');
+        check("fx: input line", vjfx::formatInput(true, 123, "N", true).find("horn=1 since=123 key=N pad=1") != std::string::npos);
+        check("fx: speech context hash (VISE: generic_greet 0x9C023ECA, greet_friendly 0x9123729A)",
+              vjfx::contextHash("GENERIC_GREET") == 0x9C023ECAu && vjfx::contextHash("greet_friendly") == 0x9123729Au);
+        auto w = vjfx::makeSound("done");
+        check("fx: sounds are WAV", w.size() > 44 && std::memcmp(w.data(), "RIFF", 4) == 0 && !vjfx::makeSound("radio").empty() &&
+              !vjfx::makeSound("start").empty() && !vjfx::makeSound("fail").empty() && vjfx::makeSound("nope").empty());
+    }
+
     using namespace vjb;
     // requests: good lines, broken lines, a repeated id, CRLF
     auto q = parseRequests("# comment\r\n17-99 345 bank\r\n18-99 120 cash\nbad line\n19-99 0 bank\n20-99 12 card\n"

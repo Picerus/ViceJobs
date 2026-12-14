@@ -1,0 +1,240 @@
+// ViceJobs effects: the commands ViceJobs (Lua) writes to fx.txt for this plugin, the horn input it reads back from
+// input.txt, and the sounds the plugin plays. Pure C++17 (no Windows, no game), so bank/tests/ipc_test.cpp runs it.
+//
+// fx.txt, written by ViceJobs: one command per line, "<seq> <verb> <args>", seq rising (ticks * 16 + n). The plugin
+// runs each line with a seq above the last it ran once, in order. Verbs:
+//   banner <ms> <style> <title>|<line>|<line>   centre-screen message; style info, radio, done, fail, status
+//   sound <name>                                start, radio, done, fail, status
+//   speak <seat> <mood>                         the ped in that seat of the player's vehicle says a line
+//                                                (mood scared, angry, pain)
+// input.txt, written by the plugin: "horn=<0|1> since=<ticks> key=<name> pad=<0|1>" whenever the horn goes down or up.
+#pragma once
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace vjfx {
+
+struct Cmd {
+    uint64_t seq = 0;
+    std::string verb, args;
+};
+
+inline std::vector<Cmd> parseCommands(const std::string& text, uint64_t after) {
+    std::vector<Cmd> out;
+    size_t pos = 0;
+    while (pos < text.size()) {
+        size_t end = text.find('\n', pos);
+        if (end == std::string::npos) end = text.size();
+        std::string line = text.substr(pos, end - pos);
+        pos = end + 1;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        size_t a = line.find(' ');
+        if (a == std::string::npos || a == 0 || a > 20) continue;
+        uint64_t seq = 0;
+        bool ok = true;
+        for (size_t i = 0; i < a; ++i) {
+            if (line[i] < '0' || line[i] > '9') { ok = false; break; }
+            seq = seq * 10 + uint64_t(line[i] - '0');
+        }
+        if (!ok || seq <= after) continue;
+        size_t b = line.find(' ', a + 1);
+        Cmd c;
+        c.seq = seq;
+        c.verb = line.substr(a + 1, b == std::string::npos ? std::string::npos : b - a - 1);
+        c.args = b == std::string::npos ? "" : line.substr(b + 1);
+        if (c.verb.empty() || c.verb.size() > 12) continue;
+        out.push_back(c);
+    }
+    for (size_t i = 1; i < out.size(); ++i)  // in seq order
+        for (size_t j = i; j > 0 && out[j - 1].seq > out[j].seq; --j) std::swap(out[j - 1], out[j]);
+    return out;
+}
+
+inline uint64_t maxSeq(const std::string& text) {
+    uint64_t m = 0;
+    for (const Cmd& c : parseCommands(text, 0)) m = c.seq > m ? c.seq : m;
+    return m;
+}
+
+// "<ms> <style> <title>|<line>|<line>"
+struct Banner {
+    uint32_t ms = 0;
+    std::string style, title;
+    std::vector<std::string> lines;
+};
+
+inline bool parseBanner(const std::string& args, Banner* b) {
+    size_t a = args.find(' ');
+    if (a == std::string::npos) return false;
+    size_t s = args.find(' ', a + 1);
+    if (s == std::string::npos) return false;
+    long ms = std::atol(args.substr(0, a).c_str());
+    if (ms < 500 || ms > 60000) return false;
+    b->ms = uint32_t(ms);
+    b->style = args.substr(a + 1, s - a - 1);
+    std::string rest = args.substr(s + 1);
+    b->lines.clear();
+    size_t p = 0;
+    std::vector<std::string> parts;
+    for (;;) {
+        size_t q = rest.find('|', p);
+        parts.push_back(rest.substr(p, q == std::string::npos ? std::string::npos : q - p));
+        if (q == std::string::npos || parts.size() >= 4) break;
+        p = q + 1;
+    }
+    b->title = parts[0];
+    for (size_t i = 1; i < parts.size(); ++i)
+        if (!parts[i].empty()) b->lines.push_back(parts[i]);
+    return !b->title.empty();
+}
+
+// The horn key ViceJobs uses (save.txt "horn=") as a Windows virtual-key code.
+inline int hornVk(const std::string& name) {
+    if (name.size() == 1 && name[0] >= 'A' && name[0] <= 'Z') return name[0];
+    if (name == "PAGEUP") return 0x21;
+    if (name == "PAGEDOWN") return 0x22;
+    return 'N';
+}
+
+// From save.txt: the horn key and whether the pad's L3 is a horn too.
+inline void hornFromSave(const std::string& save, std::string* key, bool* pad) {
+    *key = "N";
+    *pad = true;
+    size_t pos = 0;
+    while (pos < save.size()) {
+        size_t end = save.find('\n', pos);
+        if (end == std::string::npos) end = save.size();
+        std::string line = save.substr(pos, end - pos);
+        pos = end + 1;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.rfind("horn=", 0) == 0 && line.size() > 5 && line.size() < 14) *key = line.substr(5);
+        if (line.rfind("pad_horn=", 0) == 0) *pad = line.substr(9) != "0";
+    }
+}
+
+inline std::string formatInput(bool down, uint64_t since, const std::string& key, bool pad) {
+    return "# ViceJobsBank: klakson (czytane przez ViceJobs)\nhorn=" + std::string(down ? "1" : "0") +
+           " since=" + std::to_string(since) + " key=" + key + " pad=" + (pad ? "1" : "0") + "\n";
+}
+
+// ---- sounds -----------------------------------------------------------------------------------------------------
+// Short original sounds made here (no game or third-party audio): a 16-bit mono WAV at 22050 Hz.
+
+constexpr int kRate = 22050;
+
+struct Synth {
+    std::vector<float> s;
+    uint32_t noise = 0x1234567u;
+    void ensure(size_t n) { if (s.size() < n) s.resize(n, 0.f); }
+    float rnd() { noise = noise * 1664525u + 1013904223u; return float((noise >> 9) & 0x7FFF) / 16384.f - 1.f; }
+    // A tone with a short attack and an exponential (or flat) fall.
+    void tone(double at, double dur, double hz, float amp, double decay, bool square = false) {
+        size_t a = size_t(at * kRate), n = size_t(dur * kRate);
+        ensure(a + n);
+        for (size_t i = 0; i < n; ++i) {
+            double t = double(i) / kRate;
+            double env = std::min(1.0, t / 0.006) * (decay > 0 ? std::exp(-t / decay) : 1.0) * std::min(1.0, (dur - t) / 0.01);
+            double ph = 2 * 3.14159265358979 * hz * t;
+            double v = square ? (std::sin(ph) > 0 ? 0.6 : -0.6) : std::sin(ph) + 0.25 * std::sin(2 * ph) + 0.1 * std::sin(3 * ph);
+            s[a + i] += float(v * env * amp);
+        }
+    }
+    // Radio hiss: noise through a one-pole band, with crackle.
+    void hiss(double at, double dur, float amp) {
+        size_t a = size_t(at * kRate), n = size_t(dur * kRate);
+        ensure(a + n);
+        float lp = 0, hp = 0, prev = 0;
+        for (size_t i = 0; i < n; ++i) {
+            double t = double(i) / kRate;
+            float x = rnd();
+            lp += 0.35f * (x - lp);
+            hp = 0.85f * (hp + lp - prev);
+            prev = lp;
+            float crack = (rnd() > 0.995f) ? rnd() * 0.8f : 0.f;
+            double env = std::min(1.0, t / 0.01) * std::min(1.0, (dur - t) / 0.03);
+            s[a + i] += float((hp * 0.9f + crack) * amp * env);
+        }
+    }
+    std::vector<uint8_t> wav() const {
+        std::vector<uint8_t> out(44 + s.size() * 2);
+        auto u32 = [&](size_t at, uint32_t v) { std::memcpy(&out[at], &v, 4); };
+        auto u16 = [&](size_t at, uint16_t v) { std::memcpy(&out[at], &v, 2); };
+        std::memcpy(&out[0], "RIFF", 4);
+        u32(4, uint32_t(36 + s.size() * 2));
+        std::memcpy(&out[8], "WAVEfmt ", 8);
+        u32(16, 16);
+        u16(20, 1);
+        u16(22, 1);
+        u32(24, kRate);
+        u32(28, kRate * 2);
+        u16(32, 2);
+        u16(34, 16);
+        std::memcpy(&out[36], "data", 4);
+        u32(40, uint32_t(s.size() * 2));
+        for (size_t i = 0; i < s.size(); ++i) {
+            float v = std::max(-1.f, std::min(1.f, s[i]));
+            int16_t q = int16_t(std::lround(v * 32000));
+            std::memcpy(&out[44 + i * 2], &q, 2);
+        }
+        return out;
+    }
+};
+
+inline std::vector<uint8_t> makeSound(const std::string& name) {
+    Synth y;
+    if (name == "start") {  // two rising beeps: on duty
+        y.tone(0.00, 0.10, 880, 0.35f, 0, true);
+        y.tone(0.16, 0.14, 1320, 0.35f, 0, true);
+    } else if (name == "radio") {  // squelch, three alert tones, hiss, closing click
+        y.hiss(0.00, 0.18, 0.45f);
+        for (int i = 0; i < 3; ++i) y.tone(0.20 + i * 0.13, 0.09, 1050, 0.33f, 0, true);
+        y.hiss(0.60, 0.55, 0.30f);
+        y.tone(1.16, 0.03, 2400, 0.25f, 0.01, true);
+    } else if (name == "done") {  // rising arpeggio and a chord
+        const double notes[] = {523.25, 659.25, 783.99, 1046.5};
+        for (int i = 0; i < 4; ++i) y.tone(i * 0.11, 0.5, notes[i], 0.22f, 0.25);
+        y.tone(0.46, 0.9, 523.25, 0.16f, 0.45);
+        y.tone(0.46, 0.9, 659.25, 0.14f, 0.45);
+        y.tone(0.46, 0.9, 783.99, 0.14f, 0.45);
+        y.tone(0.46, 0.9, 1046.5, 0.12f, 0.45);
+    } else if (name == "fail") {  // two falling tones
+        y.tone(0.00, 0.26, 466, 0.30f, 0.4, true);
+        y.tone(0.28, 0.40, 349, 0.30f, 0.4, true);
+    } else if (name == "status") {  // a short low blip
+        y.tone(0.00, 0.12, 330, 0.30f, 0.08, true);
+    } else {
+        return {};
+    }
+    return y.wav();
+}
+
+// Speech contexts (the game's line names without their number; the context id is the unfinished one-at-a-time hash
+// of the lowercase name, as VISE found for 1.0.2.1): tried in turn until the ped says one.
+inline uint32_t contextHash(const std::string& name) {
+    uint32_t h = 0;
+    for (char ch : name) {
+        unsigned char c = (unsigned char)(ch >= 'A' && ch <= 'Z' ? ch + 32 : ch);
+        h += c;
+        h += h << 10;
+        h ^= h >> 6;
+    }
+    return h;
+}
+
+inline std::vector<std::string> moodContexts(const std::string& mood) {
+    if (mood == "scared")
+        return {"GENERIC_FRIGHTENED_HIGH", "GENERIC_SHOCKED_HIGH", "GENERIC_SHOCKED", "DODGE_CAR", "GENERIC_CURSE_HIGH"};
+    if (mood == "angry")
+        return {"GENERIC_CURSE_HIGH", "GENERIC_OUTRAGE_INSULT", "BUMP", "INSULT_RESPONSE", "GENERIC_CURSE_TO_SELF",
+                "GENERIC_SHOCKED_HIGH"};
+    if (mood == "thanks") return {"THANKS_FRIENDLY", "THANKS_COMPLIMENT", "GOODBYE_RESPONSE", "GREET_FRIENDLY"};
+    if (mood == "greet") return {"GREET_FRIENDLY", "GENERIC_GREET", "GREET_SHOUTED"};
+    return {};
+}
+
+}  // namespace vjfx

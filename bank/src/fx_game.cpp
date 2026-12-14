@@ -1,0 +1,387 @@
+// ViceJobs effects in the game: centre-screen messages and the "job done" flash through ViceHook's overlay (GTA VI has
+// no script drawing natives), sounds through winmm, the passenger's spoken lines through the game's own ambient speech,
+// and the horn key held down (ViceJobs cancels on a 3 s hold) read with ViceHook's keyboard handler and pad state.
+#include <windows.h>
+
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "fx.hpp"
+#include "fx_game.h"
+#include "main.h"
+
+namespace {
+
+std::wstring g_dir;
+uint64_t g_lastSeq = 0, g_nextPoll = 0, g_nextSaveCheck = 0;
+FILETIME g_fxTime = {}, g_saveTime = {};
+std::string g_hornKey = "N";
+bool g_padHorn = true;
+volatile int g_hornVk = 'N';
+volatile bool g_keyDown = false;
+bool g_padDown = false, g_hornDown = false, g_inputDirty = true;
+uint64_t g_hornSince = 0;
+std::map<std::string, std::vector<uint8_t>> g_sounds;
+
+struct Shown {
+    vjfx::Banner b;
+    uint64_t start = 0;
+};
+Shown g_main, g_radio, g_status;
+uint64_t g_flashStart = 0;
+uint32_t g_flashColor = 0;
+
+void log(const char* fmt, ...) {
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    logLine((std::string("ViceJobsBank: ") + buf).c_str());
+}
+
+bool fileTime(const std::wstring& path, FILETIME* out) {
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a)) return false;
+    *out = a.ftLastWriteTime;
+    return true;
+}
+
+bool readText(const std::wstring& path, std::string* out) {
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                           OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size;
+    bool ok = GetFileSizeEx(f, &size) && size.QuadPart < (1 << 20);
+    if (ok) {
+        out->assign(size_t(size.QuadPart), '\0');
+        DWORD got = 0;
+        ok = size.QuadPart == 0 || (ReadFile(f, &(*out)[0], DWORD(size.QuadPart), &got, nullptr) && got == size.QuadPart);
+    }
+    CloseHandle(f);
+    return ok;
+}
+
+bool writeText(const std::wstring& path, const std::string& text) {
+    const std::wstring tmp = path + L".tmp";
+    HANDLE f = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    DWORD put = 0;
+    bool ok = WriteFile(f, text.data(), DWORD(text.size()), &put, nullptr) && put == text.size();
+    CloseHandle(f);
+    return ok && MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
+}
+
+// ---- natives ------------------------------------------------------------------------------------------------------
+
+constexpr uint64_t kPlayerPedId = 0x6471F11FF69D8A77ull, kVehiclePedIsUsing = 0xE5D157829F6B52FEull,
+                   kPedInSeat = 0x8F49AC9944BF22DDull, kPlaySpeech = 0xD72BDB9D71FB0122ull,
+                   kPlayingContext = 0x56C92433B5671DD7ull, kDoesEntityExist = 0xD1F0E9882BD42914ull;
+
+struct Ent { uint64_t a = 0, b = 0; bool valid() const { return (a | b) != 0; } };
+
+Ent entResult() {
+    const uint64_t* r = nativeCall();
+    Ent e;
+    if (r) e.a = r[0], e.b = r[1];
+    return e;
+}
+
+Ent playerVehicle() {
+    nativeInit(kPlayerPedId);
+    Ent p = entResult();
+    if (!p.valid()) return {};
+    nativeInit(kVehiclePedIsUsing);
+    nativePush64(p.a);
+    nativePush64(p.b);
+    nativePush64(0);
+    return entResult();
+}
+
+Ent pedInSeat(Ent v, int seat) {
+    nativeInit(kPedInSeat);
+    nativePush64(v.a);
+    nativePush64(v.b);
+    nativePush64(uint64_t(int64_t(seat)));
+    return entResult();
+}
+
+bool exists(Ent e) {
+    if (!e.valid()) return false;
+    nativeInit(kDoesEntityExist);
+    nativePush64(e.a);
+    nativePush64(e.b);
+    const uint64_t* r = nativeCall();
+    return r && (r[0] & 0xFFFFFFFFull) != 0;
+}
+
+// PLAY_PED_AMBIENT_SPEECH_NATIVE with the request as the game's scripts fill it (VISE, ambient-speech-1.0.2.1.md,
+// section 2): context at +0x10, variation -1 and params 0xA7D938A5 at +0x18, 4 and 2 at +0x24/+0x28, the flags cell
+// at +0x40, nobody spoken to.
+bool requestSpeech(Ent ped, uint32_t context) {
+    alignas(16) uint64_t req[32] = {};
+    req[2] = context;
+    req[3] = 0xA7D938A5FFFFFFFFull;
+    req[4] = 0x0000000400000000ull;
+    req[5] = 2;
+    req[8] = 0x0001010100000002ull;
+    nativeInit(kPlaySpeech);
+    nativePush64(ped.a);
+    nativePush64(ped.b);
+    nativePush64(reinterpret_cast<uint64_t>(&req[0]));
+    const uint64_t* r = nativeCall();
+    return r && (r[0] & 0xFF) != 0;
+}
+
+uint32_t playingContext(Ent ped) {
+    nativeInit(kPlayingContext);
+    nativePush64(ped.a);
+    nativePush64(ped.b);
+    const uint64_t* r = nativeCall();
+    return r ? uint32_t(r[0]) : 0;
+}
+
+struct Speech {
+    Ent ped;
+    std::vector<std::string> contexts;
+    size_t next = 0;
+    uint64_t checkAt = 0;
+    std::string mood;
+    bool active = false;
+};
+Speech g_speech;
+std::map<std::string, std::string> g_spoke;  // mood -> context that played (tried first next time)
+
+void startSpeech(int seat, const std::string& mood, uint64_t now) {
+    if (g_speech.active) return;
+    Ent v = playerVehicle();
+    if (!v.valid()) return;
+    Ent ped = pedInSeat(v, seat);
+    if (!exists(ped)) return;
+    std::vector<std::string> list = vjfx::moodContexts(mood);
+    if (list.empty()) return;
+    auto known = g_spoke.find(mood);
+    if (known != g_spoke.end()) {  // the one that played before, first; the rest after, shifted for variety
+        std::vector<std::string> l = {known->second};
+        for (auto& c : list) if (c != known->second) l.push_back(c);
+        list = l;
+    }
+    g_speech = {ped, list, 0, now, mood, true};
+}
+
+void tickSpeech(uint64_t now) {
+    Speech& s = g_speech;
+    if (!s.active || now < s.checkAt) return;
+    if (s.next > 0 && playingContext(s.ped) != 0) {  // the last request is being said
+        g_spoke[s.mood] = s.contexts[s.next - 1];
+        s.active = false;
+        return;
+    }
+    if (s.next >= s.contexts.size() || s.next >= 4) {
+        if (s.next > 0) log("speech: no line played for %s (%zu tried)", s.mood.c_str(), s.next);
+        s.active = false;
+        return;
+    }
+    if (!exists(s.ped)) { s.active = false; return; }
+    const std::string& name = s.contexts[s.next++];
+    bool ok = requestSpeech(s.ped, vjfx::contextHash(name));
+    if (g_spoke.find(s.mood) == g_spoke.end()) log("speech: %s -> %s", name.c_str(), ok ? "accepted" : "refused");
+    s.checkAt = now + 400;
+}
+
+// ---- horn ---------------------------------------------------------------------------------------------------------
+
+void onKey(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL, BOOL isUpNow) {
+    if (int(key) == g_hornVk) g_keyDown = !isUpNow;
+}
+
+void tickHorn(uint64_t now) {
+    if (now >= g_nextSaveCheck) {  // the horn key and pad setting, from ViceJobs' save.txt when it changes
+        g_nextSaveCheck = now + 2000;
+        FILETIME t;
+        if (fileTime(g_dir + L"save.txt", &t) && CompareFileTime(&t, &g_saveTime) != 0) {
+            g_saveTime = t;
+            std::string text;
+            if (readText(g_dir + L"save.txt", &text)) {
+                vjfx::hornFromSave(text, &g_hornKey, &g_padHorn);
+                g_hornVk = vjfx::hornVk(g_hornKey);
+                g_inputDirty = true;
+            }
+        }
+    }
+    VhPad pad;
+    g_padDown = g_padHorn && getPadState(&pad) && (pad.buttons & 0x0040);  // XINPUT_GAMEPAD_LEFT_THUMB (L3)
+    const bool down = g_keyDown || g_padDown;
+    if (down != g_hornDown) {
+        g_hornDown = down;
+        g_hornSince = now;
+        g_inputDirty = true;
+    }
+    if (g_inputDirty) {
+        g_inputDirty = false;
+        writeText(g_dir + L"input.txt", vjfx::formatInput(g_hornDown, g_hornSince, g_hornKey, g_padHorn));
+    }
+}
+
+// ---- commands -----------------------------------------------------------------------------------------------------
+
+// winmm is loaded when the first sound plays, not imported: if the layer refused it, the plugin (and the payouts)
+// would not load at all. Without it there is no sound, and the rest works.
+using PlaySoundFn = BOOL(WINAPI*)(LPCSTR, HMODULE, DWORD);
+PlaySoundFn playSoundFn() {
+    static PlaySoundFn fn = nullptr;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        HMODULE m = LoadLibraryW(L"winmm.dll");
+        fn = m ? reinterpret_cast<PlaySoundFn>(reinterpret_cast<void*>(GetProcAddress(m, "PlaySoundA"))) : nullptr;
+        if (!fn) log("sounds: winmm.dll not available (%lu)", GetLastError());
+    }
+    return fn;
+}
+
+void play(const std::string& name) {
+    PlaySoundFn fn = playSoundFn();
+    if (!fn) return;
+    auto it = g_sounds.find(name);
+    if (it == g_sounds.end()) {
+        std::vector<uint8_t> w = vjfx::makeSound(name);
+        if (w.empty()) return;
+        it = g_sounds.emplace(name, std::move(w)).first;
+    }
+    fn(reinterpret_cast<LPCSTR>(it->second.data()), nullptr, 0x0004 | 0x0001 | 0x0002);  // SND_MEMORY|SND_ASYNC|SND_NODEFAULT
+}
+
+void run(const vjfx::Cmd& c, uint64_t now) {
+    if (c.verb == "banner") {
+        vjfx::Banner b;
+        if (!vjfx::parseBanner(c.args, &b)) return;
+        Shown& s = b.style == "radio" ? g_radio : b.style == "status" ? g_status : g_main;
+        s.b = b;
+        s.start = now;
+        if (b.style == "done") g_flashStart = now, g_flashColor = 0xFFD24A00;
+        if (b.style == "fail") g_flashStart = now, g_flashColor = 0xE0303000;
+    } else if (c.verb == "sound") {
+        play(c.args);
+    } else if (c.verb == "speak") {
+        size_t sp = c.args.find(' ');
+        if (sp == std::string::npos) return;
+        startSpeech(std::atoi(c.args.substr(0, sp).c_str()), c.args.substr(sp + 1), now);
+    }
+}
+
+void poll(uint64_t now) {
+    if (now < g_nextPoll) return;
+    g_nextPoll = now + 100;
+    FILETIME t;
+    if (!fileTime(g_dir + L"fx.txt", &t) || CompareFileTime(&t, &g_fxTime) == 0) return;
+    g_fxTime = t;
+    std::string text;
+    if (!readText(g_dir + L"fx.txt", &text)) return;
+    for (const vjfx::Cmd& c : vjfx::parseCommands(text, g_lastSeq)) {
+        g_lastSeq = c.seq;
+        run(c, now);
+    }
+}
+
+// ---- drawing ------------------------------------------------------------------------------------------------------
+
+uint32_t withAlpha(uint32_t rgb0, float a) {
+    a = a < 0 ? 0 : a > 1 ? 1 : a;
+    return (rgb0 & 0xFFFFFF00u) | uint32_t(a * 255.f + 0.5f);
+}
+
+// 0..1: fades in over 250 ms and out over the last 400 ms.
+float fade(const Shown& s, uint64_t now) {
+    if (!s.start || s.b.ms == 0) return 0;
+    uint64_t t = now - s.start;
+    if (t >= s.b.ms) return 0;
+    float in = float(t) / 250.f, out = float(s.b.ms - t) / 400.f;
+    float a = in < out ? in : out;
+    return a > 1 ? 1 : a;
+}
+
+uint32_t titleColor(const std::string& style) {
+    if (style == "done") return 0xFFD24AFF;
+    if (style == "fail") return 0xFF5A4AFF;
+    if (style == "radio") return 0x7FD8FFFF;
+    if (style == "status") return 0xFFB347FF;
+    return 0x5EE0C8FF;
+}
+
+void drawBanner(const Shown& s, float y, float titleSize, uint64_t now) {
+    float a = fade(s, now);
+    if (a <= 0) return;
+    const bool done = s.b.style == "done";
+    const float lineSize = done ? 0.040f : 0.026f;
+    const float h = titleSize * 1.35f + lineSize * 1.3f * float(s.b.lines.size()) + 0.02f;
+    drawRect(0.27f, y, 0.46f, h, withAlpha(0x0A0E14FF, 0.72f * a));
+    drawRect(0.27f, y, 0.46f, 0.004f, withAlpha(titleColor(s.b.style), a));
+    drawText(s.b.title.c_str(), 0.5f, y + 0.01f, titleSize, withAlpha(titleColor(s.b.style), a), 1);
+    float ly = y + 0.01f + titleSize * 1.3f;
+    for (size_t i = 0; i < s.b.lines.size(); ++i) {
+        uint32_t c = done && i == 0 ? 0x6CF08AFF : 0xF2F2F2FF;
+        drawText(s.b.lines[i].c_str(), 0.5f, ly, lineSize, withAlpha(c, a), 1);
+        ly += lineSize * 1.3f;
+    }
+}
+
+void drawRadio(const Shown& s, uint64_t now) {
+    float a = fade(s, now);
+    if (a <= 0) return;
+    const float y = 0.09f, h = 0.05f + 0.027f * float(s.b.lines.size());
+    drawRect(0.30f, y, 0.40f, h, withAlpha(0x061018FF, 0.78f * a));
+    drawRect(0.30f, y, 0.005f, h, withAlpha(0x7FD8FFFF, a));
+    bool blink = ((now - s.start) / 400) % 2 == 0;
+    drawRect(0.315f, y + 0.017f, 0.008f, 0.014f, withAlpha(blink ? 0xFF4040FF : 0x602020FF, a));
+    drawText(s.b.title.c_str(), 0.33f, y + 0.01f, 0.030f, withAlpha(0x7FD8FFFF, a), 0);
+    float ly = y + 0.048f;
+    for (const std::string& l : s.b.lines) {
+        drawText(l.c_str(), 0.33f, ly, 0.024f, withAlpha(0xF2F2F2FF, a), 0);
+        ly += 0.027f;
+    }
+}
+
+void drawStatus(const Shown& s, uint64_t now) {
+    float a = fade(s, now);
+    if (a <= 0) return;
+    const float y = 0.80f;
+    drawRect(0.36f, y, 0.28f, 0.046f, withAlpha(0x0A0E14FF, 0.7f * a));
+    std::string text = s.b.title;
+    for (const std::string& l : s.b.lines) text += "  " + l;
+    drawText(text.c_str(), 0.5f, y + 0.01f, 0.026f, withAlpha(titleColor("status"), a), 1);
+}
+
+void draw(uint64_t now) {
+    if (g_flashStart && now - g_flashStart < 900) {  // a soft full-screen flash, then fading edges
+        float t = float(now - g_flashStart) / 900.f;
+        float a = (1.f - t) * 0.30f;
+        drawRect(0, 0, 1, 1, withAlpha(g_flashColor | 0xFF, a));
+    }
+    drawRadio(g_radio, now);
+    drawBanner(g_main, 0.24f, g_main.b.style == "done" ? 0.058f : 0.044f, now);
+    drawStatus(g_status, now);
+}
+
+}  // namespace
+
+void fxStart(const std::wstring& dir) {
+    g_dir = dir;
+    std::string text;
+    if (readText(g_dir + L"fx.txt", &text)) g_lastSeq = vjfx::maxSeq(text);  // old commands are not replayed
+    fileTime(g_dir + L"fx.txt", &g_fxTime);
+    keyboardHandlerRegister(onKey);
+}
+
+void fxStop() { keyboardHandlerUnregister(onKey); }
+
+void fxFrame(uint64_t now, bool inGame) {
+    poll(now);
+    if (inGame) tickSpeech(now);
+    tickHorn(now);
+    draw(now);
+}

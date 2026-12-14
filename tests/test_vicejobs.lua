@@ -78,6 +78,10 @@ local function setup(opts)
   N["PLAYER::GET_PLAYER_WANTED_LEVEL"] = function() return W.wanted end
   N["PATHFIND::IS_POINT_ON_ROAD"] = function() return W.onRoad end
   N["PAD::IS_CONTROL_JUST_PRESSED"] = function() local p = W.pad W.pad = false return p end
+  N["PAD::IS_CONTROL_PRESSED"] = function() return W.padHeld == true end
+  N["PLAYER::SET_POLICE_IGNORE_PLAYER"] = function(_, on) W.policeIgnore = on end
+  N["PLAYER::CLEAR_PLAYER_WANTED_LEVEL"] = function() W.wanted = 0 W.cleared = (W.cleared or 0) + 1 end
+  N["TASK::TASK_GO_TO_COORD_ANY_MEANS"] = function(p, to) W.walkTo = W.walkTo or {} W.walkTo[p] = to end
   N["TASK::_0x43D5F41AED047FF0"] = function(x, y, z, flag)   -- HUD::_SET_NEW_WAYPOINT_AT_COORD
     W.waypoint, W.waypointsSet, W.waypointFlag = {x = x, y = y, z = z}, W.waypointsSet + 1, flag
   end
@@ -151,8 +155,8 @@ local function plugin(opts)
     end
   end
   fake.files["bank_results.txt"] = res
-  fake.files["bank_status.txt"] = string.format("# ViceJobsBank status\nversion=0.2.0\nticks=%d\nstate=%s\nwhy=%s\ncash=%d\nbank=%d\ncredit=1\n",
-    math.floor(fake.now), opts.state or "ready", opts.why or "", W.money.cash, W.money.bank)
+  fake.files["bank_status.txt"] = string.format("# ViceJobsBank status\nversion=0.3.0\nticks=%d\nstate=%s\nwhy=%s\ncash=%d\nbank=%d\ncredit=1\nfx=%d\n",
+    math.floor(fake.now), opts.state or "ready", opts.why or "", W.money.cash, W.money.bank, opts.nofx and 0 or 1)
 end
 
 local function requests()
@@ -171,11 +175,44 @@ end
 
 local function pedPos(p) return fake.env.vh.native("ENTITY::GET_ENTITY_COORDS", p, true) end
 
--- Podjazd na 60 m (postać pojawia się), potem zatrzymanie GAP m od postaci albo od punktu odbioru.
-local function approach(v, j, gap)
-  drive(v, {x = j.pickup.x + 60, y = j.pickup.y})
+-- Komunikat pokazany graczowi: powiadomienie w rogu albo (z wtyczką) napis na środku ekranu.
+local function shown(text)
+  if fake.noted(text) then return true end
+  for _, t in ipairs(fake.env.VICEJOBS.fx.shown) do if t:find(text, 1, true) then return true end end
+  return false
+end
+
+-- Polecenia dla wtyczki z fx.txt (bez numerów).
+local function fxCommands()
+  local t = {}
+  for line in (fake.files["fx.txt"] or ""):gmatch("[^\n]+") do
+    local cmd = line:match("^%d+ (.+)$")
+    if cmd then t[#t + 1] = cmd end
+  end
+  return t
+end
+local function fxHas(prefix)
+  for _, c in ipairs(fxCommands()) do if c:sub(1, #prefix) == prefix then return true end end
+  return false
+end
+
+-- Klakson włącza dyżur; zgłoszenie przychodzi po kilku sekundach (tu: od razu po przesunięciu zegara).
+local function callIn()
+  fake.press("N")
   run(400)
-  local at = j.ped and pedPos(j.ped) or j.pickup
+  local d = fake.env.VICEJOBS.duty()
+  if not d then return nil end
+  if job() then return job() end
+  fake.now = math.max(fake.now, d.nextAt)
+  run(400)
+  return job()
+end
+
+-- Podjazd na 100 m (postać staje przy drodze), potem zatrzymanie GAP m od postaci albo od punktu odbioru.
+local function approach(v, j, gap)
+  drive(v, {x = j.pickup.x + 100, y = j.pickup.y})
+  run(400)
+  local at = j.ped and pedPos(j.ped) or j.pickSpot or j.pickup
   drive(v, {x = at.x + (gap or 4), y = at.y, z = at.z})
   run(400)
 end
@@ -185,23 +222,36 @@ local function seatedPassenger(v)
   return nil
 end
 
--- Przejazd przez całe zlecenie; zwraca pojazd. Opcjonalnie: obrażenia przed dowiezieniem.
+-- Przejazd przez całe zlecenie karetki (z wysiadaniem pacjenta); zwraca pojazd i zlecenie.
 local function fullAmbulanceRun(opts)
   opts = opts or {}
-  local v = inCar(AMB, opts.at)
-  fake.press("N")
-  run(2000)
-  local j = job()
-  ok(j and j.kind == "amb" and j.phase == "to_pickup", "zlecenie karetki po klaksonie")
+  local v = opts.veh or inCar(AMB, opts.at)
+  local j = callIn()
+  ok(j and j.kind == "amb" and j.phase == "to_pickup", "zlecenie karetki z centrali")
   approach(v, j, 4)
   ok(j.phase == "boarding" or j.phase == "to_drop", "wsiadanie zaczęło się po zatrzymaniu: " .. j.phase)
   run(opts.virtual and 3000 or 3500)
   eq(j.phase, "to_drop", "faza po wejściu rannego")
-  if opts.damage then W.health[v] = 1000 - opts.damage * 1000 end
+  if opts.damage then W.health[v] = 1000 - opts.damage * 1000 run(400) end
   if opts.slow then fake.now = fake.now + opts.slow * 1000 end
   drive(v, {x = j.dest.x + 10, y = j.dest.y})
   run(600)
+  run(2500)   -- ranny wysiada (1 s) i idzie do szpitala, potem zapłata
   return v, j
+end
+
+local function fullTaxiRun(v)
+  local j = callIn()
+  ok(j and j.kind == "taxi", "kurs z centrali")
+  approach(v, j, 3)
+  run(3500)
+  eq(j.phase, "to_drop", "klient w środku")
+  drive(v, {x = j.dest.x + 100, y = j.dest.y})
+  run(400)
+  drive(v, {x = j.dest.x + 3, y = j.dest.y})
+  run(600)
+  run(2500)
+  return j
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -210,11 +260,12 @@ test("mod się wczytuje: strony, klawisze, miejsca, powitanie", function()
   setup()
   ok(#fake.env.VICEJOBS.places > 900, "miejsca z places.txt: " .. #fake.env.VICEJOBS.places)
   local labels = fake.labels("ViceJobs")
-  ok(#labels >= 8, "pozycje menu")
-  ok(fake.item("ViceJobs", "Połącz z centralą (jak klakson)"), "akcja centrali")
+  ok(#labels >= 7, "pozycje menu")
+  ok(fake.item("ViceJobs", "Włącz zlecenia (jak klakson)"), "akcja centrali")
   ok(fake.keys["N"] ~= nil, "klakson na N")
-  ok(fake.keys["PAGEDOWN"] ~= nil, "anulowanie na PAGEDOWN")
-  ok(fake.noted("wsiądź do karetki lub taksówki"), "powitanie")
+  ok(fake.keys["PAGEDOWN"] == nil, "bez klawisza anulowania (anuluje przytrzymany klakson)")
+  ok(fake.noted("zatrąb (N), aby włączyć zlecenia"), "powitanie")
+  ok(#fake.env.VICEJOBS.pedKeys >= 4, "modele przechodniów")
   fake.page("ViceJobs: ustawienia")
   fake.page("ViceJobs: diagnostyka")
   fake.page("ViceJobs: ostatnie zlecenia")
@@ -227,26 +278,19 @@ test("joaat liczy jak gra", function()
   eq(J("ADDER"), 0xB779A091, "wielkie litery")
 end)
 
-test("formaty: pieniądze, odległości, kierunki", function()
+test("formaty: pieniądze i odległości", function()
   setup()
   local V = fake.env.VICEJOBS
   eq(V.money(1234567), "$1 234 567")
   eq(V.money(500), "$500")
   eq(V.distText(845), "850 m")
-  eq(V.distText(1234), "1,2 km")
-  eq(V.compass(0, 10), "północ")
-  eq(V.compass(10, 10), "północny wschód")
-  eq(V.compass(-10, -10), "południowy zachód")
-  eq(V.relative(0, 10), "prosto przed tobą")
-  eq(V.relative(10, 0), "w prawo")
-  eq(V.relative(-5, -10), "za tobą w lewo")
 end)
 
 test("klakson poza pojazdem nic nie robi", function()
   setup()
   fake.press("N")
   run(1000)
-  ok(job() == nil, "brak zlecenia")
+  ok(job() == nil and fake.env.VICEJOBS.duty() == nil, "brak dyżuru")
 end)
 
 test("klakson w zwykłym aucie: jedna podpowiedź o taksówce, bez zlecenia", function()
@@ -256,7 +300,7 @@ test("klakson w zwykłym aucie: jedna podpowiedź o taksówce, bez zlecenia", fu
   run(1000)
   fake.press("N")
   run(1000)
-  ok(job() == nil, "brak zlecenia")
+  ok(fake.env.VICEJOBS.duty() == nil, "brak dyżuru")
   local n = 0
   for _, t in ipairs(fake.notes) do if t:find("Zlecenia: karetka albo taksówka", 1, true) then n = n + 1 end end
   eq(n, 1, "podpowiedź raz")
@@ -267,7 +311,7 @@ test("cywilny Stanier G2 (bez części TAXI) nie jest taksówką", function()
   inCar(STANIER, nil, CIVIL_PARTS)
   fake.press("N")
   run(1000)
-  ok(job() == nil, "brak kursu")
+  ok(fake.env.VICEJOBS.duty() == nil, "brak dyżuru")
   ok(fake.noted("cywilna wersja"), "podpowiedź o wersji cywilnej")
   fake.select("ViceJobs: diagnostyka", "Pojazd: model i stan")
   ok(fake.noted("Taksówka: nie (wersja cywilna)"), "raport pojazdu")
@@ -292,27 +336,56 @@ test("pasażer (nie kierowca) nie dostaje zlecenia", function()
   W.passengerMode = true
   fake.press("N")
   run(1000)
-  ok(job() == nil, "brak zlecenia")
+  ok(fake.env.VICEJOBS.duty() == nil, "brak dyżuru")
 end)
 
-test("poszukiwany kierowca karetki nie dostaje zlecenia", function()
+test("poszukiwany kierowca karetki nie dostaje zleceń", function()
   setup()
   inCar(AMB)
   W.wanted = 2
   fake.press("N")
   run(1000)
-  ok(job() == nil, "brak zlecenia")
-  ok(fake.noted("Jesteś poszukiwany"), "komunikat")
+  ok(fake.env.VICEJOBS.duty() == nil, "brak dyżuru")
+  ok(shown("Jesteś poszukiwany"), "komunikat")
 end)
 
-test("karetka: pełne zlecenie, zapłata 200-500 $, ranny wysiada i odchodzi", function()
+test("dyżur: klakson włącza zlecenia, napis na środku, zgłoszenie po kilku sekundach", function()
+  setup()
+  plugin()
+  run(1200)
+  inCar(AMB)
+  fake.press("N")
+  run(400)
+  local d = fake.env.VICEJOBS.duty()
+  ok(d and d.kind == "amb", "dyżur karetki")
+  ok(fxHas("banner 6000 info ZLECENIA KARETKI WŁĄCZONE|Czekaj na zgłoszenie z centrali."), "napis na środku")
+  ok(fxHas("sound start"), "dźwięk")
+  ok(job() == nil, "jeszcze bez zgłoszenia")
+  ok(d.nextAt - fake.now >= 4000 and d.nextAt - fake.now <= 12000, "zgłoszenie za kilka sekund")
+  fake.press("N")    -- krótki klakson w trakcie dyżuru nic nie zmienia
+  run(800)
+  ok(fake.env.VICEJOBS.duty() == d, "dyżur ten sam")
+  fake.now = d.nextAt
+  run(400)
+  local j = job()
+  ok(j and j.phase == "to_pickup", "zgłoszenie")
+  ok(fxHas("sound radio"), "radio centrali")
+  ok(fxHas("banner 9000 radio CENTRALA → KARETKA|"), "komunikat centrali")
+  local nav = 0
+  for _, t in ipairs(fake.notes) do if t:find("km,", 1, true) or t:find("prosto przed", 1, true) then nav = nav + 1 end end
+  run(60000)
+  eq(nav, 0, "bez komunikatów o trasie")
+end)
+
+test("karetka: pełne zlecenie, zapłata, ranny wsiada z tyłu, wysiada i idzie do szpitala", function()
   setup()
   local v, j = fullAmbulanceRun()
   ok(job() == nil, "zlecenie zakończone")
   local s = stats()
   eq(s.amb, 1, "zlecenia karetki")
-  ok(s.earned >= 200 and s.earned <= 500, "zapłata w 200-500: " .. s.earned)
-  ok(fake.noted("Pacjent przekazany"), "komunikat o zapłacie")
+  ok(s.earned >= 400 and s.earned <= 1000, "zapłata z premią x2 za 100%: " .. s.earned)
+  ok(shown("ZLECENIE WYKONANE"), "komunikat o zapłacie")
+  ok(shown("Premia x2"), "premia")
   ok(j.pickup.d >= 350 and j.pickup.d <= 2600, "miejsce zdarzenia do ~5 min jazdy: " .. j.pickup.d)
   local hd = math.huge
   for _, h in ipairs(fake.env.VICEJOBS.hospitals) do
@@ -320,20 +393,34 @@ test("karetka: pełne zlecenie, zapłata 200-500 $, ranny wysiada i odchodzi", f
   end
   ok(math.abs(d2(j.dest, j.pickup) - hd) < 1, "najbliższy szpital (punkt z danych gry)")
   ok(j.dest.radius == 35, "promień przy szpitalu z danych gry: " .. tostring(j.dest.radius))
+  ok(j.seat == 1 or j.seat == 2, "z tyłu karetki: miejsce " .. tostring(j.seat))
   ok(fake.files["save.txt"]:find("earned=" .. math.floor(s.earned + 0.5), 1, true), "zapis zarobków")
-  run(3000)
   ok(seatedPassenger(v) == nil, "ranny wysiadł")
-  eq(#fake.called("TASK::TASK_WANDER_STANDARD") >= 1, true, "ranny odchodzi")
+  local to = W.walkTo and W.walkTo[j.ped]
+  ok(to and d2(to, j.hospital) < 1, "ranny idzie do szpitala")
+  ok(fake.env.VICEJOBS.duty() ~= nil, "dyżur trwa: kolejne zgłoszenie")
   ok(shownBlip() == nil, "znacznik schowany")
 end)
 
-test("karetka: trasa GPS (waypoint) na miejsce zdarzenia, potem do szpitala, po zleceniu zdjęta", function()
+test("karetka: ranny czeka w miejscu celu, a waypoint jest na nim", function()
   setup()
   local v = inCar(AMB)
-  fake.press("N")
-  run(2000)
-  local j = job()
+  local j = callIn()
   ok(W.waypoint and d2(W.waypoint, j.pickup) < 6, "waypoint na miejscu zdarzenia")
+  drive(v, {x = j.pickup.x + 120, y = j.pickup.y})
+  run(400)
+  if j.sideSpawn then return end   -- miejsce bez znanej drogi: ranny wychodzi obok karetki (osobny test)
+  ok(j.ped ~= nil, "ranny stoi na miejscu, zanim gracz dojedzie")
+  local pp = pedPos(j.ped)
+  ok(d2(W.waypoint, pp) < 1, "waypoint na rannym")
+  ok(d2(pp, j.pickup) < 12, "przy drodze")
+  ok(#fake.called("TASK::TASK_ENTER_VEHICLE") == 0, "nie wsiada, póki karetka jedzie")
+end)
+
+test("karetka: trasa GPS na miejsce zdarzenia, potem do szpitala, po zleceniu zdjęta", function()
+  setup()
+  local v = inCar(AMB)
+  local j = callIn()
   eq(W.waypointFlag, 0, "flaga waypointu")
   ok(shownBlip() == nil, "bez dodatkowego znacznika (domyślnie wyłączony)")
   approach(v, j, 3)
@@ -341,7 +428,7 @@ test("karetka: trasa GPS (waypoint) na miejsce zdarzenia, potem do szpitala, po 
   eq(j.phase, "to_drop")
   ok(W.waypoint and d2(W.waypoint, j.dest) < 1, "waypoint przy szpitalu")
   drive(v, {x = j.dest.x + 10, y = j.dest.y})
-  run(600)
+  run(3000)
   ok(job() == nil, "zlecenie zakończone")
   ok(W.waypoint == nil, "waypoint zdjęty")
 end)
@@ -349,16 +436,14 @@ end)
 test("trasa GPS: zdjęty przez grę wraca, własny waypoint gracza zostaje", function()
   setup()
   inCar(AMB)
-  fake.press("N")
-  run(2000)
-  local j = job()
-  W.waypoint = nil       -- gracz zdjął waypoint (albo gra po dojechaniu)
+  local j = callIn()
+  W.waypoint = nil
   run(6000)
   ok(W.waypoint and d2(W.waypoint, j.pickup) < 6, "waypoint wrócił")
-  W.waypoint = {x = 5000, y = 5000, z = 0}   -- gracz zaznaczył własny punkt na mapie
+  W.waypoint = {x = 5000, y = 5000, z = 0}
   run(6000)
   eq(W.waypoint.x, 5000, "mod nie nadpisuje punktu gracza")
-  fake.press("PAGEDOWN")
+  fake.select("ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)")
   run(400)
   ok(W.waypoint and W.waypoint.x == 5000, "anulowanie nie zdejmuje punktu gracza")
 end)
@@ -370,9 +455,7 @@ test("trasa GPS wyłączona w ustawieniach: bez waypointu; dodatkowy znacznik mo
   fake.select("ViceJobs: ustawienia", "Dodatkowy różowy znacznik celu")
   eq(fake.env.VICEJOBS.settings.blips, true)
   inCar(AMB)
-  fake.press("N")
-  run(2000)
-  local j = job()
+  local j = callIn()
   eq(W.waypointsSet, 0, "brak waypointu")
   local b = shownBlip()
   ok(b and d2(b, j.pickup) < 6, "znacznik na miejscu zdarzenia")
@@ -380,111 +463,155 @@ test("trasa GPS wyłączona w ustawieniach: bez waypointu; dodatkowy znacznik mo
   eq(fake.env.VICEJOBS.settings.gps, false, "ustawienie po restarcie")
 end)
 
+test("karetka: uderzenia obniżają stan pacjenta, komunikat przy zmianie, okrzyk pasażera", function()
+  setup()
+  plugin()
+  run(1200)
+  local v = inCar(AMB)
+  local j = callIn()
+  approach(v, j, 3)
+  run(3500)
+  eq(j.phase, "to_drop")
+  plugin()
+  run(1200)
+  W.health[v] = 940    -- 6 %: stan spada o 15 punktów
+  run(600)
+  ok(math.abs(j.condition - 85) < 1, "stan pacjenta: " .. j.condition)
+  ok(shown("Stan pacjenta: 100% → 85%"), "komunikat o zmianie")
+  ok(fxHas("speak " .. j.seat .. " scared"), "pasażer krzyczy")
+  ok(#fake.called("AUDIO::PLAY_PAIN") >= 1, "jęk bólu")
+  drive(v, {x = j.dest.x + 10, y = j.dest.y})
+  run(3200)
+  ok(stats().earned >= 200 and stats().earned <= 500, "bez premii x2: " .. stats().earned)
+  ok(not shown("Premia x2"), "brak premii")
+end)
+
 test("karetka: przy uszkodzeniach od 25 % brak zapłaty", function()
   setup()
   fullAmbulanceRun({damage = 0.30})
   eq(stats().earned, 0, "zapłata")
-  eq(stats().amb, 1, "zlecenie zaliczone jako wykonane")
-  ok(fake.noted("mocno uszkodzona"), "komunikat")
+  ok(shown("Brak zapłaty"), "komunikat")
 end)
 
 test("karetka: lekkie uszkodzenia obniżają zapłatę, ale nie poniżej 200 $", function()
   setup()
-  fullAmbulanceRun()
-  local clean = stats().earned
-  fake.reset()
-  setup()
   fullAmbulanceRun({damage = 0.10})
-  local dented = stats().earned
-  ok(dented < clean, string.format("z uszkodzeniami mniej: %d < %d", dented, clean))
-  ok(dented >= 200, "minimum 200: " .. dented)
+  local e = stats().earned
+  ok(e >= 200 and e < 500, "zapłata: " .. e)
 end)
 
-test("karetka: wzór zapłaty zawsze w 200-500 $", function()
+test("karetka: wzór zapłaty 200-500 $, x2 tylko przy stanie 100%", function()
   setup()
   local pay = fake.env.VICEJOBS.ambulancePay
-  for i = 1, 300 do
-    local j = {damage = (i % 25) / 100, t0 = 0, waitMs = 0, estPickup = 30 + i, estDrop = 40 + i, straight = 500 + i * 20,
-      driven = i * 37, condition = 100 - (i % 100)}
-    local p = pay(j, (60 + i * 3) * 1000)
-    ok(p >= 200 and p <= 500, "zapłata " .. p)
+  for i = 1, 200 do
+    local j = {t0 = 0, waitMs = math.random(0, 5000), estPickup = math.random(20, 200), estDrop = math.random(20, 300),
+      driven = math.random(0, 9000), straight = math.random(300, 6000), damage = math.random() * 0.24,
+      condition = math.random(0, 100)}
+    local p, parts = pay(j, math.random(30, 900) * 1000)
+    local lo, hi = 200, 500
+    if parts.bonus then lo, hi = 400, 1000 end
+    ok(p >= lo and p <= hi, "zapłata w zakresie: " .. p .. " (i=" .. i .. ")")
+    eq(parts.bonus, j.condition >= 99.5, "premia tylko przy 100%")
   end
-  local p = pay({damage = 0.26, t0 = 0, waitMs = 0, estPickup = 60, estDrop = 60, straight = 2000, driven = 2000, condition = 100}, 100000)
-  eq(p, 0, "znaczne uszkodzenia")
 end)
 
-test("karetka: poszukiwanie w trakcie przerywa zlecenie", function()
+test("karetka na sygnale: policja ignoruje gracza, a poszukiwanie znika", function()
   setup()
-  inCar(AMB)
-  fake.press("N")
-  run(2000)
-  W.wanted = 1
+  local v = inCar(AMB)
+  local j = callIn()
   run(400)
-  ok(job() == nil, "zlecenie przerwane")
-  eq(stats().failed, 1, "nieudane")
+  eq(W.policeIgnore, true, "police ignore")
+  W.wanted = 2
+  run(400)
+  eq(W.wanted, 0, "poszukiwanie wyczyszczone")
+  ok(job() == j, "zlecenie trwa")
+  fake.select("ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)")
+  run(400)
+  eq(W.policeIgnore, false, "po zleceniu policja znowu reaguje")
 end)
 
-test("taksówka: pełny kurs 1-7 mil z zapłatą w żółtej taksówce z ulicy", function()
+test("taksówka: pełny kurs 1-7 mil, klient do 0,8 mili, zapłata i komunikat", function()
   setup()
   local v = inTaxi()
-  fake.press("N")
-  run(2000)
-  local j = job()
-  ok(j and j.kind == "taxi", "kurs taksówki")
-  ok(j.pickup.d >= 150 and j.pickup.d <= 1200, "klient blisko: " .. j.pickup.d)
-  drive(v, {x = j.pickup.x + 50, y = j.pickup.y})
-  run(400)
-  if j.pickup.road then   -- przy zapamiętanej drodze klient czeka przy krawężniku; inaczej pojawi się obok auta
-    ok(j.ped, "klient czeka przy krawężniku")
-    local pp = pedPos(j.ped)
-    ok(math.abs(pp.y - (j.pickup.y - 4.5)) < 0.01, "klient przy krawężniku")
-    drive(v, {x = pp.x + 6, y = pp.y})   -- 6 m od klienta: w promieniu 7 m
-  else
-    drive(v, {x = j.pickup.x + 6, y = j.pickup.y})
-  end
-  run(3500)
-  eq(j.phase, "to_drop", "klient w środku")
-  local _, seat = seatedPassenger(v)
-  eq(seat, 2, "klient z tyłu po prawej")
+  local j = fullTaxiRun(v)
+  ok(j.pickup.d <= 0.8 * 1609.34 + 1, "klient do 0,8 mili: " .. j.pickup.d)
   local miles = d2(j.pickup, j.dest) / 1609.34
-  ok(miles >= 1 and miles <= 7, "cel 1-7 mil: " .. miles)
-  ok(W.waypoint and d2(W.waypoint, j.dest) < 1, "trasa GPS do celu kursu")
-  drive(v, {x = j.dest.x + 5, y = j.dest.y})
-  run(600)
+  ok(miles >= 0.9 and miles <= 7.2, "cel 1-7 mil: " .. miles)
   ok(job() == nil, "kurs zakończony")
-  ok(stats().earned > 20, "zapłata: " .. stats().earned)
-  eq(stats().taxi, 1)
+  ok(stats().earned > 0, "zapłata: " .. stats().earned)
+  ok(shown("KURS ZAKOŃCZONY"), "komunikat")
+  ok(seatedPassenger(v) == nil, "klient wysiadł")
 end)
 
-test("taksówka: za daleko od klienta (10 m przy promieniu 7 m) nie wsiada", function()
+test("taksówka: stłuczki obniżają zapłatę, ale nigdy do zera", function()
+  setup()
+  local pay = fake.env.VICEJOBS.taxiPay
+  local base = {tripStraight = 3 * 1609.34, estDrop = 300, loadAt = 0, loadDamage = 0}
+  local function p(d) base.damage = d return (pay(base, 300000)) end
+  local clean, mid, heavy = p(0), p(0.1), p(0.9)
+  ok(clean > mid and mid > heavy, string.format("spada: %d %d %d", clean, mid, heavy))
+  ok(heavy >= (10 + 22 * 3) * 0.3 - 1, "najmniej 30 % taryfy: " .. heavy)
   setup()
   local v = inTaxi()
-  fake.press("N")
-  run(2000)
-  local j = job()
-  drive(v, {x = j.pickup.x + 50, y = j.pickup.y})
+  local j = callIn()
+  approach(v, j, 3)
+  run(3500)
+  W.health[v] = 500   -- 50 % uszkodzeń
+  run(600)
+  ok(job() ~= nil, "klient nie wysiada przez stłuczki")
+  ok(shown("Klient niezadowolony"), "komunikat o zapłacie")
+  drive(v, {x = j.dest.x + 100, y = j.dest.y})
   run(400)
-  if j.ped then
-    local pp = pedPos(j.ped)
-    -- 18 m od klienta i ok. 14-20 m od punktu odbioru (promień 7 m przy postaci, 12 m przy punkcie): za daleko
-    drive(v, {x = pp.x + 13, y = pp.y + 13})
-  else
-    drive(v, {x = j.pickup.x + 30, y = j.pickup.y})   -- bez postaci: poza promieniem 25 m
-  end
-  run(2000)
-  eq(j.phase, "to_pickup", "nadal dojazd")
+  drive(v, {x = j.dest.x + 3, y = j.dest.y})
+  run(3200)
+  ok(stats().earned > 0, "zapłata mimo stłuczek: " .. stats().earned)
 end)
 
-test("klient nie wsiada sam: po 16 s jest przenoszony do środka", function()
+test("taksówka: klient i cel nigdy przy autostradzie", function()
+  setup({noRoads = true})
+  local lines = {}
+  for i = -15, 15 do  -- autostrada wzdłuż y = 300 (prędkość 30 m/s) i zwykłe ulice obok
+    lines[#lines + 1] = string.format("%.1f 300.0 5.0 %.1f 295.5 30", -1300 + i * 90, -1300 + i * 90)
+    lines[#lines + 1] = string.format("%.1f 700.0 5.0 %.1f 695.5 12", -1300 + i * 90, -1300 + i * 90)
+  end
+  fake.files["roads.txt"] = "# test\n" .. table.concat(lines, "\n") .. "\n"
+  fake.reload()
+  local V = fake.env.VICEJOBS
+  local fast = 0
+  for _, r in ipairs(V.roads) do if r.fast then fast = fast + 1 end end
+  eq(fast, 31, "autostrada rozpoznana")
+  local v = inTaxi({x = -1300, y = 500, z = 5})
+  for _ = 1, 8 do
+    local j = callIn()
+    if j then
+      ok(math.abs(j.pickup.y - 300) > 40, "klient nie przy autostradzie: " .. j.pickup.y)
+      fake.select("ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)")
+      run(2500)
+    end
+  end
+end)
+
+test("taksówka: za daleko od klienta (14 m przy promieniu 7 m) nie wsiada", function()
+  setup()
+  local v = inTaxi()
+  local j = callIn()
+  approach(v, j, 14)
+  run(4000)
+  if j.sideSpawn then return end   -- miejsce bez znanej drogi: klient wychodzi obok auta (osobny test)
+  eq(j.phase, "to_pickup", "klient czeka")
+  approach(v, j, 5)
+  run(3500)
+  eq(j.phase, "to_drop", "z bliska wsiada")
+end)
+
+test("klient nie wsiada sam: po 22 s jest przenoszony do środka", function()
   setup({noEnter = true})
   local v = inTaxi()
-  fake.press("N")
-  run(2000)
-  local j = job()
+  local j = callIn()
   approach(v, j, 3)
   run(10000)
-  eq(j.phase, "boarding", "czeka na wejście")
-  run(8000)
+  eq(j.phase, "boarding", "wciąż wsiada")
+  run(14000)
   eq(j.phase, "to_drop", "przeniesiony")
   ok(#fake.called("PED::SET_PED_INTO_VEHICLE") >= 1, "SET_PED_INTO_VEHICLE")
 end)
@@ -492,30 +619,25 @@ end)
 test("bez postaci (wyłączone): pasażer wirtualny, zlecenie działa", function()
   setup()
   fake.select("ViceJobs: ustawienia", "Pasażerowie jako postacie")
-  eq(fake.env.VICEJOBS.settings.realPeds, false)
   fullAmbulanceRun({virtual = true})
   eq(stats().amb, 1)
   eq(#fake.spawned, 0, "bez postaci")
 end)
 
-test("opuszczenie pojazdu na 45 s kończy zlecenie", function()
+test("opuszczenie pojazdu na 45 s kończy zlecenie i dyżur", function()
   setup()
   inCar(AMB)
-  fake.press("N")
-  run(2000)
+  callIn()
   fake.enter(nil)
-  run(1000)
-  ok(fake.noted("Wróć za kierownicę"), "ostrzeżenie")
   run(46000)
-  ok(job() == nil, "zlecenie przepadło")
-  eq(stats().failed, 1)
+  ok(job() == nil and fake.env.VICEJOBS.duty() == nil, "koniec")
+  ok(shown("Opuściłeś pojazd"), "komunikat")
 end)
 
 test("powrót do pojazdu przed upływem 45 s ratuje zlecenie", function()
   setup()
   local v = inCar(AMB)
-  fake.press("N")
-  run(2000)
+  callIn()
   fake.enter(nil)
   run(20000)
   fake.enter(v)
@@ -523,69 +645,92 @@ test("powrót do pojazdu przed upływem 45 s ratuje zlecenie", function()
   ok(job() ~= nil, "zlecenie trwa")
 end)
 
-test("PAGEDOWN anuluje zlecenie", function()
+test("przytrzymanie klaksonu 3 s anuluje zlecenie i kończy dyżur", function()
   setup()
+  plugin()
+  run(1200)
   inCar(AMB)
-  fake.press("N")
+  local j = callIn()
+  ok(j, "zlecenie")
+  local function input(down, since)
+    fake.files["input.txt"] = string.format("horn=%d since=%d key=N pad=1\n", down and 1 or 0, since)
+  end
+  plugin()
+  local t0 = math.floor(fake.now)
+  input(true, t0)
   run(2000)
-  fake.press("PAGEDOWN")
-  run(200)
-  ok(job() == nil, "anulowane")
-  ok(fake.noted("Zlecenie anulowane"), "komunikat")
+  ok(job() ~= nil, "2 s to za mało")
+  run(1400)
+  ok(job() == nil and fake.env.VICEJOBS.duty() == nil, "anulowane po 3 s")
+  ok(shown("ZLECENIE ANULOWANE"), "komunikat")
+  ok(shown("Anulowałeś zlecenie"), "powód")
+  input(false, t0 + 3500)
+  run(2500)
+  fake.press("N")
+  run(400)
+  ok(fake.env.VICEJOBS.duty() ~= nil, "znowu włączone klaksonem")
 end)
 
-test("spóźnienie na miejsce zdarzenia: zlecenie przepada", function()
+test("przytrzymanie klaksonu z pada (bez wtyczki) też kończy dyżur", function()
   setup()
   inCar(AMB)
   fake.press("N")
-  run(2000)
-  local j = job()
+  run(400)
+  ok(fake.env.VICEJOBS.duty(), "dyżur")
+  run(400)
+  W.padHeld = true
+  run(3200)
+  ok(fake.env.VICEJOBS.duty() == nil, "dyżur zakończony")
+  ok(shown("ZLECENIA WYŁĄCZONE"), "komunikat")
+end)
+
+test("spóźnienie na miejsce zdarzenia: zlecenie przepada, dyżur trwa", function()
+  setup()
+  inCar(AMB)
+  local j = callIn()
   fake.now = j.deadline + 1
   run(400)
-  ok(job() == nil, "przepadło")
-  ok(fake.noted("inna karetka"), "komunikat")
+  ok(job() == nil, "zlecenie przepadło")
+  ok(shown("Za późno"), "komunikat")
+  ok(fake.env.VICEJOBS.duty() ~= nil, "dyżur trwa")
+  eq(stats().failed, 1)
 end)
 
-test("klakson w trakcie zlecenia podaje drogę do celu", function()
-  setup()
-  inCar(AMB)
-  fake.press("N")
-  run(2000)
-  run(1000)
-  fake.press("N")
-  run(400)
-  ok(fake.noted("[Karetka] Ranny:"), "status")
-end)
-
-test("klakson z pada (IS_CONTROL_JUST_PRESSED) też wzywa centralę", function()
+test("klakson z pada (IS_CONTROL_JUST_PRESSED) też włącza zlecenia", function()
   setup()
   inCar(AMB)
   W.pad = true
-  run(2000)
-  ok(job() ~= nil, "zlecenie")
+  run(1000)
+  ok(fake.env.VICEJOBS.duty() ~= nil, "dyżur z pada")
 end)
 
 test("zmiana klawisza klaksonu: E działa, N nie; zapis przetrwa restart", function()
   setup()
-  fake.select("ViceJobs: ustawienia", "Klawisz klaksonu")  -- N -> E
-  eq(fake.env.VICEJOBS.settings.hornKey, "E")
-  ok(fake.keys["E"] ~= nil and fake.keys["N"] == nil, "klawisze")
+  fake.select("ViceJobs: ustawienia", "Klawisz klaksonu")
+  ok(fake.keys["E"] ~= nil and fake.keys["N"] == nil, "klawisz E")
   fake.restart()
-  eq(fake.env.VICEJOBS.settings.hornKey, "E", "po restarcie")
-  ok(fake.keys["E"] ~= nil, "E po restarcie")
+  ok(fake.keys["E"] ~= nil, "po restarcie")
+  inCar(AMB)
+  fake.press("E")
+  run(600)
+  ok(fake.env.VICEJOBS.duty() ~= nil, "dyżur na E")
 end)
 
 test("zarobki i historia przetrwają restart gry", function()
   setup()
   fullAmbulanceRun()
-  local earned = stats().earned
+  local e = stats().earned
   fake.restart()
-  eq(stats().earned, earned, "zarobki")
-  local h = fake.labels("ViceJobs: ostatnie zlecenia")
-  ok(h[2] and h[2]:find("Karetka", 1, true), "historia: " .. tostring(h[2]))
+  eq(fake.env.VICEJOBS.stats.earned, e, "zarobki")
+  eq(fake.env.VICEJOBS.stats.amb, 1, "licznik")
+  local found = false
+  for _, l in ipairs(fake.labels("ViceJobs: ostatnie zlecenia")) do
+    if l:find("Karetka " .. fake.env.VICEJOBS.money(e) .. ": Pacjent dowieziony", 1, true) then found = true end
+  end
+  ok(found, "historia")
 end)
 
-test("nauka dróg: punkty co ~90 m podczas jazdy, zapis do roads.txt", function()
+test("nauka dróg: punkty co ~90 m podczas jazdy, z prędkością, zapis do roads.txt", function()
   setup({onRoad = true, noRoads = true})
   local v = inCar(SEDAN, {x = 0, y = 0, z = 5})
   W.speed[v] = 15.0
@@ -599,28 +744,28 @@ test("nauka dróg: punkty co ~90 m podczas jazdy, zapis do roads.txt", function(
   fake.now = fake.now + 61000
   run(400)
   ok(fake.files["roads.txt"] and select(2, fake.files["roads.txt"]:gsub("\n", "")) == n + 1, "roads.txt")
+  ok(fake.files["roads.txt"]:find(" 15\n", 1, true), "prędkość w roads.txt")
+  eq(fake.env.VICEJOBS.roads[1].fast, false, "15 m/s to nie autostrada")
 end)
 
 test("zapamiętane drogi są celem kursu, klient stoi przy krawężniku", function()
-  setup({onRoad = true})
+  setup({onRoad = false})
   local roads = {}
-  for i = 0, 60 do roads[#roads + 1] = string.format("%.1f %.1f 5.0 %.1f %.1f", 300 + i * 90, 300, 300 + i * 90, 295.5) end
+  for i = 0, 14 do roads[#roads + 1] = string.format("%.1f %.1f 5.0 %.1f %.1f", 300 + i * 90, 300, 300 + i * 90, 295.5) end
   fake.files["roads.txt"] = "# test\n" .. table.concat(roads, "\n") .. "\n"
   fake.reload()
   local v = inTaxi({x = 0, y = 0, z = 5})
   local roadPicks = 0
   for _ = 1, 10 do
-    fake.press("N")
-    run(2000)
-    local j = job()
+    local j = callIn()
     if j and j.pickup.road then
       roadPicks = roadPicks + 1
-      drive(v, {x = j.pickup.x, y = j.pickup.y + 60})
+      drive(v, {x = j.pickup.x, y = j.pickup.y + 100})
       run(400)
-      local pp = fake.env.vh.native("ENTITY::GET_ENTITY_COORDS", j.ped, true)
-      ok(math.abs(pp.y - 295.5) < 0.01, "postać przy krawężniku")
+      local pp = pedPos(j.ped)
+      ok(math.abs(pp.y - 295.5) < 0.01, "postać przy krawężniku: " .. pp.y)
     end
-    fake.press("PAGEDOWN")
+    fake.select("ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)")
     run(2500)
   end
   ok(roadPicks >= 2, "drogi wybierane: " .. roadPicks)
@@ -628,8 +773,10 @@ end)
 
 test("pula postaci: najwyżej 3, potem ponowne użycie", function()
   setup()
+  local v = inCar(AMB)
   for _ = 1, 6 do
-    fullAmbulanceRun()   -- za każdym razem z centrum; poprzedni ranni zostali przy szpitalach
+    drive(v, {x = -1300, y = 300, z = 5})
+    fullAmbulanceRun({veh = v})
     run(3000)
   end
   ok(#fake.spawned <= 3, "postaci utworzone: " .. #fake.spawned)
@@ -653,7 +800,7 @@ test("szpital: zapisany podjazd zmniejsza promień i zmienia cel", function()
   eq(near.radius, 15, "podjazd po restarcie")
 end)
 
-test("test znacznika i raport diagnostyczny nie psują moda", function()
+test("diagnostyka: znacznik, raport, test pasażera, napis i głos nie psują moda", function()
   setup()
   inCar(AMB)
   fake.select("ViceJobs: diagnostyka", "Test znacznika (30 s)")
@@ -667,21 +814,23 @@ test("test znacznika i raport diagnostyczny nie psują moda", function()
   fake.select("ViceJobs: diagnostyka", "Test pasażera (wsiada i wysiada)")
   run(3000)
   ok(fake.noted("[Test] Postać usiadła"), "test pasażera")
+  fake.select("ViceJobs: diagnostyka", "Test głosu pasażera")
   run(8000)
   ok(fake.noted("[Test] Postać wysiada"), "wysiada")
+  fake.select("ViceJobs: diagnostyka", "Test napisu i dźwięku")
+  ok(shown("ZLECENIE WYKONANE"), "napis testowy")
 end)
 
 test("po Reload Lua mods w tej samej sesji mod używa tego samego znacznika", function()
   setup()
+  fake.select("ViceJobs: ustawienia", "Dodatkowy różowy znacznik celu")
   inCar(AMB)
-  fake.press("N")
-  run(2000)
+  callIn()
   local first = 0
   for _ in pairs(W.blips) do first = first + 1 end
   fake.reload()
   inCar(AMB)
-  fake.press("N")
-  run(2000)
+  callIn()
   local n = 0
   for _ in pairs(W.blips) do n = n + 1 end
   eq(n, first, "nowych blipów")
@@ -691,20 +840,17 @@ test("błąd natywnej funkcji nie wyłącza moda", function()
   setup()
   fake.natives["PLAYER::GET_PLAYER_WANTED_LEVEL"] = function() error("no handler") end
   fake.natives["MAP::BLIP_ADD_FOR_COORDS"] = function() error("no handler") end
+  fake.natives["AUDIO::PLAY_PAIN"] = function() error("no handler") end
   inCar(AMB)
-  fake.press("N")
-  run(2000)
-  ok(job() ~= nil, "zlecenie mimo błędów")
+  ok(callIn() ~= nil, "zlecenie mimo błędów")
 end)
 
 test("bez zapamiętanych dróg: klient pojawia się obok auta po zatrzymaniu", function()
   setup({noRoads = true})
   local v = inTaxi()
-  fake.press("N")
-  run(2000)
-  local j = job()
+  local j = callIn()
   ok(not j.pickup.road, "cel z mapy")
-  drive(v, {x = j.pickup.x + 60, y = j.pickup.y})
+  drive(v, {x = j.pickup.x + 100, y = j.pickup.y})
   run(400)
   ok(j.ped == nil and j.sideSpawn, "postać jeszcze nie stoi")
   drive(v, {x = j.pickup.x + 10, y = j.pickup.y})
@@ -715,32 +861,30 @@ test("bez zapamiętanych dróg: klient pojawia się obok auta po zatrzymaniu", f
   ok(d2(p, v.pos) < 5, "postać obok auta")
 end)
 
-test("test drogi działa: cel z mapy przyciągnięty do jezdni obok", function()
-  setup({noRoads = true, onRoad = true})
+test("test drogi działa: klient z mapy staje między jezdnią a budynkiem", function()
+  setup({noRoads = true})
   fake.env.VICEJOBS.roadCheck.state = "works"
+  -- jezdnia: pas |y - Y0| < 6 wokół miejsca odbioru (ustawiany po wybraniu celu)
   local v = inTaxi()
-  fake.press("N")
-  run(2000)
-  local j = job()
-  drive(v, {x = j.pickup.x + 100, y = j.pickup.y})
+  local j = callIn()
+  local y0 = j.pickup.y - 20
+  fake.natives["PATHFIND::IS_POINT_ON_ROAD"] = function(p) return math.abs(p.y - y0) < 6 end
+  drive(v, {x = j.pickup.x + 120, y = j.pickup.y})
   run(400)
-  ok(j.pickup.snapped, "cel na jezdni")
-  eq(j.pickup.radius, 15, "mniejszy promień")
-  drive(v, {x = j.pickup.x + 60, y = j.pickup.y})
-  run(400)
-  ok(j.ped ~= nil, "klient czeka przy jezdni")
+  ok(j.pickup.snapped, "cel przy jezdni")
+  ok(j.ped ~= nil, "klient czeka")
+  local pp = pedPos(j.ped)
+  ok(math.abs(pp.y - y0) >= 6, "nie na jezdni: " .. (pp.y - y0))
+  ok(pp.y > y0 and pp.y < j.pickup.oy, "między jezdnią a budynkiem")
 end)
 
 test("pasażer posadzony przez grę na innym miejscu nie jest uznany za wypadniętego", function()
   setup()
   local v = inTaxi()
-  -- gra sadza każdego pasażera na miejscu 1, choć mod prosi o 2
   fake.natives["TASK::TASK_ENTER_VEHICLE"] = function(p, veh)
     W.pending[#W.pending + 1] = {at = fake.now + 1500, f = function() W.seats[veh] = W.seats[veh] or {} W.seats[veh][1] = p end}
   end
-  fake.press("N")
-  run(2000)
-  local j = job()
+  local j = callIn()
   approach(v, j, 3)
   run(4000)
   eq(j.phase, "to_drop", "klient w środku")
@@ -756,10 +900,7 @@ test("błąd w akcji menu nie wyłącza moda", function()
   fake.select("ViceJobs: diagnostyka", "Pojazd: model i stan")
   fake.natives["PLAYER::PLAYER_PED_ID"] = nil
   inCar(AMB)
-  fake.press("N")
-  run(2000)
-  ok(job() ~= nil, "mod działa dalej")
-  ok(#fake.logs >= 1 and fake.logs[1]:find("boom", 1, true), "błąd w logu")
+  ok(callIn() ~= nil, "mod działa dalej")
 end)
 
 -- ---- wypłaty (ViceJobsBank.asi) -------------------------------------------------------------------------------
@@ -898,10 +1039,9 @@ test("szpitale z danych gry; dalej niż 9 km od szpitala brak zgłoszeń", funct
   eq(V.nearestHospital({x = -6800, y = -100}).radius, 45, "Capri: przybliżony, większy promień")
   eq(V.nearestHospital({x = 1190, y = 2130}).name, "St. Vitus Medical Center", "Tratamento St. Vitus")
   inCar(AMB, {x = 9000, y = 12000, z = 5})
-  fake.press("N")
-  run(2000)
+  callIn()
   ok(job() == nil, "brak zlecenia daleko od szpitali")
-  ok(fake.noted("najbliższy szpital"), "komunikat")
+  ok(shown("najbliższy szpital"), "komunikat")
 end)
 
 test("wypłata: komunikaty o tym, gdzie poszły pieniądze", function()

@@ -11,12 +11,13 @@
 #include <vector>
 
 #include "bank_game.h"
+#include "fx_game.h"
 #include "ipc.hpp"
 #include "main.h"
 
 namespace {
 
-constexpr const char* kVersion = "0.2.1";
+constexpr const char* kVersion = "0.3.0";
 constexpr uint64_t kPlayerPedId = 0x6471F11FF69D8A77ull;  // PLAYER::PLAYER_PED_ID (verified-medium in ViceHook's NativeDB)
 
 HMODULE g_module;
@@ -214,11 +215,14 @@ void scriptMain() {
     if (readAll(g_dir + L"bank_results.txt", &text)) results = vjb::parseResults(text);
     struct Wait { std::string id; uint64_t until; };
     std::vector<Wait> backoff;
-    uint64_t nextRequests = 0, nextStatus = 0, nextBalances = 0;
+    uint64_t nextRequests = 0, nextStatus = 0, nextBalances = 0, nextSettle = 0;
     int64_t bal[4] = {-1, -1, -1, -1};
+    bool inGame = false;
+    fxStart(g_dir);
     for (;;) {
         const uint64_t now = GetTickCount64();
-        const bool inGame = settled(now);
+        if (now >= nextSettle) nextSettle = now + 250, inGame = settled(now);
+        fxFrame(now, inGame);
         if (!inGame) bal[0] = bal[1] = -1;
         if (inGame && now >= nextRequests) {
             nextRequests = now + 1000;
@@ -266,7 +270,7 @@ void scriptMain() {
             writeAll(g_dir + L"bank_status.txt",
                      vjb::formatStatus(kVersion, now, state, why, bal[0], bal[1], ok && vjb_credit_supported()));
         }
-        scriptWait(250);
+        scriptWait(0);  // every frame: the overlay is drawn each frame
     }
 }
 
@@ -277,6 +281,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
         g_module = module;
         scriptRegister(module, scriptMain);
     } else if (reason == DLL_PROCESS_DETACH) {
+        fxStop();
         scriptUnregister(module);
     }
     return TRUE;

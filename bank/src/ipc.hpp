@@ -159,7 +159,7 @@ inline std::string formatStatus(const std::string& version, uint64_t ticks, cons
                                 int64_t cash, int64_t bank, bool credit) {
     return "# ViceJobsBank status (read by ViceJobs)\nversion=" + version + "\nticks=" + std::to_string(ticks) +
            "\nstate=" + state + "\nwhy=" + oneLine(why) + "\ncash=" + std::to_string(cash) + "\nbank=" + std::to_string(bank) +
-           "\ncredit=" + (credit ? "1" : "0") + "\n";
+           "\ncredit=" + (credit ? "1" : "0") + "\nfx=1\n";
 }
 
 }  // namespace vjb

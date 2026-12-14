@@ -1,5 +1,24 @@
 # Zmiany
 
+## 0.3.0 (2026-12-14)
+
+- **Dyżur:** klakson w karetce albo taksówce włącza zlecenia (napis na środku ekranu), zgłoszenia przychodzą same po
+  kilku sekundach, po każdym zleceniu kolejne. **Przytrzymanie klaksonu przez 3 s** anuluje zlecenie i kończy dyżur
+  (bez Page Down).
+- **Centrala przez radio:** zgłoszenie z sygnałem radiowym i okienkiem centrali u góry ekranu.
+- **Postacie:** losowi przechodnie (bez postaci z fabuły). Ranny i klient czekają w miejscu celu, przy drodze, ale nie
+  na jezdni, z waypointem na nich; wsiadają sami (ranny tylnymi drzwiami karetki), na miejscu wysiadają i idą do
+  szpitala albo budynku. Więcej wpisów w ViceHook.log, gdy postać się nie pojawi.
+- **Zakończenie:** napis „ZLECENIE WYKONANE” z kwotą, błysk na ekranie i dźwięk; karetka: **premia x2** za pacjenta
+  dowiezionego w 100%. Każde przerwanie ma komunikat z powodem.
+- **Bez komunikatów o trasie** (wystarczy minimapa). Komunikat tylko przy zmianie stanu pacjenta (np. 100% → 85%).
+- **Karetka na sygnale:** w trakcie zlecenia policja ignoruje gracza (jak „Police ignore you”).
+- **Kolizje:** pacjent traci stan, pasażer krzyczy albo klnie (głosy z gry, przez funkcję mowy gry).
+- **Taksówka:** stłuczki obniżają zapłatę (najwyżej do 30%, nigdy do zera); klient najwyżej 0,8 mili od taksówki;
+  klient i cel nigdy przy autostradzie (drogi zapamiętane powyżej 86 km/h); cel pod budynkiem albo na poboczu.
+  Taksówka w dowolnym kolorze, byle z szyldem TAXI.
+- Wtyczka 0.3.0 (napisy, dźwięki, głos, klakson): pliki fx.txt i input.txt.
+
 ## 0.2.1 (2026-12-14)
 
 - Wtyczka ViceJobsBank nie dotyka kodu gry podczas startu i wczytywania: czeka, aż postać jest w świecie (bez

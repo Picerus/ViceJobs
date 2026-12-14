@@ -143,6 +143,9 @@ struct World : lh::Game {
     }
     bool addPart(Entity, uint32_t) override { return false; }
     bool removePart(Entity, uint32_t) override { return false; }
+    // ViceHook 0.9.1 added these to the host's Game; under 0.9.0 they are just unused methods.
+    bool changeModel(uint64_t) { return false; }
+    bool backToOwn() { return false; }
     uint64_t session() override { return 7; }
     uint64_t ticks() override { return now; }
     uint32_t version() override { return 0x000900; }
@@ -206,15 +209,17 @@ int main(int argc, char** argv) {
     check("manifest name", m.name == "ViceJobs", m.name);
     check("four pages", m.pages.size() == 4, std::to_string(m.pages.size()));
     check("hotkey N", h.bound('N'));
-    check("hotkey Page Down", h.bound(VK_NEXT));
-    check("welcome note", noted(w, "wsiądź do karetki"));
+    check("no cancel hotkey (a 3 s horn cancels)", !h.bound(VK_NEXT));
+    check("welcome note", noted(w, "aby włączyć zlecenia"));
     check("places loaded", eval(m, "return #VICEJOBS.places") == "996", eval(m, "return #VICEJOBS.places"));
 
     // Ambulance job.
     uint64_t amb = w.add(1, -1300, 300, 5, AMB);
     w.playerVeh = amb;
     h.hotkey('N');
-    run(w, h, 2000);
+    run(w, h, 400);
+    check("on duty after the horn", eval(m, "local d = VICEJOBS.duty() return d and d.kind") == "amb");
+    run(w, h, 13000);
     check("ambulance job after the horn", eval(m, "local j = VICEJOBS.job() return j and j.kind .. ' ' .. j.phase") == "amb to_pickup",
           eval(m, "local j = VICEJOBS.job() return j and j.kind .. ' ' .. j.phase"));
     check("no extra blip by default", w.calls["MAP::BLIP_ADD_FOR_COORDS"] == 0);
@@ -228,7 +233,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     float px = std::stof(eval(m, "return VICEJOBS.job().pickup.x")), py = std::stof(eval(m, "return VICEJOBS.job().pickup.y"));
-    w.ents[amb].x = px + 60, w.ents[amb].y = py;
+    w.ents[amb].x = px + 100, w.ents[amb].y = py;
     run(w, h, 400);
     bool hasPed = eval(m, "return VICEJOBS.job().ped ~= nil") == "true";
     float sx = px, sy = py;
@@ -242,9 +247,12 @@ int main(int argc, char** argv) {
     check("GPS waypoint at the hospital", w.wpOn && std::fabs(w.wpX - dx) < 1 && std::fabs(w.wpY - dy) < 1);
     w.ents[amb].x = dx + 10, w.ents[amb].y = dy;
     run(w, h, 600);
+    check("patient gets out at the hospital", eval(m, "return VICEJOBS.job() and VICEJOBS.job().phase") == "dropoff");
+    run(w, h, 2500);
     std::string earned = eval(m, "return VICEJOBS.stats.earned");
-    check("job paid 200-500", eval(m, "return VICEJOBS.job() == nil") == "true" && std::stoi(earned) >= 200 && std::stoi(earned) <= 500, earned);
-    check("pay note", noted(w, "Pacjent przekazany"));
+    check("job paid (x2 for a patient at 100%)", eval(m, "return VICEJOBS.job() == nil") == "true" && std::stoi(earned) >= 400 &&
+          std::stoi(earned) <= 1000, earned);
+    check("pay note", noted(w, "ZLECENIE WYKONANE"));
     check("waypoint cleared", !w.wpOn);
 
     // Payout: ViceJobs asks ViceJobsBank.asi through bank_requests.txt; the plugin's answer marks it paid.
@@ -289,14 +297,16 @@ int main(int argc, char** argv) {
     w.ents[taxi].parts = {0x11111111u, 0x2E381AF0u, 0x2B262ED7u};
     w.playerVeh = taxi;
     run(w, h, 800);
+    selectItem(h, 0, "ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)");
+    run(w, h, 2500);
     h.hotkey('N');
-    run(w, h, 2000);
+    run(w, h, 13000);
     check("taxi job", eval(m2, "local j = VICEJOBS.job() return j and j.kind") == "taxi", eval(m2, "local j = VICEJOBS.job() return j and j.kind"));
     selectItem(h, 0, "ViceJobs: diagnostyka", "Pojazd: model i stan");
     check("vehicle report: taxi", noted(w, "Taksówka: tak (części TAXI: 2, lista części pełna)"));
-    h.hotkey(VK_NEXT);
+    selectItem(h, 0, "ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)");
     run(w, h, 200);
-    check("Page Down cancels", eval(m2, "return VICEJOBS.job() == nil") == "true");
+    check("menu ends the job and the duty", eval(m2, "return VICEJOBS.job() == nil and VICEJOBS.duty() == nil") == "true");
 
     check("mod still on", m2.on, m2.error);
     for (auto& l : w.logs) if (l.find("błąd") != std::string::npos || l.find("error") != std::string::npos) printf("  log: %s\n", l.c_str());
