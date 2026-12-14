@@ -1,197 +1,200 @@
-# ViceJobs: ru. Wiersz: tekst polski<TAB>tłumaczenie (%s, %d: wartości w tej samej kolejności).
-przy: 	рядом: 
-ulica w pobliżu	ближайшая улица
-Karetka	Скорая
+# ViceJobs translation: ru. Each line: English text<TAB>translation. Keep %s, %d, %.1f in the same order.
+near: 	рядом: 
+nearby street	ближайшая улица
+Ambulance	Скорая
 Taxi	Такси
-Zatrąb, aby przyjąć kolejne zlecenie	Посигнальте, чтобы взять следующий заказ
-ZLECENIE ANULOWANE	ЗАКАЗ ОТМЕНЁН
-Centrala: brak zgłoszeń w tej okolicy	Диспетчер: в этом районе нет вызовов
-najbliższy szpital (%s) jest %s stąd	ближайшая больница (%s) в %s отсюда
-Centrala: brak klientów w tej okolicy	Диспетчер: в этом районе нет клиентов
-Wróć do miasta.	Вернитесь в город.
-CENTRALA → KARETKA	ДИСПЕТЧЕР → СКОРАЯ
-CENTRALA → TAXI	ДИСПЕТЧЕР → ТАКСИ
-Miejsce: 	Место: 
-Klient zmienił zdanie: brak drogi do celu.	Клиент передумал: нет маршрута до цели.
-Klient wsiadł	Клиент сел
-Kurs do: %s (%s)	Поездка в: %s (%s)
-%.1f mili	%.1f мили
-Ranny na pokładzie	Пострадавший на борту
-Jedź do: %s. Stan pacjenta: 100%%	Езжайте в: %s. Состояние пациента: 100%%
-ZLECENIE WYKONANE	ЗАКАЗ ВЫПОЛНЕН
-Premia x2: pacjent dowieziony w 100%	Бонус x2: пациент доставлен со 100%
-Pacjent przekazany (stan %d%%)	Пациент передан (состояние %d%%)
-Pacjent dowieziony: 	Пациент доставлен: 
-PACJENT DOWIEZIONY	ПАЦИЕНТ ДОСТАВЛЕН
-Brak zapłaty	Без оплаты
-karetka mocno uszkodzona (%d%%)	скорая сильно повреждена (%d%%)
-Dowieziony, karetka uszkodzona	Доставлен, скорая повреждена
-stłuczki: zapłata %d%%	столкновения: оплата %d%%
-napiwek 	чаевые 
-bez napiwku	без чаевых
-KURS ZAKOŃCZONY	ПОЕЗДКА ЗАВЕРШЕНА
-Kurs: 	Поездка: 
-Klient niezadowolony	Недовольный клиент
-zapłata za kurs: %d%%	оплата поездки: %d%%
-Stan pacjenta: %d%% → %d%%	Состояние пациента: %d%% → %d%%
-Zginąłeś. Zlecenie przepadło.	Вы погибли. Заказ потерян.
-Pojazd zniszczony.	Машина уничтожена.
-Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.	Вас разыскивают. Клиент вышел и вызвал другое такси.
-Wróć za kierownicę w ciągu 45 s	Вернитесь за руль в течение 45 с
-inaczej zlecenie przepadnie	иначе заказ будет потерян
-Opuściłeś pojazd.	Вы покинули машину.
-Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.	Клиент сдался: поездка слишком долгая. Вышел, не заплатив.
-Za późno: rannego zabrała inna karetka.	Слишком поздно: пострадавшего забрала другая скорая.
-Za późno: klient wezwał inną taksówkę.	Слишком поздно: клиент вызвал другое такси.
-Pacjent wypadł z karetki!	Пациент выпал из скорой!
-Klient wysiadł w trakcie kursu.	Клиент вышел во время поездки.
-Pacjent zmarł w transporcie.	Пациент умер при перевозке.
-Anulowałeś zlecenie.	Вы отменили заказ.
-ZLECENIA WYŁĄCZONE	ЗАКАЗЫ ВЫКЛЮЧЕНЫ
-Zakończyłeś dyżur.	Вы закончили смену.
-ZLECENIA KARETKI WŁĄCZONE	ЗАКАЗЫ СКОРОЙ ВКЛЮЧЕНЫ
-ZLECENIA TAXI WŁĄCZONE	ЗАКАЗЫ ТАКСИ ВКЛЮЧЕНЫ
-Czekaj na zgłoszenie z centrali.	Ждите вызова от диспетчера.
-Przytrzymaj klakson 3 s, aby zakończyć.	Удерживайте клаксон 3 с, чтобы закончить.
-ZLECENIA NIE DZIAŁAJĄ	ЗАКАЗЫ НЕДОСТУПНЫ
-gdy jesteś poszukiwany przez policję	пока вас разыскивает полиция
-[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.	[ViceJobs] Сядьте в скорую или такси на место водителя.
-[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] Это гражданская версия машины. Поездки только в такси с табличкой TAXI на крыше (Stanier G2, Minivan).
-[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] Заказы: скорая или такси с табличкой TAXI на крыше (Stanier G2, Minivan).
-Centrala: brak zleceń	Диспетчер: нет заказов
-Jesteś poszukiwany przez policję.	Вас разыскивает полиция.
-Centrala wstrzymuje zgłoszenia	Диспетчер приостановил вызовы
-jesteś poszukiwany	вас разыскивают
-[ViceJobs] Nie masz zlecenia ani dyżuru.	[ViceJobs] У вас нет заказа и смены.
-[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).	[Test] Персонаж сел на место %d через %.1f с (TASK_ENTER_VEHICLE работает).
-[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).	[Test] Персонаж не сел за 22 с: переношу его внутрь (SET_PED_INTO_VEHICLE).
-[Test] Postać wysiada.	[Test] Персонаж выходит.
-[Test] Postać nie siedzi w pojeździe: odchodzi.	[Test] Персонаж не в машине: уходит.
-[Test] Wsiądź do pojazdu jako kierowca.	[Test] Сядьте в машину на место водителя.
-[Test] Najpierw zakończ zlecenie.	[Test] Сначала завершите заказ.
-[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).	[Test] Игра не создала персонажа (подробности в ViceHook.log).
-[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).	[Test] Нет свободного места (IS_VEHICLE_SEAT_FREE).
-[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.	[Test] Персонаж %s рядом с машиной садится на место %d. Стойте на месте.
-wtyczka działa tylko z GTA VI 1.0.2.1	плагин работает только с GTA VI 1.0.2.1
-błąd w kodzie gry, wypłaty wyłączone do restartu gry	ошибка в коде игры, выплаты отключены до перезапуска игры
-brak konta, na które można wpłacić	нет счёта для зачисления
-portfel jest pełny	кошелёк полон
-gra nie przyjęła tej kwoty	игра не приняла эту сумму
-gra odrzuciła wypłatę	игра отклонила выплату
-ta postać nie ma własnego portfela	у этого персонажа нет своего кошелька
-gotówka	наличные
-[Bank] Ponawiam %d przelew(y).	[Bank] Повторяю переводов: %d.
-[Bank] Nie ma nieudanych przelewów.	[Bank] Нет неудачных переводов.
-gotówka i BuckMe	наличные и BuckMe
-[Bank] %s: przelew %s zaksięgowany (saldo %s).	[Bank] %s: перевод %s зачислен (баланс %s).
-[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.	[Bank] Наличные превысили бы $20 000 (лимит игры), поэтому выплата ушла на BuckMe.
-[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.	[Bank] Игра не приняла наличные, поэтому выплата ушла на BuckMe.
-[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.	[Bank] Кошелёк достиг $20 000 (лимит игры): остаток ушёл на BuckMe.
-[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.	[Bank] Кошелёк достиг $20 000 (лимит игры), а BuckMe не принял остаток.
-[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).	[Bank] Перевод %s не прошёл: %s. Его можно повторить в меню (Диагностика).
-[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.	[Bank] Плагин ViceJobsBank.asi не работает: %s ждёт выплаты. Установите его установщиком ViceJobs.
- | czeka 	 | ждёт 
- | nieudane: 	 | неудачных: 
-Wypłaty na %s: wtyczka ViceJobsBank nie działa	Выплаты на %s: плагин ViceJobsBank не работает
-Wypłaty na %s: wtyczka czeka, aż postać będzie w grze	Выплаты на %s: плагин ждёт, пока персонаж будет в игре
-Wypłaty: wtyczka nieaktywna (	Выплаты: плагин неактивен (
-Wypłaty na %s | BuckMe %s, gotówka %s%s	Выплаты на %s | BuckMe %s, наличные %s%s
-[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.	[Bank] Плагин ViceJobsBank.asi не работает (нет свежего bank_status.txt). Он должен лежать в папке mods рядом с ViceMenu.asi.
-[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s	[Bank] Плагин %s: %s%s | BuckMe %s, наличные %s, выплата наличными: %s
-[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.	[Bank] Ждут %d (%s), неудачных %d, всего выплачено %s.
-ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N	ViceJobs: клавиша %s не работает в ViceMenu; остаётся N
-Status: dyżur (%s), czekasz na zgłoszenie	Статус: на смене (%s), ждёте вызова
-Status: wolny. Zatrąb (%s) w karetce lub taksówce.	Статус: свободен. Посигнальте (%s) в скорой или такси.
-łączenie z centralą	связь с диспетчером
-jazda do rannego	едем к пострадавшему
-jazda po klienta	едем за клиентом
-jazda do szpitala	едем в больницу
-kurs do celu	едем к цели
-pasażer wysiada	пассажир выходит
+Honk to take the next job	Посигнальте, чтобы взять следующий заказ
+JOB CANCELLED	ЗАКАЗ ОТМЕНЁН
+Dispatch: no calls in this area	Диспетчер: в этом районе нет вызовов
+nearest hospital (%s) is %s away	ближайшая больница (%s) в %s отсюда
+Dispatch: no customers in this area	Диспетчер: в этом районе нет клиентов
+Head back to the city.	Вернитесь в город.
+DISPATCH → AMBULANCE	ДИСПЕТЧЕР → СКОРАЯ
+DISPATCH → TAXI	ДИСПЕТЧЕР → ТАКСИ
+Location: 	Место: 
+The customer changed their mind: no route to the destination.	Клиент передумал: нет маршрута до цели.
+Customer on board	Клиент сел
+Trip to: %s (%s)	Поездка в: %s (%s)
+%.1f mi	%.1f мили
+Patient on board	Пострадавший на борту
+Drive to: %s. Patient condition: 100%%	Езжайте в: %s. Состояние пациента: 100%%
+JOB COMPLETE	ЗАКАЗ ВЫПОЛНЕН
+x2 bonus: patient delivered at 100%	Бонус x2: пациент доставлен со 100%
+Patient handed over (condition %d%%)	Пациент передан (состояние %d%%)
+Patient delivered: 	Пациент доставлен: 
+PATIENT DELIVERED	ПАЦИЕНТ ДОСТАВЛЕН
+No pay	Без оплаты
+ambulance badly damaged (%d%%)	скорая сильно повреждена (%d%%)
+Delivered, ambulance damaged	Доставлен, скорая повреждена
+collisions: pay %d%%	столкновения: оплата %d%%
+tip 	чаевые 
+no tip	без чаевых
+FARE COMPLETE	ПОЕЗДКА ЗАВЕРШЕНА
+Fare: 	Поездка: 
+Unhappy customer	Недовольный клиент
+fare pay: %d%%	оплата поездки: %d%%
+Patient condition: %d%% → %d%%	Состояние пациента: %d%% → %d%%
+You died. The job is lost.	Вы погибли. Заказ потерян.
+Vehicle destroyed.	Машина уничтожена.
+You are wanted. The customer got out and called another taxi.	Вас разыскивают. Клиент вышел и вызвал другое такси.
+Get back behind the wheel within 45 s	Вернитесь за руль в течение 45 с
+or the job will be lost	иначе заказ будет потерян
+You left the vehicle.	Вы покинули машину.
+The customer gave up: the trip took too long. They left without paying.	Клиент сдался: поездка слишком долгая. Вышел, не заплатив.
+Too late: another ambulance took the patient.	Слишком поздно: пострадавшего забрала другая скорая.
+Too late: the customer called another taxi.	Слишком поздно: клиент вызвал другое такси.
+The patient fell out of the ambulance!	Пациент выпал из скорой!
+The customer got out during the trip.	Клиент вышел во время поездки.
+The patient died in transport.	Пациент умер при перевозке.
+You cancelled the job.	Вы отменили заказ.
+JOBS OFF	ЗАКАЗЫ ВЫКЛЮЧЕНЫ
+You ended your shift.	Вы закончили смену.
+AMBULANCE JOBS ON	ЗАКАЗЫ СКОРОЙ ВКЛЮЧЕНЫ
+TAXI JOBS ON	ЗАКАЗЫ ТАКСИ ВКЛЮЧЕНЫ
+Wait for a call from dispatch.	Ждите вызова от диспетчера.
+Hold the horn for 3 s to stop.	Удерживайте клаксон 3 с, чтобы закончить.
+JOBS UNAVAILABLE	ЗАКАЗЫ НЕДОСТУПНЫ
+while you are wanted by the police	пока вас разыскивает полиция
+[ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Сядьте в скорую или такси на место водителя.
+[ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Это гражданская версия машины. Поездки только в такси с табличкой TAXI на крыше (Stanier G2, Minivan).
+[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Заказы: скорая или такси с табличкой TAXI на крыше (Stanier G2, Minivan).
+Dispatch: no jobs	Диспетчер: нет заказов
+You are wanted by the police.	Вас разыскивает полиция.
+Dispatch is holding calls	Диспетчер приостановил вызовы
+you are wanted	вас разыскивают
+[ViceJobs] You have no job or shift.	[ViceJobs] У вас нет заказа и смены.
+[Test] The ped sat in seat %d after %.1f s (TASK_ENTER_VEHICLE works).	[Test] Персонаж сел на место %d через %.1f с (TASK_ENTER_VEHICLE работает).
+[Test] The ped did not get in within 22 s: moving them inside (SET_PED_INTO_VEHICLE).	[Test] Персонаж не сел за 22 с: переношу его внутрь (SET_PED_INTO_VEHICLE).
+[Test] The ped gets out.	[Test] Персонаж выходит.
+[Test] The ped is not in the vehicle: walking away.	[Test] Персонаж не в машине: уходит.
+[Test] Get into a vehicle as the driver.	[Test] Сядьте в машину на место водителя.
+[Test] Finish the job first.	[Test] Сначала завершите заказ.
+[Test] The game did not create the ped (details in ViceHook.log).	[Test] Игра не создала персонажа (подробности в ViceHook.log).
+[Test] No free seat (IS_VEHICLE_SEAT_FREE).	[Test] Нет свободного места (IS_VEHICLE_SEAT_FREE).
+[Test] Ped %s next to the vehicle gets into seat %d. Stay still.	[Test] Персонаж %s рядом с машиной садится на место %d. Стойте на месте.
+the plugin works only with GTA VI 1.0.2.1	плагин работает только с GTA VI 1.0.2.1
+error in game code, payouts off until the game restarts	ошибка в коде игры, выплаты отключены до перезапуска игры
+no account to pay into	нет счёта для зачисления
+the wallet is full	кошелёк полон
+the game did not accept this amount	игра не приняла эту сумму
+the game rejected the payout	игра отклонила выплату
+this character has no wallet of its own	у этого персонажа нет своего кошелька
+cash	наличные
+[Bank] Retrying %d transfer(s).	[Bank] Повторяю переводов: %d.
+[Bank] No failed transfers.	[Bank] Нет неудачных переводов.
+cash and BuckMe	наличные и BuckMe
+[Bank] %s: transfer %s booked (balance %s).	[Bank] %s: перевод %s зачислен (баланс %s).
+[Bank] Cash would go over $20,000 (game limit), so the payment went to BuckMe.	[Bank] Наличные превысили бы $20 000 (лимит игры), поэтому выплата ушла на BuckMe.
+[Bank] The game did not accept cash, so the payment went to BuckMe.	[Bank] Игра не приняла наличные, поэтому выплата ушла на BuckMe.
+[Bank] The wallet reached $20,000 (game limit): the rest went to BuckMe.	[Bank] Кошелёк достиг $20 000 (лимит игры): остаток ушёл на BuckMe.
+[Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Кошелёк достиг $20 000 (лимит игры), а BuckMe не принял остаток.
+[Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] Перевод %s не прошёл: %s. Его можно повторить в меню (Диагностика).
+[Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] Плагин ViceJobsBank.asi не работает: %s ждёт выплаты. Установите его установщиком ViceJobs.
+ | waiting 	 | ждёт 
+ | failed: 	 | неудачных: 
+Payouts to %s: the ViceJobsBank plugin is not running	Выплаты на %s: плагин ViceJobsBank не работает
+Payouts to %s: the plugin is waiting for the character to be in game	Выплаты на %s: плагин ждёт, пока персонаж будет в игре
+Payouts: plugin inactive (	Выплаты: плагин неактивен (
+Payouts to %s | BuckMe %s, cash %s%s	Выплаты на %s | BuckMe %s, наличные %s%s
+[Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Плагин ViceJobsBank.asi не работает (нет свежего bank_status.txt). Он должен лежать в папке mods рядом с ViceMenu.asi.
+[Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Плагин %s: %s%s | BuckMe %s, наличные %s, выплата наличными: %s
+[Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] Ждут %d (%s), неудачных %d, всего выплачено %s.
+ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs: клавиша %s не работает в ViceMenu; остаётся N
+Status: on shift (%s), waiting for a call	Статус: на смене (%s), ждёте вызова
+Status: free. Honk (%s) in an ambulance or a taxi.	Статус: свободен. Посигнальте (%s) в скорой или такси.
+connecting to dispatch	связь с диспетчером
+driving to the patient	едем к пострадавшему
+picking up the customer	едем за клиентом
+driving to the hospital	едем в больницу
+driving to the destination	едем к цели
+passenger getting out	пассажир выходит
 Status: 	Статус: 
-[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).	[ViceJobs] Ни одна больница не ближе 600 м (ближайшая: %s).
-[ViceJobs] Zapisano podjazd: %s (promień 15 m).	[ViceJobs] Подъезд сохранён: %s (радиус 15 м).
-[Diagnostyka] Nie jesteś w pojeździe.	[Диагностика] Вы не в машине.
-[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s	[Диагностика] Модель %s (0x%X), тип: %s, водитель: %s
-[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)	[Диагностика] Такси: %s (детали TAXI: %d, список деталей %s)
-nie (wersja cywilna)	нет (гражданская версия)
-pełna	полный
-niepełna	неполный
-[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s	[Диагностика] Здоровье %d/%d, кузов %.0f, двигатель %.0f, скорость %.1f м/с
-[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d	[Диагностика] Дорога здесь: %s | проверка дорог: %s (%d да / %d нет) | точек дорог: %d
-[Diagnostyka] Test znacznika działa tylko bez zlecenia.	[Диагностика] Проверка метки работает только без заказа.
-[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.	[Диагностика] Метка в 30 м перед вами (id %s). Исчезнет через 30 с.
-[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.	[Диагностика] Игра не создала метку (BLIP_ADD_FOR_COORDS). Подробности в ViceHook.log.
-[Diagnostyka] Test trasy działa tylko bez zlecenia.	[Диагностика] Проверка маршрута работает только без заказа.
-[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.	[Диагностика] Точка в 300 м перед вами: игра должна показать маршрут GPS. Исчезнет через 30 с.
-[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).	[Диагностика] Точка маршрута не сработала (подробности в ViceHook.log).
-nie działa	не работает
-[Diagnostyka] Raport zapisany w ViceHook.log.	[Диагностика] Отчёт сохранён в ViceHook.log.
-Zarobiono: %s | karetka %d, taxi %d, nieudane %d	Заработано: %s | скорая %d, такси %d, неудачных %d
-Włącz zlecenia (jak klakson)	Включить заказы (как клаксон)
-Zakończ zlecenia (jak klakson przez 3 s)	Закончить заказы (как клаксон 3 с)
-Ustawienia	Настройки
-Ostatnie zlecenia	Последние заказы
-Diagnostyka	Диагностика
-Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy	Клаксон: %s включает заказы, удержание 3 с выключает
-Automatycznie (jak VODKA)	Автоматически (как в VODKA)
-Klawisz klaksonu	Клавиша клаксона
-Klakson z pada (L3, eksperymentalne)	Клаксон с геймпада (L3, экспериментально)
-Wypłata na	Выплата на
-Trasa GPS do celu (waypoint)	Маршрут GPS к цели (точка маршрута)
-Pasażerowie jako postacie	Пассажиры как персонажи
-Dodatkowy różowy znacznik celu	Дополнительная розовая метка цели
-Promień zatrzymania przy pasażerze	Радиус остановки у пассажира
-Zapamiętuj drogi podczas jazdy	Запоминать дороги во время езды
-Zapisz tu podjazd najbliższego szpitala	Сохранить здесь подъезд ближайшей больницы
-Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 	Больницы: St. Vitus (Vice Beach), Vice City Hospital, Capri | свои подъезды: 
-Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).	Такси: Stanier G2 / Minivan / Vivanite с табличкой TAXI на крыше (цвет не важен).
-Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s	Заработано: %s | выплачено в игру: %s | лучший: %s | проехано: %s
-Brak zleceń.	Заказов пока нет.
+[ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Ни одна больница не ближе 600 м (ближайшая: %s).
+[ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Подъезд сохранён: %s (радиус 15 м).
+[Diagnostics] You are not in a vehicle.	[Диагностика] Вы не в машине.
+[Diagnostics] Model %s (0x%X), type: %s, driver: %s	[Диагностика] Модель %s (0x%X), тип: %s, водитель: %s
+[Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[Диагностика] Такси: %s (детали TAXI: %d, список деталей %s)
+no (civilian version)	нет (гражданская версия)
+complete	полный
+incomplete	неполный
+[Diagnostics] Health %d/%d, body %.0f, engine %.0f, speed %.1f m/s	[Диагностика] Здоровье %d/%d, кузов %.0f, двигатель %.0f, скорость %.1f м/с
+[Diagnostics] Road here: %s | road test: %s (%d yes / %d no) | road points: %d	[Диагностика] Дорога здесь: %s | проверка дорог: %s (%d да / %d нет) | точек дорог: %d
+[Diagnostics] The blip test works only without a job.	[Диагностика] Проверка метки работает только без заказа.
+[Diagnostics] Blip 30 m ahead of you (id %s). It disappears in 30 s.	[Диагностика] Метка в 30 м перед вами (id %s). Исчезнет через 30 с.
+[Diagnostics] The game did not create the blip (BLIP_ADD_FOR_COORDS). Details in ViceHook.log.	[Диагностика] Игра не создала метку (BLIP_ADD_FOR_COORDS). Подробности в ViceHook.log.
+[Diagnostics] The route test works only without a job.	[Диагностика] Проверка маршрута работает только без заказа.
+[Diagnostics] Waypoint 300 m ahead of you: the game should show a GPS route. It disappears in 30 s.	[Диагностика] Точка в 300 м перед вами: игра должна показать маршрут GPS. Исчезнет через 30 с.
+[Diagnostics] The waypoint did not work (details in ViceHook.log).	[Диагностика] Точка маршрута не сработала (подробности в ViceHook.log).
+not working	не работает
+[Diagnostics] Report saved in ViceHook.log.	[Диагностика] Отчёт сохранён в ViceHook.log.
+Earned: %s | ambulance %d, taxi %d, failed %d	Заработано: %s | скорая %d, такси %d, неудачных %d
+Start jobs (like the horn)	Включить заказы (как клаксон)
+Stop jobs (like holding the horn 3 s)	Закончить заказы (как клаксон 3 с)
+Settings	Настройки
+Recent jobs	Последние заказы
+Diagnostics	Диагностика
+Horn: %s starts jobs, holding it 3 s stops them	Клаксон: %s включает заказы, удержание 3 с выключает
+Automatic (like VODKA)	Автоматически (как в VODKA)
+Horn key	Клавиша клаксона
+Horn from the pad (L3, experimental)	Клаксон с геймпада (L3, экспериментально)
+Pay to	Выплата на
+GPS route to the target (waypoint)	Маршрут GPS к цели (точка маршрута)
+Passengers as peds	Пассажиры как персонажи
+Extra pink target marker	Дополнительная розовая метка цели
+Stopping radius at the passenger	Радиус остановки у пассажира
+Learn roads while driving	Запоминать дороги во время езды
+Save the nearest hospital's drop-off here	Сохранить здесь подъезд ближайшей больницы
+Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	Больницы: St. Vitus (Vice Beach), Vice City Hospital, Capri | свои подъезды: 
+Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	Такси: Stanier G2 / Minivan / Vivanite с табличкой TAXI на крыше (цвет не важен).
+Earned: %s | paid into the game: %s | best: %s | driven: %s	Заработано: %s | выплачено в игру: %s | лучший: %s | проехано: %s
+No jobs yet.	Заказов пока нет.
 ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
-Miejsca: %d | punkty dróg: %d | test dróg: %s	Места: %d | точек дорог: %d | проверка дорог: %s
-Pojazd: model i stan	Машина: модель и состояние
-Czy tu jest droga?	Здесь есть дорога?
-Stan wtyczki bankowej	Состояние банковского плагина
-Przelew testowy $1	Тестовый перевод $1
-[Bank] Przelew testowy $1 na %s wysłany do wtyczki.	[Bank] Тестовый перевод $1 на %s отправлен плагину.
-Ponów nieudane przelewy	Повторить неудачные переводы
-Test trasy GPS (30 s)	Проверка маршрута GPS (30 с)
-Test znacznika (30 s)	Проверка метки (30 с)
-Test pasażera (wsiada i wysiada)	Проверка пассажира (садится и выходит)
-Test napisu i dźwięku	Проверка надписи и звука
-[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.	[Диагностика] Работает старый плагин ViceJobsBank (%s): перезапустите игру, чтобы загрузить новый.
-Test napisu na środku ekranu	Проверка надписи на экране
-Test głosu pasażera	Проверка голоса пассажира
-[Diagnostyka] Wsiądź do pojazdu z pasażerem.	[Диагностика] Сядьте в машину с пассажиром.
-[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.	[Диагностика] Пассажир на месте %s должен что-то сказать.
-[Diagnostyka] Brak pasażera w pojeździe.	[Диагностика] В машине нет пассажира.
-Zapisz raport do ViceHook.log	Сохранить отчёт в ViceHook.log
-Wyczyść zapamiętane drogi	Очистить запомненные дороги
-[Diagnostyka] Zapamiętane drogi wyczyszczone.	[Диагностика] Запомненные дороги очищены.
-ViceJobs: błąd (szczegóły w ViceHook.log): 	ViceJobs: ошибка (подробности в ViceHook.log): 
-ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.	ViceJobs: слишком много ошибок, мод приостановлен. Отправьте ViceHook.log автору; Reload Lua mods запустит его снова.
-[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.	[Bank] Заработок из ViceJobs 0.1.0 (%s) идёт на %s.
-ViceJobs: ustawienia	ViceJobs: настройки
-ViceJobs: ostatnie zlecenia	ViceJobs: последние заказы
-ViceJobs: diagnostyka	ViceJobs: диагностика
-ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.	ViceJobs %s: посигнальте (%s) в скорой или такси, чтобы включить заказы.
-Wypadek drogowy, kierowca z urazem głowy	ДТП, водитель с травмой головы
-Potrącenie pieszego	Сбит пешеход
-Zasłabnięcie na chodniku	Человеку стало плохо на тротуаре
-Upadek z wysokości, podejrzenie złamania	Падение с высоты, подозрение на перелом
-Silny ból w klatce piersiowej	Сильная боль в груди
-Reakcja alergiczna	Аллергическая реакция
-Udar cieplny	Тепловой удар
-Wypadek motocyklisty	Авария мотоциклиста
-Atak astmy	Приступ астмы
-Rozcięta ręka, silne krwawienie	Порез руки, сильное кровотечение
-Skręcona kostka, pacjent nie może iść	Растяжение лодыжки, пациент не может идти
-Omdlenie w kolejce do sklepu	Обморок в очереди в магазине
-Klient czeka	Ждёт клиент
-Turystka z walizką czeka	Ждёт туристка с чемоданом
-Spieszący się biznesmen czeka	Ждёт спешащий бизнесмен
-Para po kolacji czeka	Ждёт пара после ужина
-Klient po imprezie czeka	Ждёт клиент после вечеринки
-Starszy pan z zakupami czeka	Ждёт пожилой мужчина с покупками
-BuckMe (konto w telefonie)	BuckMe (счёт в телефоне)
+Places: %d | road points: %d | road test: %s	Места: %d | точек дорог: %d | проверка дорог: %s
+Vehicle: model and condition	Машина: модель и состояние
+Is there a road here?	Здесь есть дорога?
+Bank plugin status	Состояние банковского плагина
+Test transfer $1	Тестовый перевод $1
+[Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] Тестовый перевод $1 на %s отправлен плагину.
+Retry failed transfers	Повторить неудачные переводы
+GPS route test (30 s)	Проверка маршрута GPS (30 с)
+Blip test (30 s)	Проверка метки (30 с)
+Passenger test (gets in and out)	Проверка пассажира (садится и выходит)
+Banner and sound test	Проверка надписи и звука
+[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[Диагностика] Работает старый плагин ViceJobsBank (%s): перезапустите игру, чтобы загрузить новый.
+On-screen banner test	Проверка надписи на экране
+Passenger voice test	Проверка голоса пассажира
+[Diagnostics] Get into a vehicle with a passenger.	[Диагностика] Сядьте в машину с пассажиром.
+[Diagnostics] The passenger in seat %s should say something.	[Диагностика] Пассажир на месте %s должен что-то сказать.
+[Diagnostics] No passenger in the vehicle.	[Диагностика] В машине нет пассажира.
+Save a report to ViceHook.log	Сохранить отчёт в ViceHook.log
+Clear learned roads	Очистить запомненные дороги
+[Diagnostics] Learned roads cleared.	[Диагностика] Запомненные дороги очищены.
+ViceJobs: error (details in ViceHook.log): 	ViceJobs: ошибка (подробности в ViceHook.log): 
+ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs: слишком много ошибок, мод приостановлен. Отправьте ViceHook.log автору; Reload Lua mods запустит его снова.
+[Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] Заработок из ViceJobs 0.1.0 (%s) идёт на %s.
+ViceJobs: settings	ViceJobs: настройки
+ViceJobs: recent jobs	ViceJobs: последние заказы
+ViceJobs: diagnostics	ViceJobs: диагностика
+ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s: посигнальте (%s) в скорой или такси, чтобы включить заказы.
+Road accident, driver with a head injury	ДТП, водитель с травмой головы
+Pedestrian hit by a car	Сбит пешеход
+Person collapsed on the sidewalk	Человеку стало плохо на тротуаре
+Fall from height, suspected fracture	Падение с высоты, подозрение на перелом
+Severe chest pain	Сильная боль в груди
+Allergic reaction	Аллергическая реакция
+Heatstroke	Тепловой удар
+Motorcycle accident	Авария мотоциклиста
+Asthma attack	Приступ астмы
+Cut hand, heavy bleeding	Порез руки, сильное кровотечение
+Sprained ankle, the patient can't walk	Растяжение лодыжки, пациент не может идти
+Fainted in a shop queue	Обморок в очереди в магазине
+Customer waiting	Ждёт клиент
+Tourist with a suitcase waiting	Ждёт туристка с чемоданом
+Businessman in a hurry waiting	Ждёт спешащий бизнесмен
+Couple after dinner waiting	Ждёт пара после ужина
+Customer after a party waiting	Ждёт клиент после вечеринки
+Elderly man with shopping waiting	Ждёт пожилой мужчина с покупками
+BuckMe (phone account)	BuckMe (счёт в телефоне)
+yes	да
+no	нет
+none	нет

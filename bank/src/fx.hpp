@@ -121,7 +121,7 @@ inline void hornFromSave(const std::string& save, std::string* key, bool* pad) {
 }
 
 inline std::string formatInput(bool down, uint64_t since, const std::string& key, bool pad) {
-    return "# ViceJobsBank: klakson (czytane przez ViceJobs)\nhorn=" + std::string(down ? "1" : "0") +
+    return "# ViceJobsBank: horn (read by ViceJobs)\nhorn=" + std::string(down ? "1" : "0") +
            " since=" + std::to_string(since) + " key=" + key + " pad=" + (pad ? "1" : "0") + "\n";
 }
 

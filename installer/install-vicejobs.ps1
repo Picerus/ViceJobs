@@ -1,15 +1,15 @@
 # ViceJobs installer (Lua mod for ViceMenu / ViceHook 0.9.0+). Run "Install ViceJobs.bat" (double-click) or:
-#   powershell -ExecutionPolicy Bypass -File install-vicejobs.ps1 [folder_mods ...] [-Zip vicejobs-X.Y.Z.zip]
+#   powershell -ExecutionPolicy Bypass -File install-vicejobs.ps1 [mods_folder ...] [-Zip vicejobs-X.Y.Z.zip]
 #                                                                 [-Plugin ViceJobsBank.asi]
 #
-# Kopiuje mod do scripts\vicejobs\ i wtyczke wyplat ViceJobsBank.asi (obok ViceMenu.asi) w kazdym folderze mods,
-# w ktorym lezy ViceMenu.asi:
-#   VODKA   folder mods obok vodka.exe (szukany na dyskach), %LARP_MODS_DIR%
-#   larp    %LOCALAPPDATA%\larp\mods, folder mods obok larp.exe
+# Copies the mod into scripts\vicejobs\ and the ViceJobsBank.asi payout plugin (next to ViceMenu.asi) in every mods
+# folder that holds ViceMenu.asi:
+#   VODKA   the mods folder next to vodka.exe (searched on the drives), %LARP_MODS_DIR%
+#   larp    %LOCALAPPDATA%\larp\mods, the mods folder next to larp.exe
 #   VIctory %LOCALAPPDATA%\victory\mods;  darner  %DARNER_HOME%\mods, %LOCALAPPDATA%\darner\mods
-# Folder mods mozna tez podac recznie (albo przeciagnac go na plik .bat). Pliki zapisane przez mod (save.txt,
-# roads.txt, blip.txt, bank_*.txt) zostaja: nadpisywane sa tylko pliki moda. Nic poza scripts\vicejobs\ i
-# ViceJobsBank.asi nie jest ruszane.
+# You can also give the mods folder (or drag it onto the .bat file). Files the mod writes (save.txt, roads.txt,
+# blip.txt, bank_*.txt) stay: only the mod's own files are overwritten. Nothing outside scripts\vicejobs\ and
+# ViceJobsBank.asi is touched.
 [CmdletBinding()]
 param(
     [Parameter(Position = 0, ValueFromRemainingArguments = $true)][string[]]$ModsFolder = @(),
@@ -25,7 +25,7 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 function Say([string]$t) { Write-Host $t }
 
-# ---- paczka moda ------------------------------------------------------------------------------------------------
+# ---- mod package ------------------------------------------------------------------------------------------------
 if (-not $Zip) {
     $found = Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'vicejobs-*.zip' -File |
         Sort-Object { [version]($_.BaseName -replace '^vicejobs-', '') } -Descending | Select-Object -First 1
@@ -44,7 +44,7 @@ if ($entries.Count -eq 0 -or $bad.Count -gt 0 -or ($entries -notcontains 'script
 }
 Say "Package: $Zip ($($entries.Count) files)"
 
-# ---- wtyczka wyplat (BuckMe / gotowka) ---------------------------------------------------------------------------
+# ---- payout plugin (BuckMe / cash) ---------------------------------------------------------------------------
 if (-not $Plugin) { $Plugin = Join-Path $PSScriptRoot 'ViceJobsBank.asi' }
 if (Test-Path -LiteralPath $Plugin -PathType Leaf) {
     $Plugin = (Resolve-Path -LiteralPath $Plugin).Path
@@ -58,7 +58,7 @@ if (Test-Path -LiteralPath $Plugin -PathType Leaf) {
     $Plugin = ''
 }
 
-# ---- foldery mods -----------------------------------------------------------------------------------------------
+# ---- mods folders -----------------------------------------------------------------------------------------------
 $targets = [ordered]@{}
 function Add-Target([string]$why, [string]$path) {
     if (-not $path) { return }
@@ -71,7 +71,7 @@ foreach ($m in $ModsFolder) {
     if (-not $m) { continue }
     if (-not (Test-Path -LiteralPath $m -PathType Container)) { Say "No such folder: $m"; continue }
     $full = (Resolve-Path -LiteralPath $m).Path
-    # Podany folder gry (z vodka.exe) zamiast folderu mods: wez mods obok.
+    # A game folder (with vodka.exe) given instead of the mods folder: take the mods folder in it.
     if (-not (Test-Path -LiteralPath (Join-Path $full 'ViceMenu.asi')) -and (Test-Path -LiteralPath (Join-Path $full 'mods') -PathType Container)) {
         $full = Join-Path $full 'mods'
     }
@@ -123,7 +123,7 @@ if (-not $NoSearch -and $ModsFolder.Count -eq 0) {
     }
 }
 
-# ---- instalacja -------------------------------------------------------------------------------------------------
+# ---- install -------------------------------------------------------------------------------------------------
 $ok = 0
 $noMenu = @()
 foreach ($t in $targets.Keys) {

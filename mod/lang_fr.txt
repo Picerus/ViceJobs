@@ -1,197 +1,200 @@
-# ViceJobs: fr. Wiersz: tekst polski<TAB>tłumaczenie (%s, %d: wartości w tej samej kolejności).
-przy: 	près de : 
-ulica w pobliżu	rue à proximité
-Karetka	Ambulance
+# ViceJobs translation: fr. Each line: English text<TAB>translation. Keep %s, %d, %.1f in the same order.
+near: 	près de : 
+nearby street	rue à proximité
+Ambulance	Ambulance
 Taxi	Taxi
-Zatrąb, aby przyjąć kolejne zlecenie	Klaxonne pour prendre la mission suivante
-ZLECENIE ANULOWANE	MISSION ANNULÉE
-Centrala: brak zgłoszeń w tej okolicy	Central : aucun appel dans ce secteur
-najbliższy szpital (%s) jest %s stąd	l'hôpital le plus proche (%s) est à %s
-Centrala: brak klientów w tej okolicy	Central : aucun client dans ce secteur
-Wróć do miasta.	Retourne en ville.
-CENTRALA → KARETKA	CENTRAL → AMBULANCE
-CENTRALA → TAXI	CENTRAL → TAXI
-Miejsce: 	Lieu : 
-Klient zmienił zdanie: brak drogi do celu.	Le client a changé d'avis : aucun itinéraire vers la destination.
-Klient wsiadł	Client à bord
-Kurs do: %s (%s)	Course vers : %s (%s)
-%.1f mili	%.1f miles
-Ranny na pokładzie	Blessé à bord
-Jedź do: %s. Stan pacjenta: 100%%	Va à : %s. État du patient : 100%%
-ZLECENIE WYKONANE	MISSION ACCOMPLIE
-Premia x2: pacjent dowieziony w 100%	Prime x2 : patient livré à 100%
-Pacjent przekazany (stan %d%%)	Patient remis (état %d%%)
-Pacjent dowieziony: 	Patient livré : 
-PACJENT DOWIEZIONY	PATIENT LIVRÉ
-Brak zapłaty	Pas de paiement
-karetka mocno uszkodzona (%d%%)	ambulance très endommagée (%d%%)
-Dowieziony, karetka uszkodzona	Livré, ambulance endommagée
-stłuczki: zapłata %d%%	accrochages : paiement %d%%
-napiwek 	pourboire 
-bez napiwku	sans pourboire
-KURS ZAKOŃCZONY	COURSE TERMINÉE
-Kurs: 	Course : 
-Klient niezadowolony	Client mécontent
-zapłata za kurs: %d%%	paiement de la course : %d%%
-Stan pacjenta: %d%% → %d%%	État du patient : %d%% → %d%%
-Zginąłeś. Zlecenie przepadło.	Tu es mort. La mission est perdue.
-Pojazd zniszczony.	Véhicule détruit.
-Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.	Tu es recherché. Le client est descendu et a appelé un autre taxi.
-Wróć za kierownicę w ciągu 45 s	Reprends le volant dans les 45 s
-inaczej zlecenie przepadnie	sinon la mission sera perdue
-Opuściłeś pojazd.	Tu as quitté le véhicule.
-Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.	Le client a abandonné : la course était trop longue. Il est parti sans payer.
-Za późno: rannego zabrała inna karetka.	Trop tard : une autre ambulance a pris le blessé.
-Za późno: klient wezwał inną taksówkę.	Trop tard : le client a appelé un autre taxi.
-Pacjent wypadł z karetki!	Le patient est tombé de l'ambulance !
-Klient wysiadł w trakcie kursu.	Le client est descendu pendant la course.
-Pacjent zmarł w transporcie.	Le patient est mort pendant le transport.
-Anulowałeś zlecenie.	Tu as annulé la mission.
-ZLECENIA WYŁĄCZONE	MISSIONS DÉSACTIVÉES
-Zakończyłeś dyżur.	Tu as terminé ton service.
-ZLECENIA KARETKI WŁĄCZONE	MISSIONS AMBULANCE ACTIVÉES
-ZLECENIA TAXI WŁĄCZONE	MISSIONS TAXI ACTIVÉES
-Czekaj na zgłoszenie z centrali.	Attends un appel du central.
-Przytrzymaj klakson 3 s, aby zakończyć.	Maintiens le klaxon 3 s pour arrêter.
-ZLECENIA NIE DZIAŁAJĄ	MISSIONS INDISPONIBLES
-gdy jesteś poszukiwany przez policję	tant que la police te recherche
-[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.	[ViceJobs] Monte dans une ambulance ou un taxi comme conducteur.
-[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] C'est la version civile de la voiture. Courses uniquement en taxi avec l'enseigne TAXI sur le toit (Stanier G2, Minivan).
-[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] Missions : ambulance ou taxi avec l'enseigne TAXI sur le toit (Stanier G2, Minivan).
-Centrala: brak zleceń	Central : aucune mission
-Jesteś poszukiwany przez policję.	La police te recherche.
-Centrala wstrzymuje zgłoszenia	Le central suspend les appels
-jesteś poszukiwany	tu es recherché
-[ViceJobs] Nie masz zlecenia ani dyżuru.	[ViceJobs] Tu n'as ni mission ni service.
-[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).	[Test] Le personnage s'est assis à la place %d après %.1f s (TASK_ENTER_VEHICLE fonctionne).
-[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).	[Test] Le personnage n'est pas monté en 22 s : je le place à l'intérieur (SET_PED_INTO_VEHICLE).
-[Test] Postać wysiada.	[Test] Le personnage descend.
-[Test] Postać nie siedzi w pojeździe: odchodzi.	[Test] Le personnage n'est pas dans le véhicule : il s'en va.
-[Test] Wsiądź do pojazdu jako kierowca.	[Test] Monte dans un véhicule comme conducteur.
-[Test] Najpierw zakończ zlecenie.	[Test] Termine d'abord la mission.
-[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).	[Test] Le jeu n'a pas créé le personnage (détails dans ViceHook.log).
-[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).	[Test] Aucune place libre (IS_VEHICLE_SEAT_FREE).
-[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.	[Test] Le personnage %s à côté du véhicule monte à la place %d. Ne bouge pas.
-wtyczka działa tylko z GTA VI 1.0.2.1	le plugin ne fonctionne qu'avec GTA VI 1.0.2.1
-błąd w kodzie gry, wypłaty wyłączone do restartu gry	erreur dans le code du jeu, paiements désactivés jusqu'au redémarrage du jeu
-brak konta, na które można wpłacić	aucun compte où verser
-portfel jest pełny	le portefeuille est plein
-gra nie przyjęła tej kwoty	le jeu n'a pas accepté ce montant
-gra odrzuciła wypłatę	le jeu a refusé le paiement
-ta postać nie ma własnego portfela	ce personnage n'a pas son propre portefeuille
-gotówka	espèces
-[Bank] Ponawiam %d przelew(y).	[Bank] Nouvelle tentative de %d virement(s).
-[Bank] Nie ma nieudanych przelewów.	[Bank] Aucun virement échoué.
-gotówka i BuckMe	espèces et BuckMe
-[Bank] %s: przelew %s zaksięgowany (saldo %s).	[Bank] %s : virement %s enregistré (solde %s).
-[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.	[Bank] Les espèces dépasseraient 20 000 $ (limite du jeu), le paiement est donc allé sur BuckMe.
-[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.	[Bank] Le jeu n'a pas accepté les espèces, le paiement est donc allé sur BuckMe.
-[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.	[Bank] Le portefeuille a atteint 20 000 $ (limite du jeu) : le reste est allé sur BuckMe.
-[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.	[Bank] Le portefeuille a atteint 20 000 $ (limite du jeu) et BuckMe n'a pas accepté le reste.
-[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).	[Bank] Le virement %s a échoué : %s. Tu peux le relancer dans le menu (Diagnostic).
-[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.	[Bank] Le plugin ViceJobsBank.asi ne fonctionne pas : %s attend d'être versé. Installe-le avec l'installateur ViceJobs.
- | czeka 	 | en attente 
- | nieudane: 	 | échoués : 
-Wypłaty na %s: wtyczka ViceJobsBank nie działa	Paiements vers %s : le plugin ViceJobsBank ne fonctionne pas
-Wypłaty na %s: wtyczka czeka, aż postać będzie w grze	Paiements vers %s : le plugin attend que le personnage soit en jeu
-Wypłaty: wtyczka nieaktywna (	Paiements : plugin inactif (
-Wypłaty na %s | BuckMe %s, gotówka %s%s	Paiements vers %s | BuckMe %s, espèces %s%s
-[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.	[Bank] Le plugin ViceJobsBank.asi ne fonctionne pas (pas de bank_status.txt récent). Il doit être dans le dossier mods à côté de ViceMenu.asi.
-[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s	[Bank] Plugin %s : %s%s | BuckMe %s, espèces %s, paiement en espèces : %s
-[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.	[Bank] En attente %d (%s), échoués %d, versé au total %s.
-ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N	ViceJobs : la touche %s ne fonctionne pas dans ViceMenu ; N est conservé
-Status: dyżur (%s), czekasz na zgłoszenie	Statut : en service (%s), en attente d'un appel
-Status: wolny. Zatrąb (%s) w karetce lub taksówce.	Statut : libre. Klaxonne (%s) dans une ambulance ou un taxi.
-łączenie z centralą	connexion au central
-jazda do rannego	en route vers le blessé
-jazda po klienta	prise en charge du client
-jazda do szpitala	en route vers l'hôpital
-kurs do celu	en route vers la destination
-pasażer wysiada	le passager descend
+Honk to take the next job	Klaxonne pour prendre la mission suivante
+JOB CANCELLED	MISSION ANNULÉE
+Dispatch: no calls in this area	Central : aucun appel dans ce secteur
+nearest hospital (%s) is %s away	l'hôpital le plus proche (%s) est à %s
+Dispatch: no customers in this area	Central : aucun client dans ce secteur
+Head back to the city.	Retourne en ville.
+DISPATCH → AMBULANCE	CENTRAL → AMBULANCE
+DISPATCH → TAXI	CENTRAL → TAXI
+Location: 	Lieu : 
+The customer changed their mind: no route to the destination.	Le client a changé d'avis : aucun itinéraire vers la destination.
+Customer on board	Client à bord
+Trip to: %s (%s)	Course vers : %s (%s)
+%.1f mi	%.1f miles
+Patient on board	Blessé à bord
+Drive to: %s. Patient condition: 100%%	Va à : %s. État du patient : 100%%
+JOB COMPLETE	MISSION ACCOMPLIE
+x2 bonus: patient delivered at 100%	Prime x2 : patient livré à 100%
+Patient handed over (condition %d%%)	Patient remis (état %d%%)
+Patient delivered: 	Patient livré : 
+PATIENT DELIVERED	PATIENT LIVRÉ
+No pay	Pas de paiement
+ambulance badly damaged (%d%%)	ambulance très endommagée (%d%%)
+Delivered, ambulance damaged	Livré, ambulance endommagée
+collisions: pay %d%%	accrochages : paiement %d%%
+tip 	pourboire 
+no tip	sans pourboire
+FARE COMPLETE	COURSE TERMINÉE
+Fare: 	Course : 
+Unhappy customer	Client mécontent
+fare pay: %d%%	paiement de la course : %d%%
+Patient condition: %d%% → %d%%	État du patient : %d%% → %d%%
+You died. The job is lost.	Tu es mort. La mission est perdue.
+Vehicle destroyed.	Véhicule détruit.
+You are wanted. The customer got out and called another taxi.	Tu es recherché. Le client est descendu et a appelé un autre taxi.
+Get back behind the wheel within 45 s	Reprends le volant dans les 45 s
+or the job will be lost	sinon la mission sera perdue
+You left the vehicle.	Tu as quitté le véhicule.
+The customer gave up: the trip took too long. They left without paying.	Le client a abandonné : la course était trop longue. Il est parti sans payer.
+Too late: another ambulance took the patient.	Trop tard : une autre ambulance a pris le blessé.
+Too late: the customer called another taxi.	Trop tard : le client a appelé un autre taxi.
+The patient fell out of the ambulance!	Le patient est tombé de l'ambulance !
+The customer got out during the trip.	Le client est descendu pendant la course.
+The patient died in transport.	Le patient est mort pendant le transport.
+You cancelled the job.	Tu as annulé la mission.
+JOBS OFF	MISSIONS DÉSACTIVÉES
+You ended your shift.	Tu as terminé ton service.
+AMBULANCE JOBS ON	MISSIONS AMBULANCE ACTIVÉES
+TAXI JOBS ON	MISSIONS TAXI ACTIVÉES
+Wait for a call from dispatch.	Attends un appel du central.
+Hold the horn for 3 s to stop.	Maintiens le klaxon 3 s pour arrêter.
+JOBS UNAVAILABLE	MISSIONS INDISPONIBLES
+while you are wanted by the police	tant que la police te recherche
+[ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Monte dans une ambulance ou un taxi comme conducteur.
+[ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] C'est la version civile de la voiture. Courses uniquement en taxi avec l'enseigne TAXI sur le toit (Stanier G2, Minivan).
+[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Missions : ambulance ou taxi avec l'enseigne TAXI sur le toit (Stanier G2, Minivan).
+Dispatch: no jobs	Central : aucune mission
+You are wanted by the police.	La police te recherche.
+Dispatch is holding calls	Le central suspend les appels
+you are wanted	tu es recherché
+[ViceJobs] You have no job or shift.	[ViceJobs] Tu n'as ni mission ni service.
+[Test] The ped sat in seat %d after %.1f s (TASK_ENTER_VEHICLE works).	[Test] Le personnage s'est assis à la place %d après %.1f s (TASK_ENTER_VEHICLE fonctionne).
+[Test] The ped did not get in within 22 s: moving them inside (SET_PED_INTO_VEHICLE).	[Test] Le personnage n'est pas monté en 22 s : je le place à l'intérieur (SET_PED_INTO_VEHICLE).
+[Test] The ped gets out.	[Test] Le personnage descend.
+[Test] The ped is not in the vehicle: walking away.	[Test] Le personnage n'est pas dans le véhicule : il s'en va.
+[Test] Get into a vehicle as the driver.	[Test] Monte dans un véhicule comme conducteur.
+[Test] Finish the job first.	[Test] Termine d'abord la mission.
+[Test] The game did not create the ped (details in ViceHook.log).	[Test] Le jeu n'a pas créé le personnage (détails dans ViceHook.log).
+[Test] No free seat (IS_VEHICLE_SEAT_FREE).	[Test] Aucune place libre (IS_VEHICLE_SEAT_FREE).
+[Test] Ped %s next to the vehicle gets into seat %d. Stay still.	[Test] Le personnage %s à côté du véhicule monte à la place %d. Ne bouge pas.
+the plugin works only with GTA VI 1.0.2.1	le plugin ne fonctionne qu'avec GTA VI 1.0.2.1
+error in game code, payouts off until the game restarts	erreur dans le code du jeu, paiements désactivés jusqu'au redémarrage du jeu
+no account to pay into	aucun compte où verser
+the wallet is full	le portefeuille est plein
+the game did not accept this amount	le jeu n'a pas accepté ce montant
+the game rejected the payout	le jeu a refusé le paiement
+this character has no wallet of its own	ce personnage n'a pas son propre portefeuille
+cash	espèces
+[Bank] Retrying %d transfer(s).	[Bank] Nouvelle tentative de %d virement(s).
+[Bank] No failed transfers.	[Bank] Aucun virement échoué.
+cash and BuckMe	espèces et BuckMe
+[Bank] %s: transfer %s booked (balance %s).	[Bank] %s : virement %s enregistré (solde %s).
+[Bank] Cash would go over $20,000 (game limit), so the payment went to BuckMe.	[Bank] Les espèces dépasseraient 20 000 $ (limite du jeu), le paiement est donc allé sur BuckMe.
+[Bank] The game did not accept cash, so the payment went to BuckMe.	[Bank] Le jeu n'a pas accepté les espèces, le paiement est donc allé sur BuckMe.
+[Bank] The wallet reached $20,000 (game limit): the rest went to BuckMe.	[Bank] Le portefeuille a atteint 20 000 $ (limite du jeu) : le reste est allé sur BuckMe.
+[Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Le portefeuille a atteint 20 000 $ (limite du jeu) et BuckMe n'a pas accepté le reste.
+[Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] Le virement %s a échoué : %s. Tu peux le relancer dans le menu (Diagnostic).
+[Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] Le plugin ViceJobsBank.asi ne fonctionne pas : %s attend d'être versé. Installe-le avec l'installateur ViceJobs.
+ | waiting 	 | en attente 
+ | failed: 	 | échoués : 
+Payouts to %s: the ViceJobsBank plugin is not running	Paiements vers %s : le plugin ViceJobsBank ne fonctionne pas
+Payouts to %s: the plugin is waiting for the character to be in game	Paiements vers %s : le plugin attend que le personnage soit en jeu
+Payouts: plugin inactive (	Paiements : plugin inactif (
+Payouts to %s | BuckMe %s, cash %s%s	Paiements vers %s | BuckMe %s, espèces %s%s
+[Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Le plugin ViceJobsBank.asi ne fonctionne pas (pas de bank_status.txt récent). Il doit être dans le dossier mods à côté de ViceMenu.asi.
+[Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Plugin %s : %s%s | BuckMe %s, espèces %s, paiement en espèces : %s
+[Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] En attente %d (%s), échoués %d, versé au total %s.
+ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs : la touche %s ne fonctionne pas dans ViceMenu ; N est conservé
+Status: on shift (%s), waiting for a call	Statut : en service (%s), en attente d'un appel
+Status: free. Honk (%s) in an ambulance or a taxi.	Statut : libre. Klaxonne (%s) dans une ambulance ou un taxi.
+connecting to dispatch	connexion au central
+driving to the patient	en route vers le blessé
+picking up the customer	prise en charge du client
+driving to the hospital	en route vers l'hôpital
+driving to the destination	en route vers la destination
+passenger getting out	le passager descend
 Status: 	Statut : 
-[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).	[ViceJobs] Aucun hôpital à moins de 600 m (le plus proche : %s).
-[ViceJobs] Zapisano podjazd: %s (promień 15 m).	[ViceJobs] Accès enregistré : %s (rayon 15 m).
-[Diagnostyka] Nie jesteś w pojeździe.	[Diagnostic] Tu n'es pas dans un véhicule.
-[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s	[Diagnostic] Modèle %s (0x%X), type : %s, conducteur : %s
-[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)	[Diagnostic] Taxi : %s (pièces TAXI : %d, liste de pièces %s)
-nie (wersja cywilna)	non (version civile)
-pełna	complète
-niepełna	incomplète
-[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s	[Diagnostic] Santé %d/%d, carrosserie %.0f, moteur %.0f, vitesse %.1f m/s
-[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d	[Diagnostic] Route ici : %s | test des routes : %s (%d oui / %d non) | points de route : %d
-[Diagnostyka] Test znacznika działa tylko bez zlecenia.	[Diagnostic] Le test de marqueur ne fonctionne que sans mission.
-[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.	[Diagnostic] Marqueur à 30 m devant toi (id %s). Il disparaît dans 30 s.
-[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.	[Diagnostic] Le jeu n'a pas créé le marqueur (BLIP_ADD_FOR_COORDS). Détails dans ViceHook.log.
-[Diagnostyka] Test trasy działa tylko bez zlecenia.	[Diagnostic] Le test d'itinéraire ne fonctionne que sans mission.
-[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.	[Diagnostic] Point de passage à 300 m devant toi : le jeu devrait afficher l'itinéraire GPS. Il disparaît dans 30 s.
-[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).	[Diagnostic] Le point de passage n'a pas fonctionné (détails dans ViceHook.log).
-nie działa	ne fonctionne pas
-[Diagnostyka] Raport zapisany w ViceHook.log.	[Diagnostic] Rapport enregistré dans ViceHook.log.
-Zarobiono: %s | karetka %d, taxi %d, nieudane %d	Gagné : %s | ambulance %d, taxi %d, échouées %d
-Włącz zlecenia (jak klakson)	Activer les missions (comme le klaxon)
-Zakończ zlecenia (jak klakson przez 3 s)	Arrêter les missions (comme klaxon maintenu 3 s)
-Ustawienia	Paramètres
-Ostatnie zlecenia	Dernières missions
-Diagnostyka	Diagnostic
-Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy	Klaxon : %s active les missions, le maintenir 3 s les arrête
-Automatycznie (jak VODKA)	Automatique (comme VODKA)
-Klawisz klaksonu	Touche du klaxon
-Klakson z pada (L3, eksperymentalne)	Klaxon à la manette (L3, expérimental)
-Wypłata na	Paiement sur
-Trasa GPS do celu (waypoint)	Itinéraire GPS vers la cible (point de passage)
-Pasażerowie jako postacie	Passagers en personnages
-Dodatkowy różowy znacznik celu	Marqueur rose supplémentaire de la cible
-Promień zatrzymania przy pasażerze	Rayon d'arrêt près du passager
-Zapamiętuj drogi podczas jazdy	Mémoriser les routes en conduisant
-Zapisz tu podjazd najbliższego szpitala	Enregistrer ici l'accès de l'hôpital le plus proche
-Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 	Hôpitaux : St. Vitus (Vice Beach), Vice City Hospital, Capri | accès personnels : 
-Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).	Taxis : Stanier G2 / Minivan / Vivanite avec l'enseigne TAXI sur le toit (couleur indifférente).
-Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s	Gagné : %s | versé dans le jeu : %s | meilleure : %s | parcouru : %s
-Brak zleceń.	Aucune mission pour l'instant.
+[ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Aucun hôpital à moins de 600 m (le plus proche : %s).
+[ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Accès enregistré : %s (rayon 15 m).
+[Diagnostics] You are not in a vehicle.	[Diagnostic] Tu n'es pas dans un véhicule.
+[Diagnostics] Model %s (0x%X), type: %s, driver: %s	[Diagnostic] Modèle %s (0x%X), type : %s, conducteur : %s
+[Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[Diagnostic] Taxi : %s (pièces TAXI : %d, liste de pièces %s)
+no (civilian version)	non (version civile)
+complete	complète
+incomplete	incomplète
+[Diagnostics] Health %d/%d, body %.0f, engine %.0f, speed %.1f m/s	[Diagnostic] Santé %d/%d, carrosserie %.0f, moteur %.0f, vitesse %.1f m/s
+[Diagnostics] Road here: %s | road test: %s (%d yes / %d no) | road points: %d	[Diagnostic] Route ici : %s | test des routes : %s (%d oui / %d non) | points de route : %d
+[Diagnostics] The blip test works only without a job.	[Diagnostic] Le test de marqueur ne fonctionne que sans mission.
+[Diagnostics] Blip 30 m ahead of you (id %s). It disappears in 30 s.	[Diagnostic] Marqueur à 30 m devant toi (id %s). Il disparaît dans 30 s.
+[Diagnostics] The game did not create the blip (BLIP_ADD_FOR_COORDS). Details in ViceHook.log.	[Diagnostic] Le jeu n'a pas créé le marqueur (BLIP_ADD_FOR_COORDS). Détails dans ViceHook.log.
+[Diagnostics] The route test works only without a job.	[Diagnostic] Le test d'itinéraire ne fonctionne que sans mission.
+[Diagnostics] Waypoint 300 m ahead of you: the game should show a GPS route. It disappears in 30 s.	[Diagnostic] Point de passage à 300 m devant toi : le jeu devrait afficher l'itinéraire GPS. Il disparaît dans 30 s.
+[Diagnostics] The waypoint did not work (details in ViceHook.log).	[Diagnostic] Le point de passage n'a pas fonctionné (détails dans ViceHook.log).
+not working	ne fonctionne pas
+[Diagnostics] Report saved in ViceHook.log.	[Diagnostic] Rapport enregistré dans ViceHook.log.
+Earned: %s | ambulance %d, taxi %d, failed %d	Gagné : %s | ambulance %d, taxi %d, échouées %d
+Start jobs (like the horn)	Activer les missions (comme le klaxon)
+Stop jobs (like holding the horn 3 s)	Arrêter les missions (comme klaxon maintenu 3 s)
+Settings	Paramètres
+Recent jobs	Dernières missions
+Diagnostics	Diagnostic
+Horn: %s starts jobs, holding it 3 s stops them	Klaxon : %s active les missions, le maintenir 3 s les arrête
+Automatic (like VODKA)	Automatique (comme VODKA)
+Horn key	Touche du klaxon
+Horn from the pad (L3, experimental)	Klaxon à la manette (L3, expérimental)
+Pay to	Paiement sur
+GPS route to the target (waypoint)	Itinéraire GPS vers la cible (point de passage)
+Passengers as peds	Passagers en personnages
+Extra pink target marker	Marqueur rose supplémentaire de la cible
+Stopping radius at the passenger	Rayon d'arrêt près du passager
+Learn roads while driving	Mémoriser les routes en conduisant
+Save the nearest hospital's drop-off here	Enregistrer ici l'accès de l'hôpital le plus proche
+Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	Hôpitaux : St. Vitus (Vice Beach), Vice City Hospital, Capri | accès personnels : 
+Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	Taxis : Stanier G2 / Minivan / Vivanite avec l'enseigne TAXI sur le toit (couleur indifférente).
+Earned: %s | paid into the game: %s | best: %s | driven: %s	Gagné : %s | versé dans le jeu : %s | meilleure : %s | parcouru : %s
+No jobs yet.	Aucune mission pour l'instant.
 ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
-Miejsca: %d | punkty dróg: %d | test dróg: %s	Lieux : %d | points de route : %d | test des routes : %s
-Pojazd: model i stan	Véhicule : modèle et état
-Czy tu jest droga?	Y a-t-il une route ici ?
-Stan wtyczki bankowej	État du plugin bancaire
-Przelew testowy $1	Virement test 1 $
-[Bank] Przelew testowy $1 na %s wysłany do wtyczki.	[Bank] Virement test de 1 $ vers %s envoyé au plugin.
-Ponów nieudane przelewy	Relancer les virements échoués
-Test trasy GPS (30 s)	Test d'itinéraire GPS (30 s)
-Test znacznika (30 s)	Test de marqueur (30 s)
-Test pasażera (wsiada i wysiada)	Test de passager (monte et descend)
-Test napisu i dźwięku	Test du texte et du son
-[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.	[Diagnostic] Un ancien plugin ViceJobsBank tourne (%s) : redémarre le jeu pour charger le nouveau.
-Test napisu na środku ekranu	Test du texte à l'écran
-Test głosu pasażera	Test de la voix du passager
-[Diagnostyka] Wsiądź do pojazdu z pasażerem.	[Diagnostic] Monte dans un véhicule avec un passager.
-[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.	[Diagnostic] Le passager à la place %s devrait dire quelque chose.
-[Diagnostyka] Brak pasażera w pojeździe.	[Diagnostic] Aucun passager dans le véhicule.
-Zapisz raport do ViceHook.log	Enregistrer un rapport dans ViceHook.log
-Wyczyść zapamiętane drogi	Effacer les routes mémorisées
-[Diagnostyka] Zapamiętane drogi wyczyszczone.	[Diagnostic] Routes mémorisées effacées.
-ViceJobs: błąd (szczegóły w ViceHook.log): 	ViceJobs : erreur (détails dans ViceHook.log) : 
-ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.	ViceJobs : trop d'erreurs, mod en pause. Envoie ViceHook.log à l'auteur ; Reload Lua mods le relance.
-[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.	[Bank] Les gains de ViceJobs 0.1.0 (%s) vont sur %s.
-ViceJobs: ustawienia	ViceJobs : paramètres
-ViceJobs: ostatnie zlecenia	ViceJobs : dernières missions
-ViceJobs: diagnostyka	ViceJobs : diagnostic
-ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.	ViceJobs %s : klaxonne (%s) dans une ambulance ou un taxi pour activer les missions.
-Wypadek drogowy, kierowca z urazem głowy	Accident de la route, conducteur blessé à la tête
-Potrącenie pieszego	Piéton renversé
-Zasłabnięcie na chodniku	Malaise sur le trottoir
-Upadek z wysokości, podejrzenie złamania	Chute de hauteur, fracture suspectée
-Silny ból w klatce piersiowej	Forte douleur thoracique
-Reakcja alergiczna	Réaction allergique
-Udar cieplny	Coup de chaleur
-Wypadek motocyklisty	Accident de moto
-Atak astmy	Crise d'asthme
-Rozcięta ręka, silne krwawienie	Main coupée, saignement abondant
-Skręcona kostka, pacjent nie może iść	Cheville foulée, le patient ne peut pas marcher
-Omdlenie w kolejce do sklepu	Évanouissement dans la file d'un magasin
-Klient czeka	Un client attend
-Turystka z walizką czeka	Une touriste avec une valise attend
-Spieszący się biznesmen czeka	Un homme d'affaires pressé attend
-Para po kolacji czeka	Un couple après le dîner attend
-Klient po imprezie czeka	Un client après une fête attend
-Starszy pan z zakupami czeka	Un monsieur âgé avec ses courses attend
-BuckMe (konto w telefonie)	BuckMe (compte sur le téléphone)
+Places: %d | road points: %d | road test: %s	Lieux : %d | points de route : %d | test des routes : %s
+Vehicle: model and condition	Véhicule : modèle et état
+Is there a road here?	Y a-t-il une route ici ?
+Bank plugin status	État du plugin bancaire
+Test transfer $1	Virement test 1 $
+[Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] Virement test de 1 $ vers %s envoyé au plugin.
+Retry failed transfers	Relancer les virements échoués
+GPS route test (30 s)	Test d'itinéraire GPS (30 s)
+Blip test (30 s)	Test de marqueur (30 s)
+Passenger test (gets in and out)	Test de passager (monte et descend)
+Banner and sound test	Test du texte et du son
+[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[Diagnostic] Un ancien plugin ViceJobsBank tourne (%s) : redémarre le jeu pour charger le nouveau.
+On-screen banner test	Test du texte à l'écran
+Passenger voice test	Test de la voix du passager
+[Diagnostics] Get into a vehicle with a passenger.	[Diagnostic] Monte dans un véhicule avec un passager.
+[Diagnostics] The passenger in seat %s should say something.	[Diagnostic] Le passager à la place %s devrait dire quelque chose.
+[Diagnostics] No passenger in the vehicle.	[Diagnostic] Aucun passager dans le véhicule.
+Save a report to ViceHook.log	Enregistrer un rapport dans ViceHook.log
+Clear learned roads	Effacer les routes mémorisées
+[Diagnostics] Learned roads cleared.	[Diagnostic] Routes mémorisées effacées.
+ViceJobs: error (details in ViceHook.log): 	ViceJobs : erreur (détails dans ViceHook.log) : 
+ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs : trop d'erreurs, mod en pause. Envoie ViceHook.log à l'auteur ; Reload Lua mods le relance.
+[Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] Les gains de ViceJobs 0.1.0 (%s) vont sur %s.
+ViceJobs: settings	ViceJobs : paramètres
+ViceJobs: recent jobs	ViceJobs : dernières missions
+ViceJobs: diagnostics	ViceJobs : diagnostic
+ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s : klaxonne (%s) dans une ambulance ou un taxi pour activer les missions.
+Road accident, driver with a head injury	Accident de la route, conducteur blessé à la tête
+Pedestrian hit by a car	Piéton renversé
+Person collapsed on the sidewalk	Malaise sur le trottoir
+Fall from height, suspected fracture	Chute de hauteur, fracture suspectée
+Severe chest pain	Forte douleur thoracique
+Allergic reaction	Réaction allergique
+Heatstroke	Coup de chaleur
+Motorcycle accident	Accident de moto
+Asthma attack	Crise d'asthme
+Cut hand, heavy bleeding	Main coupée, saignement abondant
+Sprained ankle, the patient can't walk	Cheville foulée, le patient ne peut pas marcher
+Fainted in a shop queue	Évanouissement dans la file d'un magasin
+Customer waiting	Un client attend
+Tourist with a suitcase waiting	Une touriste avec une valise attend
+Businessman in a hurry waiting	Un homme d'affaires pressé attend
+Couple after dinner waiting	Un couple après le dîner attend
+Customer after a party waiting	Un client après une fête attend
+Elderly man with shopping waiting	Un monsieur âgé avec ses courses attend
+BuckMe (phone account)	BuckMe (compte sur le téléphone)
+yes	oui
+no	non
+none	aucun

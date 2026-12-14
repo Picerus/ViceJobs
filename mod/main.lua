@@ -1,22 +1,22 @@
--- ViceJobs 0.3.2: zlecenia dla kierowcy karetki i taksówki w GTA VI (tryb fabularny), jako mod Lua dla ViceMenu
--- (ViceHook 0.9.0+, pod VODKA / larp / VIctory). Używa tylko publicznego API Lua ViceHooka (docs/lua-api.md).
+-- ViceJobs: ambulance and taxi jobs for GTA VI story mode, as a Lua mod for ViceMenu
+-- (ViceHook 0.9.0+, under VODKA / larp / VIctory). Uses only ViceHook's public Lua API (docs/lua-api.md).
 --
--- Jak grać: wsiądź do karetki albo taksówki (żółty Stanier G2 lub Minivan z kogutem TAXI) jako kierowca i zatrąb
--- (klawisz N, domyślny klakson w VODKA; zmienisz go w ViceMenu > Lua mods > ViceJobs > Ustawienia). Centrala wysyła
--- zlecenie, a gra wyznacza trasę GPS do celu (waypoint).
---   Karetka: nie możesz być poszukiwany. Jedź na miejsce zdarzenia (do ok. 5 min jazdy), zatrzymaj się przy rannym,
---            zawieź go do najbliższego szpitala. Zapłata 200-500 $: szybkość, dystans, stan pacjenta (brak uszkodzeń).
---            Przy znacznych uszkodzeniach pojazdu (od 25 %) nie ma zapłaty.
---   Taksówka: jedź po klienta, zatrzymaj się obok niego (domyślnie 7 m), poczekaj, aż wsiądzie, zawieź go w miejsce
---            przy drodze 1-7 mil dalej. Zapłata: taryfa za milę + napiwek za szybki i bezpieczny kurs.
--- Zapłata trafia na konto BuckMe albo do gotówki postaci przez wtyczkę ViceJobsBank.asi (pliki bank_*.txt w folderze
--- moda): API Lua nie sięga pieniędzy w grze.
+-- How to play: get into an ambulance or a taxi (a Stanier G2, Minivan or Vivanite with a TAXI sign) as the driver and
+-- honk (N, VODKA's default horn; change it in ViceMenu > Lua mods > ViceJobs > Settings). Dispatch sends a job and
+-- the game draws the GPS route to the target (waypoint).
+--   Ambulance: you must not be wanted. Drive to the scene (up to ~5 min away), stop by the injured person and take
+--            them to the nearest hospital. Pay $200-500: speed, distance, patient condition (no damage).
+--            No pay when the vehicle is badly damaged (25 % or more).
+--   Taxi:    drive to the customer, stop next to them (7 m by default), wait while they get in, take them to a
+--            roadside place 1-7 miles away. Pay: a per-mile fare plus a tip for a quick, safe trip.
+-- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
+-- mod folder): the Lua API cannot reach money in the game.
 
 local VERSION = "0.4.0"
 
--- Tłumaczenia: lang_<kod>.txt (wiersz: tekst polski TAB tłumaczenie). L"..." zwraca tekst w języku gracza.
-local LANG = {code = "pl", t = {}, en = {}}
-local function L(s) return LANG.t[s] or LANG.en[s] or s end
+-- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
+local LANG = {code = "en", t = {}}
+local function L(s) return LANG.t[s] or s end
 LANG.codes = {"en", "pl", "de", "es", "fr", "it", "pt-BR", "ru", "tr", "ar", "ko", "zh-CN", "zh-TW"}
 LANG.names = {"English", "Polski", "Deutsch", "Español", "Français", "Italiano", "Português (Brasil)", "Русский",
   "Türkçe", "العربية", "한국어", "简体中文", "繁體中文"}
@@ -28,7 +28,7 @@ function LANG.read(code)
   end
   return t
 end
--- Kod języka z nazwy (pl, pl-PL, pt-BR, zh-Hant-TW...): jeden z LANG.codes albo nil.
+-- Language code from a name (pl, pl-PL, pt-BR, zh-Hant-TW...): one of LANG.codes, or nil.
 function LANG.match(name)
   if not name or name == "" or name == "auto" then return nil end
   local n = name:lower():gsub("_", "-")
@@ -39,7 +39,7 @@ function LANG.match(name)
   for _, c in ipairs(LANG.codes) do if c == base then return c end end
   return nil
 end
--- "auto": język z VODKA (launcher-config.json), inaczej z Windows; oba podaje wtyczka w lang.txt.
+-- "auto": the language set in VODKA (launcher-config.json), otherwise Windows'; the plugin writes both to lang.txt.
 function LANG.pick(pref)
   local code = LANG.match(pref)
   if not code then
@@ -47,40 +47,38 @@ function LANG.pick(pref)
     code = LANG.match(text:match("launcher=([%w%-_]+)")) or LANG.match(text:match("windows=([%w%-_]+)")) or "en"
   end
   LANG.code = code
-  LANG.en = code == "pl" and {} or LANG.read("en")
-  LANG.t = (code == "pl" or code == "en") and {} or LANG.read(code)
-  if code == "en" then LANG.t = LANG.en end
+  LANG.t = code == "en" and {} or LANG.read(code)
 end
 local SAVE_FILE, ROADS_FILE, BLIP_FILE, PLACES_FILE = "save.txt", "roads.txt", "blip.txt", "places.txt"
 local BANK_FILES = {requests = "bank_requests.txt", results = "bank_results.txt", status = "bank_status.txt"}
-local FX_FILE, INPUT_FILE = "fx.txt", "input.txt"   -- polecenia dla wtyczki (napisy, dźwięki, głos) i klakson od niej
+local FX_FILE, INPUT_FILE = "fx.txt", "input.txt"   -- commands for the plugin (banners, sounds, voice) and the horn from it
 local SAVE_FORMAT = 1
-local TICK_MS = 200                 -- co ile ms działa logika (klakson z pada sprawdzany jest co klatkę)
+local TICK_MS = 200                 -- logic runs every N ms (the pad horn is checked every frame)
 
--- ---- ustawienia (zapisywane w save.txt) ---------------------------------------------------------------------
+-- ---- settings (kept in save.txt) ----------------------------------------------------------------------------
 
 local HORN_KEYS = {"N", "E", "H", "G", "Q", "B", "PAGEUP"}
 local STOP_CHOICES, STOP_METERS = {"5 m", "7 m", "10 m"}, {5, 7, 10}
-local PAY_CHOICES, PAY_TARGETS = {"BuckMe (konto w telefonie)", "gotówka"}, {"bank", "cash"}
+local PAY_CHOICES, PAY_TARGETS = {"BuckMe (phone account)", "cash"}, {"bank", "cash"}
 
 local S = {
-  hornKey = "N",      -- klawisz klaksonu (VODKA: N)
-  padHorn = true,     -- klakson z pada przez PAD::IS_CONTROL_JUST_PRESSED (eksperymentalne)
-  realPeds = true,    -- pasażerowie i ranni jako postacie w grze
-  gps = true,         -- trasa GPS do celu: waypoint gracza, jak przy zaznaczeniu punktu na mapie
-  blips = false,      -- dodatkowy różowy znacznik celu (styl misji)
-  payTo = "bank",     -- wypłata: "bank" (BuckMe) albo "cash" (gotówka)
-  nav = 15,           -- przypomnienie trasy co N s (0: wyłączone)
-  stop = 7,           -- promień zatrzymania przy pasażerze (m)
-  learn = true,       -- zapamiętuj punkty dróg podczas jazdy
-  lang = "auto",      -- język: "auto" (jak VODKA, inaczej Windows) albo kod z LANG.codes
+  hornKey = "N",      -- horn key (VODKA: N)
+  padHorn = true,     -- horn from the pad through PAD::IS_CONTROL_JUST_PRESSED (experimental)
+  realPeds = true,    -- passengers and patients as peds in the game
+  gps = true,         -- GPS route to the target: the player's waypoint, as when marking the map
+  blips = false,      -- extra pink target marker (mission style)
+  payTo = "bank",     -- pay to: "bank" (BuckMe) or "cash"
+  nav = 15,           -- route reminder every N s (0: off)
+  stop = 7,           -- stopping radius at the passenger (m)
+  learn = true,       -- learn road points while driving
+  lang = "auto",      -- language: "auto" (like VODKA, else Windows) or a code from LANG.codes
 }
 
--- ---- stałe gry ------------------------------------------------------------------------------------------------
+-- ---- game constants ---------------------------------------------------------------------------------------------
 
--- Modele: klucze 64-bit z list spawnu ViceMenu (MurmurHash3 x64_128 nazwy; sprawdzone w tools/make_places.py).
+-- Models: 64-bit keys from ViceMenu's spawn lists (MurmurHash3 x64_128 of the name; checked in tools/make_places.py).
 local AMBULANCE_MODELS = {[0x3B0670BEA7102573] = "ambulance", [0x4987C27AFC041E6D] = "ambulance2"}
-local PED_NAMES = {   -- przechodnie (bez postaci z fabuły), z list ViceMenu; klucze niżej, gdy vh.find_model nie zna nazwy
+local PED_NAMES = {   -- passers-by (no story characters), from ViceMenu's lists; keys below when vh.find_model does not know a name
   "a_m_x_aa_genpop_casual_mixed_mid_00", "a_f_x_aa_genpop_casual_mixed_mid_00", "a_m_x_aa_daywear_casual_mixed_mid_00",
   "a_f_x_aa_daywear_casual_mixed_mid_00", "a_m_x_aa_activewear_casual_mixed_mid_00", "a_f_x_aa_activewear_casual_mixed_mid_00",
   "a_m_o_aa_tourist_mixed_mixed_high_00", "a_f_o_aa_tourist_mixed_mixed_high_00", "a_m_x_aa_genpop_casual_mixed_low_00",
@@ -96,11 +94,11 @@ local PED_MODELS = {
   0x34AC974D6DDD663E, 0x96826311FB061B98, 0x9824348C99DA94E6, 0x09F52475B7518AE5, 0xB18C7DFA250214B5,
 }
 
--- Szpitale z danych gry: tabela miejsc gry 1.0.2.1 (odczytana z działającej gry w shyncf-source/gta6-runtime-hashes,
--- data/locations/places.tsv, position_check = game_table). St. Vitus ma tam cztery punkty: dwa "Hospital St. Vitus",
--- "Tratamento St. Vitus" i "UTI St. Vitus"; Vice City Hospital jeden ("Hospital de Vice City"). Gra ma też "Centro
--- Médico de Capri" (obiekt mapy bez pozycji w tych danych): pozycja z mapy gtadb.org, przybliżona.
--- Promień: jak blisko punktu trzeba się zatrzymać. Gracz może dopisać własny podjazd (Ustawienia), z promieniem 15 m.
+-- Hospitals from game data: the 1.0.2.1 place table (read from the running game in shyncf-source/gta6-runtime-hashes,
+-- data/locations/places.tsv, position_check = game_table). St. Vitus has four points there: two "Hospital St. Vitus",
+-- "Tratamento St. Vitus" and "UTI St. Vitus"; Vice City Hospital one ("Hospital de Vice City"). The game also has "Centro
+-- Médico de Capri" (a map object with no position in that data): position from the gtadb.org map, approximate.
+-- Radius: how close to the point you must stop. The player can add their own drop-off (Settings), with a 15 m radius.
 local HOSPITALS = {
   {name = "St. Vitus Medical Center", area = "Vice Beach", points = {{x = 1026.8, y = 2078.6, z = 3.2},
     {x = 986.1, y = 2153.1, z = 3.9}, {x = 1194.0, y = 2139.0, z = 2.9}, {x = 942.6, y = 2180.8, z = 2.8}}},
@@ -108,13 +106,13 @@ local HOSPITALS = {
   {name = "Capri Medical Center", area = "Capri", points = {{x = -6876.5, y = -123.4}}, approx = true},
 }
 local HOSPITAL_RADIUS = {game = 35, approx = 45, own = 15}
-local HOSPITAL_MAX_DISTANCE = 9000   -- dalej od każdego szpitala centrala nie przyjmuje zgłoszeń
+local HOSPITAL_MAX_DISTANCE = 9000   -- dispatch takes no calls farther than this from every hospital
 
--- Taksówki: w GTA VI to nie osobne modele, tylko Stanier G2 albo Minivan w wersji "Taxi" (zestaw części gry:
--- "Stanier G2 Taxi" C9034744, "Minivan Taxi" 000EFAC4). Kurs tylko w aucie tego modelu z częściami taksówki
--- (kogut, reklama na dachu, numer). Identyfikatory części z plików gry (Kerosene data/vehicle_parts.txt,
--- vehicle_model_parts.txt: każda część modelu z "Taxi" w nazwie); kits: zestaw i jego warianty, gdyby gra podawała je
--- zamiast pojedynczych części.
+-- Taxis: in GTA VI these are not separate models but the Stanier G2 or Minivan in their "Taxi" version (game part kits:
+-- "Stanier G2 Taxi" C9034744, "Minivan Taxi" 000EFAC4). Fares only in a car of that model with taxi parts
+-- (roof sign, roof advert, number). Part ids from game files (Kerosene data/vehicle_parts.txt,
+-- vehicle_model_parts.txt: every part of the model with "Taxi" in its name); kits: the kit and its variants, in case the
+-- game reports those instead of single parts.
 local TAXI_MODELS = {
   [0xBF0A70C52349C98F] = {name = "Stanier G2 Taxi", parts = {0x0C096441, 0x2B262ED7, 0x2E381AF0, 0x34F1426D,
     0x3F7FBD7F, 0x424CE362, 0x4690E5AC, 0x5C1E965B, 0x61C52C38, 0x6D77439C, 0x71EB48C0, 0x7D1655F1, 0x8834BB8A,
@@ -127,43 +125,43 @@ local TAXI_MODELS = {
     0xAF23A354, 0xC8DA56C1, 0xDAA07A4D, 0xFF877828}},
 }
 
--- Trasa GPS: HUD::_SET_NEW_WAYPOINT_AT_COORD (0x43D5F41AED047FF0) stawia waypoint gracza, a gra sama rysuje do niego
--- trasę. Bierze x, y, z jako TRZY osobne liczby i flagę (VISE, docs/re-deep/cam-hud-streaming-1.0.2.1.md); w spisie
--- ViceHooka jest pod nazwą TASK::_0x43D5F41AED047FF0 ("vfffi"). SET_WAYPOINT_OFF zdejmuje waypoint i trasę.
+-- GPS route: HUD::_SET_NEW_WAYPOINT_AT_COORD (0x43D5F41AED047FF0) sets the player's waypoint and the game draws the route
+-- to it. It takes x, y, z as THREE separate numbers and a flag (VISE, docs/re-deep/cam-hud-streaming-1.0.2.1.md); ViceHook
+-- lists it as TASK::_0x43D5F41AED047FF0 ("vfffi"). SET_WAYPOINT_OFF removes the waypoint and the route.
 local NATIVE_SET_WAYPOINT = "TASK::_0x43D5F41AED047FF0"
 
 local AMB_CALLS = {
-  "Wypadek drogowy, kierowca z urazem głowy", "Potrącenie pieszego", "Zasłabnięcie na chodniku",
-  "Upadek z wysokości, podejrzenie złamania", "Silny ból w klatce piersiowej", "Reakcja alergiczna",
-  "Udar cieplny", "Wypadek motocyklisty", "Atak astmy", "Rozcięta ręka, silne krwawienie",
-  "Skręcona kostka, pacjent nie może iść", "Omdlenie w kolejce do sklepu",
+  "Road accident, driver with a head injury", "Pedestrian hit by a car", "Person collapsed on the sidewalk",
+  "Fall from height, suspected fracture", "Severe chest pain", "Allergic reaction",
+  "Heatstroke", "Motorcycle accident", "Asthma attack", "Cut hand, heavy bleeding",
+  "Sprained ankle, the patient can't walk", "Fainted in a shop queue",
 }
 local TAXI_CALLS = {
-  "Klient czeka", "Turystka z walizką czeka", "Spieszący się biznesmen czeka", "Para po kolacji czeka",
-  "Klient po imprezie czeka", "Starszy pan z zakupami czeka",
+  "Customer waiting", "Tourist with a suitcase waiting", "Businessman in a hurry waiting", "Couple after dinner waiting",
+  "Customer after a party waiting", "Elderly man with shopping waiting",
 }
 
 -- Wynagrodzenie (README: "Zarobki").
 local AMB_PAY = {base = 200, speed = 110, dist = 90, care = 100, heavy = 0.25, distFull = 7000}
 local TAXI_PAY = {flag = 10, perMile = 22, tip = 0.30, perDamage = 3.0, floor = 0.30}
 local MILE = 1609.34
-local TAXI_PICKUP = {0.1 * MILE, 0.8 * MILE}   -- klient 0,1-0,8 mili od taksówki
-local TAXI_TRIP = {1 * MILE, 7 * MILE}         -- kurs 1-7 mil (krótkie dużo częściej)
-local FAST_ROAD = 24                 -- m/s (86 km/h): punkt drogi nauczony szybciej to autostrada
-local HOLD_CANCEL_MS = 3000          -- przytrzymanie klaksonu kończy zlecenie i dyżur
+local TAXI_PICKUP = {0.1 * MILE, 0.8 * MILE}   -- customer 0.1-0.8 miles from the taxi
+local TAXI_TRIP = {1 * MILE, 7 * MILE}         -- fare 1-7 miles (short ones much more often)
+local FAST_ROAD = 24                 -- m/s (86 km/h): a road point learned faster than this is a highway
+local HOLD_CANCEL_MS = 3000          -- holding the horn ends the job and the duty
 
-local BLIP_STYLE = 0  -- ustawiane w init() przez joaat
+local BLIP_STYLE = 0  -- set in init() with joaat
 local ICON = {}
 local HORN_CONTROL = 0
 
--- ---- narzędzia ------------------------------------------------------------------------------------------------
+-- ---- tools ----------------------------------------------------------------------------------------------------
 
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
 local function round(v) return math.floor(v + 0.5) end
 local function vec(x, y, z) return {x = x, y = y, z = z or 0.0} end
 local function dist2(a, b) local dx, dy = a.x - b.x, a.y - b.y return math.sqrt(dx * dx + dy * dy) end
 
--- Hash RAGE (joaat) małymi literami, jak liczy go gra.
+-- RAGE hash (joaat) in lower case, as the game computes it.
 local function joaat(s)
   local h = 0
   s = s:lower()
@@ -207,8 +205,8 @@ end
 
 local function say(text) vh.notify(text) end
 
-local onError                 -- niżej: zapis błędu do ViceHook.log, przerwanie zlecenia
--- Funkcja dla menu i skrótów: jej błąd trafia do onError, zamiast wyłączać mod.
+local onError                 -- below: logs the error to ViceHook.log, stops the job
+-- A function for menus and hotkeys: its error goes to onError instead of stopping the mod.
 local function safe(f)
   return function(...)
     local ok, err = pcall(f, ...)
@@ -216,17 +214,17 @@ local function safe(f)
   end
 end
 
--- ---- wywołania natywne ----------------------------------------------------------------------------------------
+-- ---- native calls ---------------------------------------------------------------------------------------------
 
 local native = vh.native
 local failedNatives = {}
--- Natywna funkcja, której błąd nie może wyłączyć moda: zwraca nil i zapisuje błąd raz.
+-- A native whose error must not stop the mod: returns nil and logs the error once.
 local function try(name, ...)
   local ok, r = pcall(native, name, ...)
   if ok then return r end
   if not failedNatives[name] then
     failedNatives[name] = tostring(r)
-    vh.log("ViceJobs: " .. name .. " nie zadziałała: " .. tostring(r))
+    vh.log("ViceJobs: " .. name .. " failed: " .. tostring(r))
   end
   return nil
 end
@@ -249,7 +247,7 @@ local function healthOf(v)
   }
 end
 
--- Ułamek uszkodzeń (0..1) od stanu H0: najgorszy z trzech odczytów zdrowia pojazdu.
+-- Damage fraction (0..1) since health H0: the worst of three vehicle health readings.
 local function damageSince(h0, h)
   local d = 0
   for _, k in ipairs({"h", "b", "e"}) do
@@ -258,23 +256,23 @@ local function damageSince(h0, h)
   return clamp(d, 0, 1)
 end
 
--- ---- zapis ----------------------------------------------------------------------------------------------------
+-- ---- save ---------------------------------------------------------------------------------------------------
 
 local stats = {earned = 0, amb = 0, taxi = 0, failed = 0, best = 0, driven = 0, paid = 0}
 local history = {}           -- najnowsze pierwsze: "kind|pay|text"
-local hospFix = {}           -- [indeks szpitala] = {x, y, z}: podjazd zapisany przez gracza
--- Wypłaty przez ViceJobsBank.asi (niżej). list: przelewy {id, amount, target, state = pending | done | failed, info}.
+local hospFix = {}           -- [hospital index] = {x, y, z}: drop-off saved by the player
+-- Payouts through ViceJobsBank.asi (below). list: transfers {id, amount, target, state = pending | done | failed, info}.
 local Bank = {list = {}, seq = 0, alive = false, state = "missing", why = "", cash = -1, bank = -1, credit = false,
   nextPoll = 0, warnedAt = -1}
 local roadCheck = {state = "unknown", yes = 0, no = 0}
 local introSession = -1
-local keep = {}              -- linie z nowszej wersji, przepisywane bez zmian
+local keep = {}              -- lines from a newer version, written back unchanged
 
 local BOOL_KEYS = {{"pad_horn", "padHorn"}, {"real_peds", "realPeds"}, {"gps", "gps"}, {"blips2", "blips"},
   {"learn", "learn"}}
 local NUM_STATS = {{"earned", "earned"}, {"jobs_amb", "amb"}, {"jobs_taxi", "taxi"}, {"failed", "failed"},
   {"best", "best"}, {"driven", "driven"}, {"paid", "paid"}}
-local OLD_KEYS = {taxi = true, taxi_any = true, blips = true}  -- z 0.1.0: taksówki oznaczane ręcznie, znacznik domyślnie
+local OLD_KEYS = {taxi = true, taxi_any = true, blips = true}  -- from 0.1.0: taxis marked by hand, marker on by default
 local function field(list, key) for _, kf in ipairs(list) do if kf[1] == key then return kf[2] end end return nil end
 
 local function sortedKeys(t)
@@ -285,7 +283,7 @@ local function sortedKeys(t)
 end
 
 local function save()
-  local out = {"# ViceJobs: zapis (README.md: \"Plik zapisu\"). Format " .. SAVE_FORMAT .. ".", "version=" .. SAVE_FORMAT}
+  local out = {"# ViceJobs save. Format " .. SAVE_FORMAT .. ".", "version=" .. SAVE_FORMAT}
   for _, kf in ipairs(NUM_STATS) do out[#out + 1] = kf[1] .. "=" .. round(stats[kf[2]]) end
   out[#out + 1] = "horn=" .. S.hornKey
   for _, kf in ipairs(BOOL_KEYS) do out[#out + 1] = kf[1] .. "=" .. (S[kf[2]] and 1 or 0) end
@@ -308,7 +306,7 @@ local function save()
   vh.write_file(SAVE_FILE, table.concat(out, "\n") .. "\n")
 end
 
--- Numer szpitala, którego któryś punkt leży najwyżej max metrów od (x, y).
+-- Index of the hospital that has a point at most max metres from (x, y).
 local function hospitalNear(x, y, max)
   local best, bd = nil, max
   for i, h in ipairs(HOSPITALS) do
@@ -347,8 +345,8 @@ local function load()
     elseif k == "road_check" then
       local st, y, n = v:match("^(%a+) (%d+) (%d+)$")
       if st then roadCheck = {state = st, yes = tonumber(y), no = tonumber(n)} end
-    elseif k and OLD_KEYS[k] then  -- ustawienia z 0.1.0, których już nie ma
-    elseif k == "hosp" then  -- podjazd przypisany do szpitala, który leży najwyżej 600 m dalej (numery z 0.1.0 były inne)
+    elseif k and OLD_KEYS[k] then  -- 0.1.0 settings that no longer exist
+    elseif k == "hosp" then  -- drop-off assigned to the hospital at most 600 m away (0.1.0 used other numbers)
       local _, x, y, z = v:match("^(%d+) (%S+) (%S+) (%S+)$")
       x, y, z = tonumber(x), tonumber(y), tonumber(z)
       local i = x and y and z and hospitalNear(x, y, 600)
@@ -356,14 +354,14 @@ local function load()
     elseif k == "hist" then history[#history + 1] = v
     else keep[#keep + 1] = line end
   end
-  -- Zapis z 0.1.0 (bez wypłat): to, co zarobiłeś na koncie ViceJobs, idzie raz do gry (init kolejkuje przelew).
+  -- A 0.1.0 save (no payouts): what you earned on the ViceJobs account goes to the game once (init queues a transfer).
   if not seen.paid and not seen.pay_to and stats.earned >= 1 then Bank.legacy = round(stats.earned) end
 end
 
--- ---- miejsca na mapie i nauczone drogi ------------------------------------------------------------------------
+-- ---- map places and learned roads ---------------------------------------------------------------------------
 
 local PLACES = {}             -- {x, y, name, area}
-local ROADS = {}              -- {x, y, z, cx, cy, sp, fast}: punkt na jezdni, przy krawężniku (po prawej), prędkość
+local ROADS = {}              -- {x, y, z, cx, cy, sp, fast}: a point on the road, at the curb (on the right), speed
 local roadGrid = {}
 local roadsDirty, roadsSavedAt = false, 0
 local MAX_ROADS, ROAD_SPACING = 4000, 90
@@ -376,7 +374,7 @@ local function loadPlaces()
       x, y = tonumber(x), tonumber(y)
       if x and y then
         local name, area = rest:match("^([^|]*)|?(.*)$")
-        PLACES[#PLACES + 1] = {x = x, y = y, name = name ~= "" and name or "miejsce", area = area or ""}
+        PLACES[#PLACES + 1] = {x = x, y = y, name = name ~= "" and name or "place", area = area or ""}
       end
     end
   end
@@ -401,7 +399,7 @@ local function roadNear(x, y, within)
   return nil
 end
 
-local function nearestRoad(x, y, within)   -- najbliższa zapamiętana droga, ale nie autostrada
+local function nearestRoad(x, y, within)   -- the nearest learned road that is not a highway
   local best, bd = nil, within
   local gx, gy = x // 100, y // 100
   for i = -1, 1 do
@@ -415,8 +413,8 @@ local function nearestRoad(x, y, within)   -- najbliższa zapamiętana droga, al
   return best
 end
 
--- Cel z mapy (przybliżony środek budynku) przeniesiony na zapamiętaną drogę obok, jeśli jest w promieniu 60 m:
--- wtedy postać czeka przy krawężniku, a cel jest przy drodze.
+-- A map target (approximate centre of a building) moved to a learned road next to it, if one is within 60 m:
+-- the ped then waits at the curb and the target is by the road.
 local function attachToRoad(t)
   if t.road then return end
   local r = nearestRoad(t.x, t.y, 60)
@@ -437,7 +435,7 @@ local function loadRoads()
 end
 
 local function saveRoads()
-  local out = {"# ViceJobs: punkty dróg zapamiętane podczas jazdy: x y z krawężnik_x krawężnik_y [prędkość m/s]"}
+  local out = {"# ViceJobs: road points learned while driving: x y z curb_x curb_y [speed m/s]"}
   for _, r in ipairs(ROADS) do
     out[#out + 1] = string.format("%.1f %.1f %.1f %.1f %.1f", r.x, r.y, r.z, r.cx, r.cy) .. (r.sp and string.format(" %d", r.sp) or "")
   end
@@ -454,7 +452,7 @@ local function nearestPlace(p, within)
   return best
 end
 
--- Najbliższy szpital i jego najbliższy punkt (wejście z danych gry albo podjazd zapisany przez gracza).
+-- The nearest hospital and its nearest point (an entrance from game data or a drop-off saved by the player).
 local function nearestHospital(p)
   local best, bd = nil, math.huge
   for i, h in ipairs(HOSPITALS) do
@@ -471,14 +469,14 @@ local function nearestHospital(p)
   return best, bd
 end
 
--- ---- sprawdzanie dróg (PATHFIND::IS_POINT_ON_ROAD) -----------------------------------------------------------
+-- ---- road check (PATHFIND::IS_POINT_ON_ROAD) -----------------------------------------------------------------
 
 local function onRoad(p)
   local r = try("PATHFIND::IS_POINT_ON_ROAD", p, nil)
   return r == true
 end
 
--- Uczy się, czy IS_POINT_ON_ROAD działa w tej grze: pytana tam, gdzie gracz właśnie jedzie po drodze.
+-- Learns whether IS_POINT_ON_ROAD works in this game: asked where the player is driving on a road right now.
 local function calibrateRoadCheck(p)
   if roadCheck.state ~= "unknown" then return end
   if onRoad(p) then roadCheck.yes = roadCheck.yes + 1 else roadCheck.no = roadCheck.no + 1 end
@@ -487,7 +485,7 @@ local function calibrateRoadCheck(p)
   elseif total >= 30 and roadCheck.yes == 0 then roadCheck.state = "broken" end
 end
 
--- Najbliższy punkt jezdni wokół P (w promieniu do 45 m), albo nil.
+-- The nearest road point around P (within 45 m), or nil.
 local function snapToRoad(p, z)
   if roadCheck.state ~= "works" then return nil end
   if onRoad(vec(p.x, p.y, z)) then return vec(p.x, p.y, z) end
@@ -512,7 +510,7 @@ local function learn(now, v)
       or try("ENTITY::IS_ENTITY_IN_AIR", v) then return end
   local p = posOf(v)
   if p.z < 0.3 then return end
-  local near = roadNear(p.x, p.y, 45)   -- droga już zapamiętana: jej prędkość rośnie do najwyższej widzianej (autostrady)
+  local near = roadNear(p.x, p.y, 45)   -- road already learned: its speed rises to the highest seen (highways)
   if near and sp > (near.sp or 0) then
     near.sp, near.fast = round(sp), sp > FAST_ROAD
     roadsDirty = true
@@ -525,9 +523,9 @@ local function learn(now, v)
   roadsDirty = true
 end
 
--- ---- znacznik na mapie (jeden blip, przesuwany) ---------------------------------------------------------------
--- REMOVE_BLIP bierze wskaźnik, którego Lua nie poda: mod ma jeden blip na sesję gry, przesuwa go do celu i chowa
--- (skala 0), gdy nie ma zlecenia. Po "Reload Lua mods" bierze ten sam blip z blip.txt.
+-- ---- map marker (one blip, moved around) --------------------------------------------------------------------
+-- REMOVE_BLIP takes a pointer Lua cannot give: the mod keeps one blip per game session, moves it to the target and hides
+-- it (scale 0) when there is no job. After "Reload Lua mods" it takes the same blip from blip.txt.
 
 local blip = {id = nil, shown = false, failedAt = nil}
 
@@ -544,7 +542,7 @@ local function blipShow(p, icon)
     local id = try("MAP::BLIP_ADD_FOR_COORDS", BLIP_STYLE, at)
     if not id or id == 0 or id == -1 then
       blip.failedAt, blip.id = now, nil
-      vh.log("ViceJobs: gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS -> " .. tostring(id) .. ")")
+      vh.log("ViceJobs: the game created no blip (BLIP_ADD_FOR_COORDS -> " .. tostring(id) .. ")")
       return false
     end
     blip.id, blip.failedAt = id, nil
@@ -574,12 +572,12 @@ local function blipRestore()
 end
 
 -- ---- trasa GPS (waypoint gracza) -----------------------------------------------------------------------------
--- Mod stawia waypoint w celu, a gra wyznacza do niego trasę, jak po zaznaczeniu punktu na mapie. Po zleceniu
--- waypoint jest zdejmowany, ale tylko jeśli to wciąż nasz (gracz mógł postawić własny).
+-- The mod sets a waypoint at the target and the game plans the route, as after marking the map. After the job the
+-- waypoint is removed, but only if it is still ours (the player may have set their own).
 
 local gps = {x = nil, y = nil, failed = false, testUntil = nil}
 
-function gps.mine()  -- czy waypoint w grze to wciąż ten postawiony przez mod (gdy gra nie odpowiada: tak)
+function gps.mine()  -- is the game's waypoint still the one the mod set (when the game does not answer: yes)
   if not gps.x then return false end
   if try("HUD::IS_WAYPOINT_ACTIVE") == false then return false end
   local w = try("MAP::_GET_WAYPOINT_COORDS")
@@ -592,7 +590,7 @@ function gps.set(t, zHint)
   local ok, err = pcall(native, NATIVE_SET_WAYPOINT, t.x + 0.0, t.y + 0.0, z + 0.0, 0)
   if not ok then
     gps.failed = true
-    vh.log("ViceJobs: waypoint nie zadziałał: " .. tostring(err))
+    vh.log("ViceJobs: waypoint failed: " .. tostring(err))
     return false
   end
   gps.x, gps.y = t.x, t.y
@@ -604,10 +602,10 @@ function gps.clear()
   gps.x, gps.y = nil, nil
 end
 
--- ---- komunikaty na ekranie, dźwięki i głos (ViceJobsBank.asi) ----------------------------------------------------
--- GTA VI nie ma natywnych funkcji do rysowania, a Lua nie poda wskaźnika do funkcji mowy, więc mod pisze polecenia do
--- fx.txt, a wtyczka rysuje napisy na środku ekranu (nakładka ViceHooka), gra dźwięki i każe pasażerowi mówić. Bez
--- wtyczki napisy idą jako zwykłe powiadomienia w rogu.
+-- ---- on-screen banners, sounds and voice (ViceJobsBank.asi) ----------------------------------------------------
+-- GTA VI has no drawing natives and Lua cannot pass a pointer to the speech native, so the mod writes commands to
+-- fx.txt and the plugin draws centre-screen banners (ViceHook overlay), plays sounds and makes the passenger speak.
+-- Without the plugin, banners become ordinary corner notifications.
 
 local FX = {seq = 0, lines = {}, shown = {}}
 
@@ -617,10 +615,10 @@ local function fxSend(cmd)
   FX.seq = math.max(FX.seq + 1, math.floor(vh.ticks()) * 16)
   FX.lines[#FX.lines + 1] = FX.seq .. " " .. cmd
   while #FX.lines > 12 do table.remove(FX.lines, 1) end
-  vh.write_file(FX_FILE, "# ViceJobs: polecenia dla ViceJobsBank.asi (numer polecenie)\n" .. table.concat(FX.lines, "\n") .. "\n")
+  vh.write_file(FX_FILE, "# ViceJobs: commands for ViceJobsBank.asi (number command)\n" .. table.concat(FX.lines, "\n") .. "\n")
 end
 
--- Napis na środku ekranu: STYLE info | radio | done | fail | status, tytuł i do dwóch linii.
+-- Centre-screen banner: STYLE info | radio | done | fail | status, a title and up to two lines.
 local function show(style, title, line1, line2, ms)
   local text = title .. (line1 and ("|" .. line1) or "") .. (line2 and ("|" .. line2) or "")
   text = (text:gsub("[\r\n]", " "))
@@ -635,14 +633,14 @@ end
 local function sound(name) if fxReady() then fxSend("sound " .. name) end end
 local function speak(seat, mood) if fxReady() and seat then fxSend("speak " .. seat .. " " .. mood) end end
 
--- ---- postacie (pasażerowie, ranni) ----------------------------------------------------------------------------
--- Lua nie usunie postaci (DELETE_PED bierze wskaźnik), więc mod trzyma najwyżej POOL_MAX postaci i używa ich
--- ponownie: po kursie postać odchodzi, a przy kolejnym zleceniu (gdy jest daleko od gracza) staje w nowym miejscu.
+-- ---- peds (passengers, patients) -----------------------------------------------------------------------------
+-- Lua cannot delete peds (DELETE_PED takes a pointer), so without the plugin the mod keeps at most POOL_MAX peds and
+-- reuses them: after a fare the ped walks away, and on the next job (when far from the player) stands at the new place.
 
 local POOL_MAX = 5
 local pool = {}               -- {ped, busy}
-local leaving = {}            -- postacie wysiadające: {ped, veh, seat, t0, step, to}
-local pedKeys = {}            -- modele przechodniów (init: z listy ViceMenu po nazwie)
+local leaving = {}            -- peds getting out: {ped, veh, seat, t0, step, to}
+local pedKeys = {}            -- passer-by models (init: from ViceMenu's list by name)
 
 local function poolEntry(ped)
   for _, e in ipairs(pool) do if e.ped == ped then return e end end
@@ -654,7 +652,7 @@ local function releasePed(ped)
   if e then e.busy = false end
 end
 
--- Gra tworzy postać ukrytą (IS_ENTITY_VISIBLE: false): mod ją pokazuje, a w trakcie zlecenia pilnuje, żeby została widoczna.
+-- The game creates the ped hidden (IS_ENTITY_VISIBLE: false): the mod shows it and keeps it visible during the job.
 local function showPed(ped)
   if try("ENTITY::IS_ENTITY_VISIBLE", ped) ~= true then try("ENTITY::SET_ENTITY_VISIBLE", ped, true) end
 end
@@ -669,8 +667,8 @@ local function setupPed(ped)
   try("PED::SET_PED_KEEP_TASK", ped, true)
 end
 
--- Wolne postacie daleko od gracza (poza zasięgiem wzroku) usuwa wtyczka (DELETE_ENTITY bierze wskaźnik): każde
--- zlecenie dostaje nową postać losowego modelu. Bez wtyczki postać jest używana ponownie.
+-- Idle peds far from the player (out of sight) are deleted by the plugin (DELETE_ENTITY takes a pointer): every
+-- job gets a new ped of a random model. Without the plugin a ped is reused.
 local function deleteIdlePeds(playerPos)
   if not fxReady() then return end
   for i = #pool, 1, -1 do
@@ -691,37 +689,37 @@ local function acquirePed(at, heading, playerPos)
     if not alive(pool[i].ped) then table.remove(pool, i) end
   end
   deleteIdlePeds(playerPos)
-  for _, e in ipairs(pool) do   -- z wtyczką: ponownie tylko, gdy pula jest pełna (inaczej nowa postać, nowy model)
+  for _, e in ipairs(pool) do   -- with the plugin: reuse only when the pool is full (otherwise a new ped, a new model)
     if not e.busy and dist2(posOf(e.ped), playerPos) > 120 and (not fxReady() or #pool >= POOL_MAX) then
       native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", e.ped, false, false)
       native("ENTITY::SET_ENTITY_COORDS", e.ped, at, false, false, false, false, -1.0)
       try("ENTITY::SET_ENTITY_HEADING", e.ped, heading or 0.0)
       try("ENTITY::SET_ENTITY_VISIBLE", e.ped, true)
       e.busy = true
-      vh.log(string.format("ViceJobs: postać %s użyta ponownie w %.1f %.1f %.1f", tostring(e.ped), at.x, at.y, at.z))
+      vh.log(string.format("ViceJobs: ped %s reused at %.1f %.1f %.1f", tostring(e.ped), at.x, at.y, at.z))
       return e.ped
     end
   end
-  if #pool >= POOL_MAX then vh.log("ViceJobs: pula postaci pełna i zajęta") return nil end
+  if #pool >= POOL_MAX then vh.log("ViceJobs: ped pool full and busy") return nil end
   local keys = shuffle({table.unpack(pedKeys)})
-  if #keys > 1 and keys[1] == lastPedKey then keys[1], keys[2] = keys[2], keys[1] end   -- inny model niż poprzednio
+  if #keys > 1 and keys[1] == lastPedKey then keys[1], keys[2] = keys[2], keys[1] end   -- a different model from last time
   for i = 1, math.min(3, #keys) do
     local ped = vh.spawn_ped(keys[i], at, heading or 0.0)
     if ped then
       setupPed(ped)
       lastPedKey = keys[i]
       pool[#pool + 1] = {ped = ped, busy = true}
-      vh.log(string.format("ViceJobs: postać %s (%s) w %.1f %.1f %.1f, widoczna: %s", tostring(ped),
+      vh.log(string.format("ViceJobs: ped %s (%s) at %.1f %.1f %.1f, visible: %s", tostring(ped),
         vh.model_name(keys[i]) or string.format("0x%X", keys[i]), at.x, at.y, at.z,
         tostring(try("ENTITY::IS_ENTITY_VISIBLE", ped))))
       return ped
     end
-    vh.log(string.format("ViceJobs: gra nie utworzyła postaci 0x%X", keys[i]))
+    vh.log(string.format("ViceJobs: the game created no ped 0x%X", keys[i]))
   end
   return nil
 end
 
--- Miejsce, na którym POSTAĆ siedzi w V (najpierw HINT, potem 0..7), albo nil.
+-- The seat PED sits in in V (HINT first, then 0..7), or nil.
 local function seatOf(ped, v, hint)
   if ped == nil or not exists(v) then return nil end
   if hint and native("VEHICLE::GET_PED_IN_VEHICLE_SEAT", v, hint) == ped then return hint end
@@ -749,8 +747,8 @@ local function walkTo(ped, to)
   else wanderOff(ped) end
 end
 
--- Wysiadanie: zwykłe (z animacją), po 7 s z flagą 16, po 10 s postać stawiana obok pojazdu. Potem idzie do TO (wejście
--- do szpitala, budynek) albo przed siebie.
+-- Getting out: normal (with animation), after 7 s with flag 16, after 10 s the ped is placed next to the vehicle. Then
+-- it walks to TO (hospital entrance, building) or straight ahead.
 local function startLeaving(ped, v, seat, now, to)
   leaving[#leaving + 1] = {ped = ped, veh = v, seat = seat, t0 = now, step = 0, to = to}
   try("TASK::TASK_LEAVE_ANY_VEHICLE", ped, 0, 0)
@@ -786,7 +784,7 @@ local function leavingDone(ped)
   return true
 end
 
--- ---- wybór celów ------------------------------------------------------------------------------------------------
+-- ---- choosing targets ------------------------------------------------------------------------------------------
 
 local recent = {}
 local function remember(p)
@@ -798,7 +796,7 @@ local function wasRecent(p)
   return false
 end
 
--- Autostrada: punkt nauczony przy prędkości powyżej FAST_ROAD (m/s), albo miejsce, które ma taki punkt obok.
+-- Highway: a point learned at a speed above FAST_ROAD (m/s), or a place with such a point next to it.
 local function nearFastRoad(x, y, within)
   local gx, gy = x // 100, y // 100
   for i = -1, 1 do
@@ -811,7 +809,7 @@ local function nearFastRoad(x, y, within)
   return false
 end
 
--- Punkty w pierścieniu [minD, maxD] od FROM: nauczone drogi i miejsca z mapy. noFast: bez autostrad.
+-- Points in the ring [minD, maxD] from FROM: learned roads and map places. noFast: no highways.
 local function ring(from, minD, maxD, noFast)
   local roads, places = {}, {}
   for _, r in ipairs(ROADS) do
@@ -832,11 +830,11 @@ end
 local function describe(t)
   if t.name then return t.name .. (t.area ~= "" and (", " .. t.area) or "") end
   local pl = nearestPlace(t, 600)
-  if pl then return L"przy: " .. pl.name .. (pl.area ~= "" and (", " .. pl.area) or "") end
-  return L"ulica w pobliżu"
+  if pl then return L"near: " .. pl.name .. (pl.area ~= "" and (", " .. pl.area) or "") end
+  return L"nearby street"
 end
 
--- Z dwóch list: droga z prawdopodobieństwem ROADSHARE (jeśli są), inaczej miejsce; ACCEPT(t) może odrzucić kandydata.
+-- From two lists: a road with probability ROADSHARE (if any), otherwise a place; ACCEPT(t) can reject a candidate.
 local function choose(roads, places, accept, roadShare)
   local order
   if #roads > 0 and (#places == 0 or math.random() < (roadShare or 0.6)) then order = {roads, places} else order = {places, roads} end
@@ -860,9 +858,9 @@ local function chooseScene(from)
   return nil
 end
 
--- Klient taksówki: 0,1-0,8 mili od taksówki, nigdy przy autostradzie.
+-- Taxi customer: 0.1-0.8 miles from the taxi, never by a highway.
 local function chooseFare(from)
-  for _, r in ipairs({{TAXI_PICKUP[1], TAXI_PICKUP[2] - 60}, {150, TAXI_PICKUP[2] - 60}}) do  -- 60 m zapasu na dojście do drogi
+  for _, r in ipairs({{TAXI_PICKUP[1], TAXI_PICKUP[2] - 60}, {150, TAXI_PICKUP[2] - 60}}) do  -- 60 m margin for moving onto the road
     local roads, places = ring(from, r[1], r[2], true)
     local t = choose(roads, places, nil, 0.5)
     if t then return t end
@@ -870,8 +868,8 @@ local function chooseFare(from)
   return nil
 end
 
--- Cel kursu: 1-7 mil od miejsca odbioru (krótkie dużo częściej: połowa kursów do ~1,75 mili, 7 mil najrzadziej), zwykle budynek z mapy (podjazd pod
--- niego), nigdy przy autostradzie. Gdy mapa nie ma tak dalekiego celu, najbliższy dostępny.
+-- Fare destination: 1-7 miles from the pickup (short ones much more often: half the fares under ~1.75 miles, 7 miles
+-- the rarest), usually a building from the map (pull up at it), never by a highway. If the map has no target that far, the nearest one.
 local function chooseDestination(from)
   local r0 = math.random()
   local wantMiles = 1 + 6 * r0 * r0 * r0
@@ -891,8 +889,8 @@ local function chooseDestination(from)
   return nil
 end
 
--- Miejsce przy drodze, ale nie na jezdni: od punktu przy krawężniku (albo od jezdni w stronę budynku) dalej od drogi,
--- póki IS_POINT_ON_ROAD mówi "droga". Z: wysokość gracza w pobliżu (świat jest wczytany).
+-- A spot by the road but off the carriageway: from the curb point (or from the road towards the building) away from
+-- the road while IS_POINT_ON_ROAD says "road". Z: the player's height nearby (the world is loaded).
 local function sidewalkSpot(t, z)
   local bx, by, dx, dy
   if t.road then
@@ -905,7 +903,7 @@ local function sidewalkSpot(t, z)
   local n = math.sqrt(dx * dx + dy * dy)
   if n < 0.1 then return vec(bx, by, z) end
   dx, dy = dx / n, dy / n
-  local p = vec(bx + dx * 1.5, by + dy * 1.5, z)   -- krawężnik + 1,5 m (gdy gra nie poda chodnika)
+  local p = vec(bx + dx * 1.5, by + dy * 1.5, z)   -- curb + 1.5 m (when the game gives no sidewalk)
   if t.snapped then p = vec(bx + dx * 3, by + dy * 3, z) end
   if roadCheck.state == "works" then
     for _ = 1, 6 do
@@ -916,7 +914,7 @@ local function sidewalkSpot(t, z)
   return p
 end
 
--- Cel z mapy (nie droga): blisko celu mod szuka jezdni obok budynku (postać staje między jezdnią a budynkiem).
+-- A map target (not a road): near the target the mod looks for the road next to the building (the ped stands between).
 local function snapTarget(t, z)
   if t.road or t.snapped or t.snapTried then return end
   t.snapTried = true
@@ -928,25 +926,25 @@ local function snapTarget(t, z)
   end
 end
 
--- ---- zlecenia ---------------------------------------------------------------------------------------------------
+-- ---- jobs -----------------------------------------------------------------------------------------------------
 
-local job = nil               -- bieżące zlecenie
-local duty = nil              -- dyżur: {kind, veh, since, nextAt}; zlecenia przychodzą same, aż gracz go zakończy
+local job = nil               -- the current job
+local duty = nil              -- duty: {kind, veh, since, nextAt}; ends with the job
 local lastJobEnd = -100000
-local test = nil              -- "Test pasażera" z diagnostyki
+local test = nil              -- "Passenger test" from diagnostics
 local policeIgnored = false
 
-local function est(d) return d * 1.35 / 15 + 15 end   -- przybliżony czas jazdy (s): drogi kręte, ~54 km/h
+local function est(d) return d * 1.35 / 15 + 15 end   -- rough driving time (s): winding roads, ~54 km/h
 
-local build                   -- buduje strony menu (niżej)
+local build                   -- builds the menu pages (below)
 
 local function addHistory(kind, pay, text)
   table.insert(history, 1, string.format("%s|%d|%s", kind, round(pay), (text:gsub("|", "/"))))
   history[13] = nil
 end
 
--- Taksówka: model z TAXI_MODELS i choć jedna część taksówki na aucie (szyld TAXI; kolor bez znaczenia). Zwraca też
--- liczbę części taksówki i to, czy lista części była pełna (odczytana z gry).
+-- Taxi: a model from TAXI_MODELS with at least one taxi part on the car (TAXI sign; colour does not matter). Also
+-- returns the number of taxi parts and whether the part list was complete (read from the game).
 local taxiPartSet = {}
 for key, m in pairs(TAXI_MODELS) do
   taxiPartSet[key] = {}
@@ -958,11 +956,11 @@ local function taxiInfo(v)
   local set = taxiPartSet[key]
   if not set then return false, 0, true end
   local ok, parts, full = pcall(vh.vehicle_parts, v)
-  if not ok or type(parts) ~= "table" then return true, 0, false end  -- nie da się odczytać części: sam model
+  if not ok or type(parts) ~= "table" then return true, 0, false end  -- parts cannot be read: the model alone
   local n = 0
   for _, id in ipairs(parts) do if set[id] then n = n + 1 end end
   if n > 0 then return true, n, full end
-  return not full and #parts == 0, 0, full  -- lista niepełna i pusta: ViceHook nie czyta części tej wersji gry
+  return not full and #parts == 0, 0, full  -- list incomplete and empty: ViceHook cannot read parts of this game version
 end
 
 local function jobVehicleKind(v)
@@ -974,7 +972,7 @@ local function jobVehicleKind(v)
   return nil
 end
 
-local function kindName(k) return k == "amb" and L"Karetka" or L"Taxi" end
+local function kindName(k) return k == "amb" and L"Ambulance" or L"Taxi" end
 
 local function targetIcon()
   if not job then return nil end
@@ -997,7 +995,7 @@ local function nextCallIn(now, first)
   if duty then duty.nextAt = now + (first and math.random(6000, 12000) or math.random(12000, 22000)) end
 end
 
--- Koniec zlecenia. OK: wykonane (PAY: zapłata). Dyżur trwa dalej (chyba że ENDDUTY).
+-- End of a job. OK: done (PAY: the pay). The shift ends too (the next job needs another honk).
 local function finish(ok, text, pay, now, endDuty)
   local j = job
   if not j then return end
@@ -1020,14 +1018,14 @@ local function finish(ok, text, pay, now, endDuty)
   end
   stats.driven = stats.driven + j.driven
   addHistory(j.kind, pay, text)
-  duty = nil   -- kolejne zlecenie dopiero po ponownym klaksonie
-  if not endDuty then show("status", L"Zatrąb, aby przyjąć kolejne zlecenie", nil, nil, 7000) end
+  duty = nil   -- the next job only after another honk
+  if not endDuty then show("status", L"Honk to take the next job", nil, nil, 7000) end
   save()
   if build then build() end
 end
 
 local function fail(text, now, endDuty)
-  show("fail", L"ZLECENIE ANULOWANE", text, nil, 6000)
+  show("fail", L"JOB CANCELLED", text, nil, 6000)
   sound("fail")
   finish(false, text, 0, now, endDuty)
 end
@@ -1040,7 +1038,7 @@ local function startJob(kind, v, now)
     local scene = chooseScene(p)
     if not scene then
       local h, hd = nearestHospital(p)
-      show("status", L"Centrala: brak zgłoszeń w tej okolicy", string.format(L"najbliższy szpital (%s) jest %s stąd", h.name, distText(hd)), nil, 6000)
+      show("status", L"Dispatch: no calls in this area", string.format(L"nearest hospital (%s) is %s away", h.name, distText(hd)), nil, 6000)
       return false
     end
     attachToRoad(scene)
@@ -1053,7 +1051,7 @@ local function startJob(kind, v, now)
     j.straight = scene.d + hd
   else
     local fare = chooseFare(p)
-    if not fare then show("status", L"Centrala: brak klientów w tej okolicy", L"Wróć do miasta.", nil, 5000) return false end
+    if not fare then show("status", L"Dispatch: no customers in this area", L"Head back to the city.", nil, 5000) return false end
     attachToRoad(fare)
     fare.d = dist2(fare, p)
     j.pickup = fare
@@ -1066,14 +1064,14 @@ local function startJob(kind, v, now)
   job = j
   routeTo(j.pickup, p.z)
   sound("radio")
-  show("radio", kind == "amb" and L"CENTRALA → KARETKA" or L"CENTRALA → TAXI", L(j.call) .. ".", L"Miejsce: " .. describe(j.pickup) ..
+  show("radio", kind == "amb" and L"DISPATCH → AMBULANCE" or L"DISPATCH → TAXI", L(j.call) .. ".", L"Location: " .. describe(j.pickup) ..
     " (" .. distText(j.pickup.d) .. ")", 9000)
   if build then build() end
   return true
 end
 
--- Paliwo na dyżurze: wtyczka zostawia z tego, co spaliła gra, tylko FX.fuelFactor (5 razy mniejsze zużycie).
--- Polecenie co 2 s; bez niego wtyczka po 6 s wraca do zwykłego zużycia.
+-- Fuel on duty: the plugin keeps only FX.fuelFactor of what the game burnt (5 times less consumption).
+-- A command every 2 s; without one the plugin goes back to normal consumption after 6 s.
 FX.fuelFactor = 0.2
 function FX.fuel(now, v, isDriver)
   if not (duty and v and v == duty.veh and isDriver and fxReady()) or now < (FX.fuelAt or 0) then return end
@@ -1082,8 +1080,8 @@ function FX.fuel(now, v, isDriver)
   if a then fxSend(string.format("fuel %s %s %.2f", a, b, FX.fuelFactor)) end
 end
 
--- Chodnik od gry: wtyczka pyta GET_SAFE_COORD_FOR_PED (tylko chodnik), gdy gracz jest ~280 m od klienta;
--- odpowiedź w safe.txt: "<id> 1 x y z" albo "<id> 0".
+-- Sidewalk from the game: the plugin asks GET_SAFE_COORD_FOR_PED (pavement only) when the player is ~280 m from the
+-- customer; the answer is in safe.txt: "<id> 1 x y z" or "<id> 0".
 function FX.askPavement(j, v)
   if j.safeId or j.ped or j.virtual or not S.realPeds or not fxReady() then return end
   local vp = posOf(v)
@@ -1108,22 +1106,22 @@ function FX.pavement(j)
   return nil
 end
 
--- Postać na miejscu odbioru, gdy gracz jest blisko (świat wczytany): staje na chodniku, a waypoint idzie na nią.
+-- The ped at the pickup when the player is near (world loaded): stands on the sidewalk, and the waypoint moves to it.
 local function preparePassenger(j, v)
   if j.ped or j.virtual or j.pedTried then return end
   local paved = j.safeId and FX.pavement(j)
-  if paved == nil and j.safeId and vh.ticks() - j.safeAt < 1500 then return end   -- czeka chwilę na wtyczkę
+  if paved == nil and j.safeId and vh.ticks() - j.safeAt < 1500 then return end   -- waits a moment for the plugin
   j.pedTried = true
   local vp = posOf(v)
   snapTarget(j.pickup, vp.z)
   if not S.realPeds then j.virtual = true return end
-  if not (j.pickup.road or j.pickup.snapped) then j.sideSpawn = true return end  -- nie wiadomo, gdzie chodnik: przy aucie
+  if not (j.pickup.road or j.pickup.snapped) then j.sideSpawn = true return end  -- sidewalk unknown: next to the car
   local spot = paved or sidewalkSpot(j.pickup, (j.pickup.z or vp.z) + 0.3)
-  vh.log(string.format("ViceJobs: miejsce klienta %.1f %.1f %.1f (%s)", spot.x, spot.y, spot.z,
-    paved and "chodnik od gry" or "obok drogi"))
+  vh.log(string.format("ViceJobs: customer spot %.1f %.1f %.1f (%s)", spot.x, spot.y, spot.z,
+    paved and "sidewalk from the game" or "beside the road"))
   j.pickSpot = {x = spot.x, y = spot.y, z = spot.z}
   routeTo(j.pickSpot, vp.z)
-  local heading = math.atan(j.pickup.y - spot.y, j.pickup.x - spot.x) - math.pi / 2  -- twarzą do jezdni
+  local heading = math.atan(j.pickup.y - spot.y, j.pickup.x - spot.x) - math.pi / 2  -- facing the road
   local ped = acquirePed(spot, heading, vp)
   if not ped then j.virtual = true return end
   j.ped = ped
@@ -1140,21 +1138,21 @@ local function boarded(j, now)
   local z = posOf(j.veh).z
   if j.kind == "taxi" then
     local dest = chooseDestination(j.pickup)
-    if not dest then fail(L"Klient zmienił zdanie: brak drogi do celu.", now) return end
+    if not dest then fail(L"The customer changed their mind: no route to the destination.", now) return end
     j.dest = dest
     remember(dest)
     dest.radius = 30
     j.tripStraight = dist2(j.pickup, dest)
     j.estDrop = est(j.tripStraight)
     j.deadline = now + (j.estDrop * 2.5 + 90) * 1000
-    show("info", L"Klient wsiadł", string.format(L"Kurs do: %s (%s)", describe(dest),
-      (string.format(L"%.1f mili", j.tripStraight / MILE):gsub("(%d)%.(%d)", LANG.code == "en" and "%1.%2" or "%1,%2"))), nil, 5000)
+    show("info", L"Customer on board", string.format(L"Trip to: %s (%s)", describe(dest),
+      (string.format(L"%.1f mi", j.tripStraight / MILE):gsub("(%d)%.(%d)", LANG.code == "en" and "%1.%2" or "%1,%2"))), nil, 5000)
     speak(j.seat, "greet")
     sound("start")
   else
     j.deadline = nil
     j.decayAfter = now + (j.estDrop * 1.6 + 30) * 1000
-    show("info", L"Ranny na pokładzie", string.format(L"Jedź do: %s. Stan pacjenta: 100%%", j.dest.name), nil, 5000)
+    show("info", L"Patient on board", string.format(L"Drive to: %s. Patient condition: 100%%", j.dest.name), nil, 5000)
   end
   routeTo(j.dest, z)
   if build then build() end
@@ -1169,7 +1167,7 @@ local function updateBoarding(j, v, now)
     end
     return
   end
-  if j.sideSpawn and not j.ped and not j.virtual then   -- postać wychodzi zza auta, gdy gracz stanął
+  if j.sideSpawn and not j.ped and not j.virtual then   -- the ped comes from behind the car once the player stops
     j.ped = acquirePed(offset(v, 3.0, -1.0, 0.0), 0.0, posOf(v))
     if not j.ped then j.virtual = true end
   end
@@ -1183,24 +1181,24 @@ local function updateBoarding(j, v, now)
     if at then j.seat = at boarded(j, now) return end
   end
   if not j.enterAt then
-    j.seat = freeSeat(v, j.kind == "amb" and {1, 2, 0} or {2, 1, 0})   -- karetka: z tyłu (tylne drzwi)
+    j.seat = freeSeat(v, j.kind == "amb" and {1, 2, 0} or {2, 1, 0})   -- ambulance: at the back (rear doors)
     if not j.seat then wanderOff(j.ped) j.ped, j.virtual = nil, true return end
     try("TASK::TASK_ENTER_VEHICLE", j.ped, v, 20000, j.seat, 1.0, 1)
     j.enterAt = now
-    vh.log(string.format("ViceJobs: postać %s wsiada na miejsce %d", tostring(j.ped), j.seat))
+    vh.log(string.format("ViceJobs: ped %s gets into seat %d", tostring(j.ped), j.seat))
   elseif not j.warped and now - j.enterAt > 22000 then
-    vh.log("ViceJobs: postać nie wsiadła w 22 s: SET_PED_INTO_VEHICLE")
+    vh.log("ViceJobs: the ped did not get in within 22 s: SET_PED_INTO_VEHICLE")
     try("PED::SET_PED_INTO_VEHICLE", j.ped, v, j.seat)
     j.warped = now
   elseif j.warped and now - j.warped > 3000 then
-    vh.log("ViceJobs: postać nie usiadła w pojeździe; kurs bez niej")
+    vh.log("ViceJobs: the ped did not sit in the vehicle; the job goes on without it")
     wanderOff(j.ped)
     j.ped, j.virtual = nil, true
     boarded(j, now)
   end
 end
 
--- Zapłata za karetkę: 200 $ + szybkość (do 110) + dystans (do 90) + stan pacjenta (do 100); pacjent w 100 %: x2.
+-- Ambulance pay: $200 + speed (up to 110) + distance (up to 90) + patient condition (up to 100); patient at 100 %: x2.
 local function ambulancePay(j, now)
   if j.damage >= AMB_PAY.heavy then return 0, nil end
   local elapsed = math.max(1, (now - j.t0 - j.waitMs) / 1000)
@@ -1216,8 +1214,8 @@ local function ambulancePay(j, now)
   return total, parts
 end
 
--- Taksówka: 10 $ + 22 $ za milę (prosto od odbioru do celu). Stłuczki w trakcie kursu obniżają zapłatę, najwyżej do
--- 30 % (nigdy do zera); napiwek do 30 % tylko za szybki kurs bez stłuczek.
+-- Taxi: $10 + $22 per mile (straight from pickup to destination). Collisions during the fare lower the pay, at most to
+-- 30 % (never to zero); a tip of up to 30 % only for a quick fare without collisions.
 local function taxiPay(j, now)
   local hit = math.max(0, j.damage - (j.loadDamage or 0))
   local miles = j.tripStraight / MILE
@@ -1230,7 +1228,7 @@ local function taxiPay(j, now)
   return math.max(1, round(fare + tip)), {fare = round(fare), tip = round(tip), share = share}
 end
 
--- Na miejscu: pasażer wysiada (animacja) i idzie do szpitala albo budynku; potem zapłata.
+-- On arrival: the passenger gets out (animation) and walks to the hospital or building; then the pay.
 local function arrive(j, now)
   j.phase = "dropoff"
   j.dropAt = now
@@ -1248,26 +1246,26 @@ local function complete(j, now)
   if j.kind == "amb" then
     local pay, parts = ambulancePay(j, now)
     if pay > 0 then
-      show("done", L"ZLECENIE WYKONANE", "+" .. money(pay), parts.bonus and L"Premia x2: pacjent dowieziony w 100%" or
-        string.format(L"Pacjent przekazany (stan %d%%)", round(j.condition)), 7000)
+      show("done", L"JOB COMPLETE", "+" .. money(pay), parts.bonus and L"x2 bonus: patient delivered at 100%" or
+        string.format(L"Patient handed over (condition %d%%)", round(j.condition)), 7000)
       sound("done")
-      finish(true, L"Pacjent dowieziony: " .. j.dest.name, pay, now)
+      finish(true, L"Patient delivered: " .. j.dest.name, pay, now)
     else
-      show("fail", L"PACJENT DOWIEZIONY", L"Brak zapłaty", string.format(L"karetka mocno uszkodzona (%d%%)", round(j.damage * 100)), 6000)
+      show("fail", L"PATIENT DELIVERED", L"No pay", string.format(L"ambulance badly damaged (%d%%)", round(j.damage * 100)), 6000)
       sound("fail")
-      finish(true, L"Dowieziony, karetka uszkodzona", 0, now)
+      finish(true, L"Delivered, ambulance damaged", 0, now)
     end
   else
     local pay, parts = taxiPay(j, now)
-    local why = parts.share < 1 and string.format(L"stłuczki: zapłata %d%%", round(parts.share * 100))
-      or (parts.tip > 0 and (L"napiwek " .. money(parts.tip)) or L"bez napiwku")
-    show("done", L"KURS ZAKOŃCZONY", "+" .. money(pay), why, 7000)
+    local why = parts.share < 1 and string.format(L"collisions: pay %d%%", round(parts.share * 100))
+      or (parts.tip > 0 and (L"tip " .. money(parts.tip)) or L"no tip")
+    show("done", L"FARE COMPLETE", "+" .. money(pay), why, 7000)
     sound("done")
-    finish(true, L"Kurs: " .. describe(j.dest), pay, now)
+    finish(true, L"Fare: " .. describe(j.dest), pay, now)
   end
 end
 
--- Uderzenia: pacjent traci stan (komunikat przy zmianie), pasażer krzyczy albo klnie.
+-- Hits: the patient loses condition (a message on each change), the passenger screams or swears.
 local function onHit(j, now, step)
   if j.phase ~= "to_drop" then return end
   if not j.lastSpeech or now - j.lastSpeech > 5000 then
@@ -1282,7 +1280,7 @@ local function onHit(j, now, step)
   if j.kind == "taxi" and (not j.lastPayNote or now - j.lastPayNote > 4000) and step > 0.004 then
     j.lastPayNote = now
     local share = math.max(TAXI_PAY.floor, 1 - (j.damage - (j.loadDamage or 0)) * TAXI_PAY.perDamage)
-    show("status", L"Klient niezadowolony", string.format(L"zapłata za kurs: %d%%", round(share * 100)), nil, 3500)
+    show("status", L"Unhappy customer", string.format(L"fare pay: %d%%", round(share * 100)), nil, 3500)
   end
 end
 
@@ -1293,13 +1291,13 @@ local function updateCondition(j, now)
   local shown = j.shownCondition
   local c = math.floor(j.condition + 0.5)
   if c < shown and (shown - c >= 3 or (now - (j.conditionAt or 0) > 1500 and c < shown)) then
-    show("status", string.format(L"Stan pacjenta: %d%% → %d%%", shown, c), nil, nil, 3500)
+    show("status", string.format(L"Patient condition: %d%% → %d%%", shown, c), nil, nil, 3500)
     sound("status")
     j.shownCondition, j.conditionAt = c, now
   end
 end
 
-local function keepRoute(j, v, now)  -- gra zdejmuje waypoint po dojechaniu albo gracz go zdjął: przywróć, jeśli daleko
+local function keepRoute(j, v, now)  -- the game removes the waypoint on arrival, or the player removed it: restore it when far
   if now < (j.gpsCheckAt or 0) then return end
   j.gpsCheckAt = now + 5000
   local t = currentTarget()
@@ -1312,10 +1310,10 @@ end
 local function updateJob(now, p, v, isDriver)
   local j = job
   if j.ped and now >= (j.visibleAt or 0) then j.visibleAt = now + 1000 showPed(j.ped) end
-  if not alive(p) then fail(L"Zginąłeś. Zlecenie przepadło.", now, true) return end
-  if not exists(j.veh) or native("ENTITY::IS_ENTITY_DEAD", j.veh) then fail(L"Pojazd zniszczony.", now, true) return end
+  if not alive(p) then fail(L"You died. The job is lost.", now, true) return end
+  if not exists(j.veh) or native("ENTITY::IS_ENTITY_DEAD", j.veh) then fail(L"Vehicle destroyed.", now, true) return end
   if j.kind == "taxi" and wanted(p) then
-    fail(L"Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.", now)
+    fail(L"You are wanted. The customer got out and called another taxi.", now)
     return
   end
   if j.phase == "dropoff" then
@@ -1326,15 +1324,15 @@ local function updateJob(now, p, v, isDriver)
   if not inJobCar then
     if not j.outAt then
       j.outAt = now
-      show("status", L"Wróć za kierownicę w ciągu 45 s", L"inaczej zlecenie przepadnie", nil, 5000)
+      show("status", L"Get back behind the wheel within 45 s", L"or the job will be lost", nil, 5000)
     elseif now - j.outAt > 45000 then
-      fail(L"Opuściłeś pojazd.", now, true)
+      fail(L"You left the vehicle.", now, true)
     end
     return
   end
   j.outAt = nil
 
-  -- dystans i uszkodzenia
+  -- distance and damage
   local here = posOf(v)
   local step = dist2(here, j.lastPos)
   if step < 200 then j.driven = j.driven + step end
@@ -1348,9 +1346,9 @@ local function updateJob(now, p, v, isDriver)
 
   if j.deadline and now > j.deadline then
     if j.phase == "to_drop" then
-      fail(L"Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.", now)
+      fail(L"The customer gave up: the trip took too long. They left without paying.", now)
     else
-      fail(j.kind == "amb" and L"Za późno: rannego zabrała inna karetka." or L"Za późno: klient wezwał inną taksówkę.", now)
+      fail(j.kind == "amb" and L"Too late: another ambulance took the patient." or L"Too late: the customer called another taxi.", now)
     end
     return
   end
@@ -1371,7 +1369,7 @@ local function updateJob(now, p, v, isDriver)
     if j.ped and not j.virtual and not seatedIn(j.ped, v, j.seat) then
       j.outOfSeat = j.outOfSeat or now
       if now - j.outOfSeat > 3000 then
-        fail(j.kind == "amb" and L"Pacjent wypadł z karetki!" or L"Klient wysiadł w trakcie kursu.", now)
+        fail(j.kind == "amb" and L"The patient fell out of the ambulance!" or L"The customer got out during the trip.", now)
         return
       end
     else
@@ -1379,7 +1377,7 @@ local function updateJob(now, p, v, isDriver)
     end
     if j.kind == "amb" then
       updateCondition(j, now)
-      if j.condition <= 0 then fail(L"Pacjent zmarł w transporcie.", now) return end
+      if j.condition <= 0 then fail(L"The patient died in transport.", now) return end
     end
     local d = dist2(here, j.dest)
     if d < 150 and not j.nearDest then
@@ -1395,25 +1393,25 @@ local function updateJob(now, p, v, isDriver)
   keepRoute(j, v, now)
 end
 
--- ---- dyżur, klakson i centrala ------------------------------------------------------------------------------------
--- Klakson w karetce albo taksówce włącza dyżur: zgłoszenia przychodzą same. Przytrzymanie klaksonu przez 3 s kończy
--- zlecenie i dyżur.
+-- ---- duty, horn and dispatch ----------------------------------------------------------------------------------
+-- The horn in an ambulance or taxi starts duty: a call comes by itself. Holding the horn for 3 s ends the job
+-- and the duty.
 
-local hold = {used = -1, padDown = false, padSince = 0, pending = false, last = -100000, hintShown = false}  -- klakson
+local hold = {used = -1, padDown = false, padSince = 0, pending = false, last = -100000, hintShown = false}  -- horn
 
 local function horn(source)
   local now = vh.ticks()
-  if now - hold.last < 700 then return end   -- klawisz i pad naraz (VODKA: N to L3)
+  if now - hold.last < 700 then return end   -- key and pad together (VODKA: N is L3)
   hold.last = now
   hold.pending = source
 end
 
 local function endDuty(now, why)
   if job then
-    fail(why or L"Anulowałeś zlecenie.", now, true)
+    fail(why or L"You cancelled the job.", now, true)
   elseif duty then
     duty = nil
-    show("info", L"ZLECENIA WYŁĄCZONE", why or L"Zakończyłeś dyżur.", nil, 4000)
+    show("info", L"JOBS OFF", why or L"You ended your shift.", nil, 4000)
     sound("fail")
     if build then build() end
   end
@@ -1422,14 +1420,14 @@ end
 local function startDuty(kind, v, now)
   duty = {kind = kind, veh = v, since = now}
   nextCallIn(now, true)
-  show("info", kind == "amb" and L"ZLECENIA KARETKI WŁĄCZONE" or L"ZLECENIA TAXI WŁĄCZONE", L"Czekaj na zgłoszenie z centrali.",
-    L"Przytrzymaj klakson 3 s, aby zakończyć.", 6000)
+  show("info", kind == "amb" and L"AMBULANCE JOBS ON" or L"TAXI JOBS ON", L"Wait for a call from dispatch.",
+    L"Hold the horn for 3 s to stop.", 6000)
   sound("start")
   if build then build() end
 end
 
--- Za kierownicą taksówki z listem gończym: napis stoi na ekranie przez cały czas (wtyczka przedłuża ten sam
--- baner bez ponownego wjazdu). Bez wtyczki: powiadomienie co 10 s.
+-- Behind the wheel of a taxi while wanted: the notice stays on screen all the time (the plugin extends the same
+-- banner without sliding it in again). Without the plugin: a notification every 10 s.
 local function updateWantedNotice(now, p, v, isDriver)
   local on = v ~= nil and isDriver and not (job and job.kind == "amb") and wanted(p)
   if on and hold.kindVeh ~= v then hold.kindVeh, hold.kindVal = v, jobVehicleKind(v) end
@@ -1437,15 +1435,15 @@ local function updateWantedNotice(now, p, v, isDriver)
   if not on then hold.wantedAt = nil return end
   if hold.wantedAt and now < hold.wantedAt then return end
   hold.wantedAt = now + (fxReady() and 1000 or 10000)
-  show("status", L"ZLECENIA NIE DZIAŁAJĄ", L"gdy jesteś poszukiwany przez policję", nil, fxReady() and 2500 or 5000)
+  show("status", L"JOBS UNAVAILABLE", L"while you are wanted by the police", nil, fxReady() and 2500 or 5000)
 end
 
 local function handleHorn(now, p, v, isDriver)
   local source = hold.pending
   hold.pending = false
-  if job or duty then return end   -- dyżur trwa: krótki klakson nic nie robi (koniec: przytrzymanie 3 s)
+  if job or duty then return end   -- on duty: a short honk does nothing (end: hold 3 s)
   if not v or not isDriver then
-    if source == "menu" then say(L"[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.") end
+    if source == "menu" then say(L"[ViceJobs] Get into an ambulance or a taxi as the driver.") end
     return
   end
   if now - lastJobEnd < 2000 then return end
@@ -1454,15 +1452,15 @@ local function handleHorn(now, p, v, isDriver)
     if source == "menu" or not hold.hintShown then
       hold.hintShown = true
       if taxiPartSet[vh.model_key(v)] then
-        say(L"[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).")
+        say(L"[ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).")
       else
-        say(L"[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).")
+        say(L"[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).")
       end
     end
     return
   end
   if wanted(p) then
-    if kind ~= "taxi" then show("fail", L"Centrala: brak zleceń", L"Jesteś poszukiwany przez policję.", nil, 5000) end
+    if kind ~= "taxi" then show("fail", L"Dispatch: no jobs", L"You are wanted by the police.", nil, 5000) end
     sound("fail")
     return
   end
@@ -1470,7 +1468,7 @@ local function handleHorn(now, p, v, isDriver)
   startDuty(kind, v, now)
 end
 
--- Przytrzymany klakson: z input.txt wtyczki (klawisz i L3), a bez niej z PAD::IS_CONTROL_PRESSED.
+-- Horn held: from the plugin's input.txt (key and L3), without it from PAD::IS_CONTROL_PRESSED.
 local function hornHeld(now)
   if Bank.alive then
     local text = vh.read_file(INPUT_FILE)
@@ -1486,13 +1484,13 @@ local function updateDuty(now, p, v, isDriver)
   local d = duty
   if not exists(d.veh) or native("ENTITY::IS_ENTITY_DEAD", d.veh) then
     duty = nil
-    show("fail", L"ZLECENIA WYŁĄCZONE", L"Pojazd zniszczony.", nil, 5000)
+    show("fail", L"JOBS OFF", L"Vehicle destroyed.", nil, 5000)
     if build then build() end
     return
   end
   if v ~= d.veh or not isDriver then
     if not d.outAt then d.outAt = now
-    elseif now - d.outAt > 45000 then endDuty(now, L"Opuściłeś pojazd.") end
+    elseif now - d.outAt > 45000 then endDuty(now, L"You left the vehicle.") end
     return
   end
   d.outAt = nil
@@ -1500,7 +1498,7 @@ local function updateDuty(now, p, v, isDriver)
   if wanted(p) then
     if not d.wantedShown and d.kind ~= "taxi" then
       d.wantedShown = true
-      show("status", L"Centrala wstrzymuje zgłoszenia", L"jesteś poszukiwany", nil, 4000)
+      show("status", L"Dispatch is holding calls", L"you are wanted", nil, 4000)
     end
     d.nextAt = math.max(d.nextAt, now + 5000)
     return
@@ -1511,7 +1509,7 @@ local function updateDuty(now, p, v, isDriver)
   end
 end
 
--- Karetka w trakcie zlecenia jedzie "na sygnale": policja ją ignoruje (jak "Police ignore you" w ViceMenu).
+-- An ambulance on a job drives "with sirens": the police ignore it (like "Police ignore you" in ViceMenu).
 local function updatePolice(p)
   local on = job ~= nil and job.kind == "amb"
   if on then
@@ -1525,11 +1523,11 @@ local function updatePolice(p)
 end
 
 local function cancelJob(now)
-  if not job and not duty then say(L"[ViceJobs] Nie masz zlecenia ani dyżuru.") return end
-  endDuty(now or vh.ticks(), L"Anulowałeś zlecenie.")
+  if not job and not duty then say(L"[ViceJobs] You have no job or shift.") return end
+  endDuty(now or vh.ticks(), L"You cancelled the job.")
 end
 
--- ---- test pasażera (diagnostyka) --------------------------------------------------------------------------------
+-- ---- passenger test (diagnostics) ------------------------------------------------------------------------------
 
 local Test = {}
 function Test.update(now)
@@ -1538,16 +1536,16 @@ function Test.update(now)
   if not alive(t.ped) or not exists(t.veh) then test = nil return end
   if not t.seated and seatedIn(t.ped, t.veh, t.seat) then
     t.seated = now
-    say(string.format(L"[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).", t.seat, (now - t.t0) / 1000))
+    say(string.format(L"[Test] The ped sat in seat %d after %.1f s (TASK_ENTER_VEHICLE works).", t.seat, (now - t.t0) / 1000))
   end
   if not t.seated and not t.warped and now - t.t0 > 22000 then
     try("PED::SET_PED_INTO_VEHICLE", t.ped, t.veh, t.seat)
     t.warped = now
-    say(L"[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).")
+    say(L"[Test] The ped did not get in within 22 s: moving them inside (SET_PED_INTO_VEHICLE).")
   end
   if (t.seated and now - t.seated > 6000) or (t.warped and now - t.warped > 6000) then
-    if seatedIn(t.ped, t.veh, t.seat) then startLeaving(t.ped, t.veh, t.seat, now, nil) say(L"[Test] Postać wysiada.")
-    else wanderOff(t.ped) say(L"[Test] Postać nie siedzi w pojeździe: odchodzi.") end
+    if seatedIn(t.ped, t.veh, t.seat) then startLeaving(t.ped, t.veh, t.seat, now, nil) say(L"[Test] The ped gets out.")
+    else wanderOff(t.ped) say(L"[Test] The ped is not in the vehicle: walking away.") end
     test = nil
   end
 end
@@ -1555,33 +1553,33 @@ end
 function Test.start()
   local p = me()
   local v = p and vehicleOf(p)
-  if not v then say(L"[Test] Wsiądź do pojazdu jako kierowca.") return end
-  if job or test then say(L"[Test] Najpierw zakończ zlecenie.") return end
+  if not v then say(L"[Test] Get into a vehicle as the driver.") return end
+  if job or test then say(L"[Test] Finish the job first.") return end
   local ped = acquirePed(offset(v, 3.0, -1.0, 0.0), 0.0, posOf(v))
-  if not ped then say(L"[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).") return end
+  if not ped then say(L"[Test] The game did not create the ped (details in ViceHook.log).") return end
   local seat = freeSeat(v, {2, 1, 0})
-  if not seat then wanderOff(ped) say(L"[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).") return end
+  if not seat then wanderOff(ped) say(L"[Test] No free seat (IS_VEHICLE_SEAT_FREE).") return end
   try("TASK::TASK_ENTER_VEHICLE", ped, v, 20000, seat, 1.0, 1)
   test = {ped = ped, veh = v, seat = seat, t0 = vh.ticks()}
-  say(string.format(L"[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.", tostring(ped), seat))
+  say(string.format(L"[Test] Ped %s next to the vehicle gets into seat %d. Stay still.", tostring(ped), seat))
 end
 
--- ---- wypłaty: przelewy do gry przez ViceJobsBank.asi ------------------------------------------------------------
--- Lua nie sięga pieniędzy w grze, więc zapłatę wpisuje do bank_requests.txt, a wtyczka ViceJobsBank.asi (C++, obok
--- ViceMenu.asi) wpłaca ją na BuckMe albo do gotówki kodem samej gry i odpisuje w bank_results.txt. Każdy przelew ma
--- własny numer, a wtyczka prowadzi dziennik: żaden przelew nie wyjdzie dwa razy. Bez wtyczki zarobki czekają.
+-- ---- payouts: transfers into the game through ViceJobsBank.asi ------------------------------------------------
+-- Lua cannot reach money in the game, so the pay goes into bank_requests.txt, and the ViceJobsBank.asi plugin (C++,
+-- next to ViceMenu.asi) pays it to BuckMe or cash with the game's own code and answers in bank_results.txt. Every
+-- transfer has its own id and the plugin keeps a journal: no transfer goes out twice. Without the plugin, pay waits.
 
 do
   local REASONS = {
-    unsupported = L"wtyczka działa tylko z GTA VI 1.0.2.1",
-    faulted = L"błąd w kodzie gry, wypłaty wyłączone do restartu gry",
-    ["no-cash-item"] = L"brak konta, na które można wpłacić",
-    ["at-limit"] = L"portfel jest pełny",
-    invalid = L"gra nie przyjęła tej kwoty",
-    refused = L"gra odrzuciła wypłatę",
-    ["no-own-wallet"] = L"ta postać nie ma własnego portfela",
+    unsupported = L"the plugin works only with GTA VI 1.0.2.1",
+    faulted = L"error in game code, payouts off until the game restarts",
+    ["no-cash-item"] = L"no account to pay into",
+    ["at-limit"] = L"the wallet is full",
+    invalid = L"the game did not accept this amount",
+    refused = L"the game rejected the payout",
+    ["no-own-wallet"] = L"this character has no wallet of its own",
   }
-  function Bank.targetName(t) return t == "cash" and L"gotówka" or "BuckMe" end
+  function Bank.targetName(t) return t == "cash" and L"cash" or "BuckMe" end
 
   local function newId()
     Bank.seq = Bank.seq + 1
@@ -1589,7 +1587,7 @@ do
   end
 
   local function writeRequests()
-    local out = {"# ViceJobs: przelewy czekające na wtyczkę ViceJobsBank.asi (numer kwota cel)"}
+    local out = {"# ViceJobs: transfers waiting for the ViceJobsBank.asi plugin (id amount target)"}
     for _, t in ipairs(Bank.list) do
       if t.state == "pending" then out[#out + 1] = string.format("%s %d %s", t.id, t.amount, t.target) end
     end
@@ -1605,7 +1603,7 @@ do
     return n, sum, failed
   end
 
-  local function trim()  -- w zapisie: czekające, nieudane i 10 ostatnich zaksięgowanych
+  local function trim()  -- kept: pending, failed and the last 10 booked
     local done = 0
     for i = #Bank.list, 1, -1 do
       if Bank.list[i].state == "done" then
@@ -1635,7 +1633,7 @@ do
     end
     writeRequests()
     save()
-    say(n > 0 and string.format(L"[Bank] Ponawiam %d przelew(y).", n) or L"[Bank] Nie ma nieudanych przelewów.")
+    say(n > 0 and string.format(L"[Bank] Retrying %d transfer(s).", n) or L"[Bank] No failed transfers.")
     if build then build() end
   end
 
@@ -1672,16 +1670,16 @@ do
         if after then
           t.state, t.info = "done", where
           stats.paid = stats.paid + t.amount
-          local to = where:find("^cash%+bank") and L"gotówka i BuckMe" or (where:find("^bank") and "BuckMe" or L"gotówka")
-          say(string.format(L"[Bank] %s: przelew %s zaksięgowany (saldo %s).", to, money(t.amount), money(tonumber(after))))
-          if where == "bank-cash-full" then say(L"[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.")
-          elseif where == "bank-cash-failed" then say(L"[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.")
-          elseif where == "cash+bank" then say(L"[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.")
-          elseif where == "cash-partial" then say(L"[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.") end
+          local to = where:find("^cash%+bank") and L"cash and BuckMe" or (where:find("^bank") and "BuckMe" or L"cash")
+          say(string.format(L"[Bank] %s: transfer %s booked (balance %s).", to, money(t.amount), money(tonumber(after))))
+          if where == "bank-cash-full" then say(L"[Bank] Cash would go over $20,000 (game limit), so the payment went to BuckMe.")
+          elseif where == "bank-cash-failed" then say(L"[Bank] The game did not accept cash, so the payment went to BuckMe.")
+          elseif where == "cash+bank" then say(L"[Bank] The wallet reached $20,000 (game limit): the rest went to BuckMe.")
+          elseif where == "cash-partial" then say(L"[Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.") end
         else
           local reason = r:match("^fail (%S+)$") or "error"
           t.state, t.info = "failed", reason
-          say(string.format(L"[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).", money(t.amount),
+          say(string.format(L"[Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).", money(t.amount),
             REASONS[reason] or reason))
         end
         changed = true
@@ -1705,7 +1703,7 @@ do
         for _, t in ipairs(Bank.list) do if t.state == "pending" then oldest = math.min(oldest, t.queuedAt or now) end end
         if now - oldest > 20000 then
           Bank.warnedAt = now
-          say(string.format(L"[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.", money(sum)))
+          say(string.format(L"[Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.", money(sum)))
         end
       end
     end
@@ -1714,11 +1712,11 @@ do
 
   function Bank.line()
     local pending, sum, failed = Bank.pending()
-    local tail = (pending > 0 and (L" | czeka " .. money(sum)) or "") .. (failed > 0 and (L" | nieudane: " .. failed) or "")
-    if not Bank.alive then return string.format(L"Wypłaty na %s: wtyczka ViceJobsBank nie działa", Bank.targetName(S.payTo)) .. tail end
-    if Bank.state == "waiting" then return string.format(L"Wypłaty na %s: wtyczka czeka, aż postać będzie w grze", Bank.targetName(S.payTo)) .. tail end
-    if Bank.state ~= "ready" then return L"Wypłaty: wtyczka nieaktywna (" .. (Bank.why ~= "" and Bank.why or Bank.state) .. ")" .. tail end
-    return string.format(L"Wypłaty na %s | BuckMe %s, gotówka %s%s", Bank.targetName(S.payTo),
+    local tail = (pending > 0 and (L" | waiting " .. money(sum)) or "") .. (failed > 0 and (L" | failed: " .. failed) or "")
+    if not Bank.alive then return string.format(L"Payouts to %s: the ViceJobsBank plugin is not running", Bank.targetName(S.payTo)) .. tail end
+    if Bank.state == "waiting" then return string.format(L"Payouts to %s: the plugin is waiting for the character to be in game", Bank.targetName(S.payTo)) .. tail end
+    if Bank.state ~= "ready" then return L"Payouts: plugin inactive (" .. (Bank.why ~= "" and Bank.why or Bank.state) .. ")" .. tail end
+    return string.format(L"Payouts to %s | BuckMe %s, cash %s%s", Bank.targetName(S.payTo),
       Bank.bank >= 0 and money(Bank.bank) or "?", Bank.cash >= 0 and money(Bank.cash) or "?", tail)
   end
 
@@ -1726,21 +1724,21 @@ do
     Bank.readStatus(vh.ticks())
     local pending, sum, failed = Bank.pending()
     if not Bank.alive then
-      say(L"[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.")
+      say(L"[Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.")
     else
-      say(string.format(L"[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s", tostring(Bank.version),
+      say(string.format(L"[Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s", tostring(Bank.version),
         Bank.state, Bank.why ~= "" and (" (" .. Bank.why .. ")") or "", Bank.bank >= 0 and money(Bank.bank) or "?",
-        Bank.cash >= 0 and money(Bank.cash) or "?", Bank.credit and "tak" or "nie"))
+        Bank.cash >= 0 and money(Bank.cash) or "?", Bank.credit and L"yes" or L"no"))
     end
-    say(string.format(L"[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.", pending, money(sum), failed, money(stats.paid)))
+    say(string.format(L"[Bank] Waiting %d (%s), failed %d, paid in total %s.", pending, money(sum), failed, money(stats.paid)))
   end
 end
 
 -- ---- menu -------------------------------------------------------------------------------------------------------
 
-local UI = {}            -- strony menu i diagnostyka
+local UI = {}            -- menu pages and diagnostics
 
--- Strona menu, której funkcje (akcje, przełączniki, wybory) przechodzą przez safe().
+-- A menu page whose callbacks (actions, toggles, choices) go through safe().
 local function guard(page)
   local g = {page = page}
   function g:action(label, f) page:action(label, safe(f)) end
@@ -1758,7 +1756,7 @@ local function setHornKey(key)
   if old ~= key then pcall(vh.hotkey, old, nil) end
   local ok = pcall(vh.hotkey, key, safe(function() horn("key") end))
   if not ok then
-    vh.notify(string.format(L"ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N", key))
+    vh.notify(string.format(L"ViceJobs: key %s does not work in ViceMenu; keeping N", key))
     key = "N"
     vh.hotkey(key, safe(function() horn("key") end))
   end
@@ -1768,11 +1766,11 @@ end
 local function indexOf(t, v) for i, x in ipairs(t) do if x == v then return i end end return 1 end
 
 local function statusLines()
-  if not job and duty then return string.format(L"Status: dyżur (%s), czekasz na zgłoszenie", kindName(duty.kind)) end
-  if not job then return string.format(L"Status: wolny. Zatrąb (%s) w karetce lub taksówce.", S.hornKey) end
-  local phase = ({dispatch = L"łączenie z centralą", to_pickup = job.kind == "amb" and L"jazda do rannego" or L"jazda po klienta",
-    boarding = "wsiadanie", to_drop = job.kind == "amb" and L"jazda do szpitala" or L"kurs do celu",
-    dropoff = L"pasażer wysiada"})[job.phase] or job.phase
+  if not job and duty then return string.format(L"Status: on shift (%s), waiting for a call", kindName(duty.kind)) end
+  if not job then return string.format(L"Status: free. Honk (%s) in an ambulance or a taxi.", S.hornKey) end
+  local phase = ({dispatch = L"connecting to dispatch", to_pickup = job.kind == "amb" and L"driving to the patient" or L"picking up the customer",
+    boarding = "wsiadanie", to_drop = job.kind == "amb" and L"driving to the hospital" or L"driving to the destination",
+    dropoff = L"passenger getting out"})[job.phase] or job.phase
   return L"Status: " .. kindName(job.kind) .. ", " .. phase
 end
 
@@ -1781,42 +1779,42 @@ function UI.fixHospital()
   if not p then return end
   local here = posOf(vehicleOf(p) or p)
   local h, d = nearestHospital(here)
-  if d > 600 then say(string.format(L"[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).", h.name)) return end
+  if d > 600 then say(string.format(L"[ViceJobs] No hospital is closer than 600 m (nearest: %s).", h.name)) return end
   hospFix[h.index] = vec(here.x, here.y, here.z)
   save()
-  say(string.format(L"[ViceJobs] Zapisano podjazd: %s (promień 15 m).", h.name))
+  say(string.format(L"[ViceJobs] Drop-off saved: %s (15 m radius).", h.name))
 end
 
 function UI.vehicleReport()
   local p = me()
   local v = p and vehicleOf(p)
-  if not v then say(L"[Diagnostyka] Nie jesteś w pojeździe.") return end
+  if not v then say(L"[Diagnostics] You are not in a vehicle.") return end
   local key = vh.model_key(v)
   local h = healthOf(v)
   local maxH = try("ENTITY::GET_ENTITY_MAX_HEALTH", v, false) or 0
   local isDriver = driverOf(v) == p
   local isTaxi, taxiParts, full = taxiInfo(v)
-  say(string.format(L"[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s", vh.model_name(key) or "?", key,
-    jobVehicleKind(v) or "brak", isDriver and "tak" or "nie"))
+  say(string.format(L"[Diagnostics] Model %s (0x%X), type: %s, driver: %s", vh.model_name(key) or "?", key,
+    jobVehicleKind(v) or L"none", isDriver and L"yes" or L"no"))
   if taxiPartSet[key] then
-    say(string.format(L"[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)", isTaxi and "tak" or L"nie (wersja cywilna)",
-      taxiParts, full and L"pełna" or L"niepełna"))
+    say(string.format(L"[Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)", isTaxi and L"yes" or L"no (civilian version)",
+      taxiParts, full and L"complete" or L"incomplete"))
   end
-  say(string.format(L"[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s", h.h, maxH, h.b, h.e, speedOf(v)))
+  say(string.format(L"[Diagnostics] Health %d/%d, body %.0f, engine %.0f, speed %.1f m/s", h.h, maxH, h.b, h.e, speedOf(v)))
 end
 
 function UI.roadReport()
   local p = me()
   if not p then return end
   local here = posOf(vehicleOf(p) or p)
-  say(string.format(L"[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d",
-    onRoad(here) and "tak" or "nie", roadCheck.state, roadCheck.yes, roadCheck.no, #ROADS))
+  say(string.format(L"[Diagnostics] Road here: %s | road test: %s (%d yes / %d no) | road points: %d",
+    onRoad(here) and L"yes" or L"no", roadCheck.state, roadCheck.yes, roadCheck.no, #ROADS))
 end
 
 function UI.blipTest()
   local p = me()
   if not p then return end
-  if job then say(L"[Diagnostyka] Test znacznika działa tylko bez zlecenia.") return end
+  if job then say(L"[Diagnostics] The blip test works only without a job.") return end
   local at = offset(vehicleOf(p) or p, 0.0, 30.0, 0.0)
   local old = S.blips
   S.blips = true
@@ -1824,16 +1822,16 @@ function UI.blipTest()
   S.blips = old
   if ok then
     UI.testBlipUntil = vh.ticks() + 30000
-    say(string.format(L"[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.", tostring(blip.id)))
+    say(string.format(L"[Diagnostics] Blip 30 m ahead of you (id %s). It disappears in 30 s.", tostring(blip.id)))
   else
-    say(L"[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.")
+    say(L"[Diagnostics] The game did not create the blip (BLIP_ADD_FOR_COORDS). Details in ViceHook.log.")
   end
 end
 
 function gps.test()
   local p = me()
   if not p then return end
-  if job then say(L"[Diagnostyka] Test trasy działa tylko bez zlecenia.") return end
+  if job then say(L"[Diagnostics] The route test works only without a job.") return end
   local at = offset(vehicleOf(p) or p, 0.0, 300.0, 0.0)
   local old = S.gps
   S.gps, gps.failed = true, false
@@ -1841,80 +1839,80 @@ function gps.test()
   S.gps = old
   if ok then
     gps.testUntil = vh.ticks() + 30000
-    say(L"[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.")
+    say(L"[Diagnostics] Waypoint 300 m ahead of you: the game should show a GPS route. It disappears in 30 s.")
   else
-    say(L"[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).")
+    say(L"[Diagnostics] The waypoint did not work (details in ViceHook.log).")
   end
 end
 
 function UI.logReport()
-  vh.log(string.format("ViceJobs %s raport: ViceHook %s, miejsc %d, dróg %d, test dróg %s %d/%d, blip %s, pula postaci %d",
+  vh.log(string.format("ViceJobs %s report: ViceHook %s, places %d, roads %d, road test %s %d/%d, blip %s, ped pool %d",
     VERSION, tostring(vh.version()), #PLACES, #ROADS, roadCheck.state, roadCheck.yes, roadCheck.no, tostring(blip.id), #pool))
-  for name, err in pairs(failedNatives) do vh.log("ViceJobs: nie działa " .. name .. ": " .. err) end
+  for name, err in pairs(failedNatives) do vh.log("ViceJobs: not working " .. name .. ": " .. err) end
   local pending, sum, failed = Bank.pending()
   vh.log(string.format("ViceJobs: bank %s (%s, %s), czeka %d/%d, nieudane %d, GPS %s", tostring(Bank.alive), Bank.state,
-    Bank.why, pending, sum, failed, gps.failed and L"nie działa" or "ok"))
-  say(L"[Diagnostyka] Raport zapisany w ViceHook.log.")
+    Bank.why, pending, sum, failed, gps.failed and L"not working" or "ok"))
+  say(L"[Diagnostics] Report saved in ViceHook.log.")
 end
 
 build = function()
-  UI.set:title(L"ViceJobs: ustawienia")
-  UI.hist:title(L"ViceJobs: ostatnie zlecenia")
-  UI.diag:title(L"ViceJobs: diagnostyka")
+  UI.set:title(L"ViceJobs: settings")
+  UI.hist:title(L"ViceJobs: recent jobs")
+  UI.diag:title(L"ViceJobs: diagnostics")
   UI.main:clear()
   UI.main:info(statusLines())
-  UI.main:info(string.format(L"Zarobiono: %s | karetka %d, taxi %d, nieudane %d", money(stats.earned), stats.amb,
+  UI.main:info(string.format(L"Earned: %s | ambulance %d, taxi %d, failed %d", money(stats.earned), stats.amb,
     stats.taxi, stats.failed))
   UI.main:info(Bank.line())
-  UI.main:action(L"Włącz zlecenia (jak klakson)", function() horn("menu") end)
-  UI.main:action(L"Zakończ zlecenia (jak klakson przez 3 s)", function() cancelJob() end)
-  UI.main:link(L"Ustawienia", UI.set)
-  UI.main:link(L"Ostatnie zlecenia", UI.hist)
-  UI.main:link(L"Diagnostyka", UI.diag)
-  UI.main:info(string.format(L"Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy", S.hornKey .. (S.padHorn and " / L3" or "")))
+  UI.main:action(L"Start jobs (like the horn)", function() horn("menu") end)
+  UI.main:action(L"Stop jobs (like holding the horn 3 s)", function() cancelJob() end)
+  UI.main:link(L"Settings", UI.set)
+  UI.main:link(L"Recent jobs", UI.hist)
+  UI.main:link(L"Diagnostics", UI.diag)
+  UI.main:info(string.format(L"Horn: %s starts jobs, holding it 3 s stops them", S.hornKey .. (S.padHorn and " / L3" or "")))
 
   UI.set:clear()
-  local langNames = {L"Automatycznie (jak VODKA)"}
+  local langNames = {L"Automatic (like VODKA)"}
   for _, n in ipairs(LANG.names) do langNames[#langNames + 1] = n end
   local li = 1
   for i, c in ipairs(LANG.codes) do if c == S.lang then li = i + 1 end end
-  UI.set:choice("Język / Language", langNames, li, function(i)
+  UI.set:choice("Language", langNames, li, function(i)
     S.lang = i == 1 and "auto" or LANG.codes[i - 1]
     LANG.pick(S.lang)
     save() build()
   end)
-  UI.set:choice(L"Klawisz klaksonu", HORN_KEYS, indexOf(HORN_KEYS, S.hornKey), function(i)
+  UI.set:choice(L"Horn key", HORN_KEYS, indexOf(HORN_KEYS, S.hornKey), function(i)
     setHornKey(HORN_KEYS[i]) save() build()
   end)
-  UI.set:toggle(L"Klakson z pada (L3, eksperymentalne)", S.padHorn, function(on) S.padHorn = on save() build() end)
-  UI.set:choice(L"Wypłata na", {L(PAY_CHOICES[1]), L(PAY_CHOICES[2])}, indexOf(PAY_TARGETS, S.payTo), function(i)
+  UI.set:toggle(L"Horn from the pad (L3, experimental)", S.padHorn, function(on) S.padHorn = on save() build() end)
+  UI.set:choice(L"Pay to", {L(PAY_CHOICES[1]), L(PAY_CHOICES[2])}, indexOf(PAY_TARGETS, S.payTo), function(i)
     S.payTo = PAY_TARGETS[i] save() build()
   end)
-  UI.set:toggle(L"Trasa GPS do celu (waypoint)", S.gps, function(on)
+  UI.set:toggle(L"GPS route to the target (waypoint)", S.gps, function(on)
     S.gps = on
     if not on then gps.clear() elseif job then local t = currentTarget() if t then gps.set(t, posOf(job.veh).z) end end
     save()
   end)
-  UI.set:toggle(L"Pasażerowie jako postacie", S.realPeds, function(on) S.realPeds = on save() end)
-  UI.set:toggle(L"Dodatkowy różowy znacznik celu", S.blips, function(on)
+  UI.set:toggle(L"Passengers as peds", S.realPeds, function(on) S.realPeds = on save() end)
+  UI.set:toggle(L"Extra pink target marker", S.blips, function(on)
     S.blips = on
     if not on then blipHide() elseif job then local t = currentTarget() if t then blipShow(t, targetIcon()) end end
     save()
   end)
-  UI.set:choice(L"Promień zatrzymania przy pasażerze", STOP_CHOICES, indexOf(STOP_METERS, S.stop), function(i)
+  UI.set:choice(L"Stopping radius at the passenger", STOP_CHOICES, indexOf(STOP_METERS, S.stop), function(i)
     S.stop = STOP_METERS[i] save()
   end)
-  UI.set:toggle(L"Zapamiętuj drogi podczas jazdy", S.learn, function(on) S.learn = on save() end)
-  UI.set:action(L"Zapisz tu podjazd najbliższego szpitala", UI.fixHospital)
+  UI.set:toggle(L"Learn roads while driving", S.learn, function(on) S.learn = on save() end)
+  UI.set:action(L"Save the nearest hospital's drop-off here", UI.fixHospital)
   local own = 0
   for _ in pairs(hospFix) do own = own + 1 end
-  UI.set:info(L"Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: " .. own)
-  UI.set:info(L"Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).")
+  UI.set:info(L"Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: " .. own)
+  UI.set:info(L"Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).")
 
   UI.hist:clear()
-  UI.hist:info(string.format(L"Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s", money(stats.earned),
+  UI.hist:info(string.format(L"Earned: %s | paid into the game: %s | best: %s | driven: %s", money(stats.earned),
     money(stats.paid), money(stats.best), distText(stats.driven)))
-  if #history == 0 then UI.hist:info(L"Brak zleceń.") end
+  if #history == 0 then UI.hist:info(L"No jobs yet.") end
   for _, h in ipairs(history) do
     local kind, pay, text = h:match("^(%a+)|(%-?%d+)|(.*)$")
     if kind then UI.hist:info(string.format("%s %s: %s", kindName(kind), money(tonumber(pay)), text)) end
@@ -1922,54 +1920,54 @@ build = function()
 
   UI.diag:clear()
   UI.diag:info(string.format(L"ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
-  UI.diag:info(string.format(L"Miejsca: %d | punkty dróg: %d | test dróg: %s", #PLACES, #ROADS, roadCheck.state))
-  UI.diag:action(L"Pojazd: model i stan", UI.vehicleReport)
-  UI.diag:action(L"Czy tu jest droga?", UI.roadReport)
+  UI.diag:info(string.format(L"Places: %d | road points: %d | road test: %s", #PLACES, #ROADS, roadCheck.state))
+  UI.diag:action(L"Vehicle: model and condition", UI.vehicleReport)
+  UI.diag:action(L"Is there a road here?", UI.roadReport)
   UI.diag:info(Bank.line())
-  UI.diag:action(L"Stan wtyczki bankowej", Bank.report)
-  UI.diag:action(L"Przelew testowy $1", function()
+  UI.diag:action(L"Bank plugin status", Bank.report)
+  UI.diag:action(L"Test transfer $1", function()
     Bank.queue(1, S.payTo)
-    say(string.format(L"[Bank] Przelew testowy $1 na %s wysłany do wtyczki.", Bank.targetName(S.payTo)))
+    say(string.format(L"[Bank] Test transfer of $1 to %s sent to the plugin.", Bank.targetName(S.payTo)))
     build()
   end)
-  UI.diag:action(L"Ponów nieudane przelewy", Bank.retry)
-  UI.diag:action(L"Test trasy GPS (30 s)", gps.test)
-  UI.diag:action(L"Test znacznika (30 s)", UI.blipTest)
-  UI.diag:action(L"Test pasażera (wsiada i wysiada)", Test.start)
-  UI.diag:action(L"Test napisu i dźwięku", function()
+  UI.diag:action(L"Retry failed transfers", Bank.retry)
+  UI.diag:action(L"GPS route test (30 s)", gps.test)
+  UI.diag:action(L"Blip test (30 s)", UI.blipTest)
+  UI.diag:action(L"Passenger test (gets in and out)", Test.start)
+  UI.diag:action(L"Banner and sound test", function()
     if not fxReady() then
-      say(string.format(L"[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.", tostring(Bank.version)))
+      say(string.format(L"[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.", tostring(Bank.version)))
     end
-    show("done", L"ZLECENIE WYKONANE", "+" .. money(480), L"Test napisu na środku ekranu", 6000)
+    show("done", L"JOB COMPLETE", "+" .. money(480), L"On-screen banner test", 6000)
     sound("done")
   end)
-  UI.diag:action(L"Test głosu pasażera", function()
+  UI.diag:action(L"Passenger voice test", function()
     local p = me()
     local v = p and vehicleOf(p)
-    if not v then say(L"[Diagnostyka] Wsiądź do pojazdu z pasażerem.") return end
+    if not v then say(L"[Diagnostics] Get into a vehicle with a passenger.") return end
     for s = 0, 3 do
       local q = native("VEHICLE::GET_PED_IN_VEHICLE_SEAT", v, s)
-      if q and q ~= p then speak(s, "scared") say(string.format(L"[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.", s)) return end
+      if q and q ~= p then speak(s, "scared") say(string.format(L"[Diagnostics] The passenger in seat %s should say something.", s)) return end
     end
-    say(L"[Diagnostyka] Brak pasażera w pojeździe.")
+    say(L"[Diagnostics] No passenger in the vehicle.")
   end)
-  UI.diag:action(L"Zapisz raport do ViceHook.log", UI.logReport)
-  UI.diag:action(L"Wyczyść zapamiętane drogi", function()
+  UI.diag:action(L"Save a report to ViceHook.log", UI.logReport)
+  UI.diag:action(L"Clear learned roads", function()
     ROADS, roadGrid = {}, {}
     saveRoads()
-    say(L"[Diagnostyka] Zapamiętane drogi wyczyszczone.")
+    say(L"[Diagnostics] Learned roads cleared.")
     build()
   end)
 end
 
--- ---- pętla ------------------------------------------------------------------------------------------------------
+-- ---- loop -----------------------------------------------------------------------------------------------------
 
 local loop = {nextTick = 0, padOk = true, errors = 0, errorAt = 0, paused = false}
 
 local function frame(now)
   if S.padHorn and loop.padOk then
     local ok, r = pcall(native, "PAD::IS_CONTROL_JUST_PRESSED", 0, HORN_CONTROL)
-    if not ok then loop.padOk = false vh.log("ViceJobs: klakson z pada wyłączony: " .. tostring(r))
+    if not ok then loop.padOk = false vh.log("ViceJobs: pad horn off: " .. tostring(r))
     elseif r then horn("pad") end
     local ok2, down = pcall(native, "PAD::IS_CONTROL_PRESSED", 0, HORN_CONTROL)
     down = ok2 and down == true
@@ -1987,7 +1985,7 @@ local function frame(now)
     local held, since = hornHeld(now)
     if held >= HOLD_CANCEL_MS and since and since ~= hold.used then
       hold.used = since
-      if duty and duty.since < since then endDuty(now, job and L"Anulowałeś zlecenie." or L"Zakończyłeś dyżur.") end
+      if duty and duty.since < since then endDuty(now, job and L"You cancelled the job." or L"You ended your shift.") end
     end
   end
   if job then updateJob(now, p, v, isDriver) end
@@ -2014,10 +2012,10 @@ end
 
 onError = function(err, now)
   loop.errors = loop.errors + 1
-  vh.log("ViceJobs: błąd: " .. tostring(err))
+  vh.log("ViceJobs: error: " .. tostring(err))
   if now - loop.errorAt > 30000 then
     loop.errorAt = now
-    vh.notify(L"ViceJobs: błąd (szczegóły w ViceHook.log): " .. tostring(err):sub(1, 90))
+    vh.notify(L"ViceJobs: error (details in ViceHook.log): " .. tostring(err):sub(1, 90))
   end
   if job then
     local j = job
@@ -2029,7 +2027,7 @@ onError = function(err, now)
   duty = nil
   if loop.errors >= 30 then
     loop.paused = true
-    vh.notify(L"ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.")
+    vh.notify(L"ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.")
   end
 end
 
@@ -2045,13 +2043,13 @@ local function init()
   blipRestore()
   if Bank.legacy then
     Bank.queue(Bank.legacy)
-    say(string.format(L"[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.", money(Bank.legacy), Bank.targetName(S.payTo)))
+    say(string.format(L"[Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.", money(Bank.legacy), Bank.targetName(S.payTo)))
     Bank.legacy = nil
   end
   UI.main = guard(vh.page("ViceJobs"))
-  UI.set = guard(vh.page(L"ViceJobs: ustawienia"))
-  UI.hist = guard(vh.page(L"ViceJobs: ostatnie zlecenia"))
-  UI.diag = guard(vh.page(L"ViceJobs: diagnostyka"))
+  UI.set = guard(vh.page(L"ViceJobs: settings"))
+  UI.hist = guard(vh.page(L"ViceJobs: recent jobs"))
+  UI.diag = guard(vh.page(L"ViceJobs: diagnostics"))
   setHornKey(S.hornKey)
   for _, name in ipairs(PED_NAMES) do
     local ok, key, kind = pcall(vh.find_model, name)
@@ -2068,13 +2066,13 @@ local function init()
   if introSession ~= vh.session() then
     introSession = vh.session()
     save()
-    say(string.format(L"ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.", VERSION, S.hornKey))
+    say(string.format(L"ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.", VERSION, S.hornKey))
   end
 end
 
 init()
 
--- Dla testów offline (tools/test.lua): wewnętrzne funkcje, bez wpływu na grę.
+-- For the offline tests (tools/test.lua): internal functions, no effect on the game.
 VICEJOBS = {joaat = joaat, money = money, distText = distText, 
   ambulancePay = ambulancePay, taxiPay = taxiPay, job = function() return job end, places = PLACES, roads = ROADS,
   hospitals = HOSPITALS, pool = pool, settings = S, stats = stats, roadCheck = roadCheck, bank = Bank, gps = gps,

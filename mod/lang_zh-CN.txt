@@ -1,197 +1,200 @@
-# ViceJobs: zh-CN. Wiersz: tekst polski<TAB>tłumaczenie (%s, %d: wartości w tej samej kolejności).
-przy: 	附近：
-ulica w pobliżu	附近街道
-Karetka	救护车
+# ViceJobs translation: zh-CN. Each line: English text<TAB>translation. Keep %s, %d, %.1f in the same order.
+near: 	附近：
+nearby street	附近街道
+Ambulance	救护车
 Taxi	出租车
-Zatrąb, aby przyjąć kolejne zlecenie	按喇叭接下一个任务
-ZLECENIE ANULOWANE	任务已取消
-Centrala: brak zgłoszeń w tej okolicy	调度中心：此区域没有呼叫
-najbliższy szpital (%s) jest %s stąd	最近的医院（%s）距离 %s
-Centrala: brak klientów w tej okolicy	调度中心：此区域没有乘客
-Wróć do miasta.	回到市区。
-CENTRALA → KARETKA	调度中心 → 救护车
-CENTRALA → TAXI	调度中心 → 出租车
-Miejsce: 	地点：
-Klient zmienił zdanie: brak drogi do celu.	乘客改变主意：没有通往目的地的路线。
-Klient wsiadł	乘客已上车
-Kurs do: %s (%s)	前往：%s（%s）
-%.1f mili	%.1f 英里
-Ranny na pokładzie	伤者已上车
-Jedź do: %s. Stan pacjenta: 100%%	开往：%s。病人状况：100%%
-ZLECENIE WYKONANE	任务完成
-Premia x2: pacjent dowieziony w 100%	x2 奖励：病人以 100% 状况送达
-Pacjent przekazany (stan %d%%)	病人已交接（状况 %d%%）
-Pacjent dowieziony: 	病人已送达：
-PACJENT DOWIEZIONY	病人已送达
-Brak zapłaty	无报酬
-karetka mocno uszkodzona (%d%%)	救护车严重损坏（%d%%）
-Dowieziony, karetka uszkodzona	已送达，救护车损坏
-stłuczki: zapłata %d%%	碰撞：报酬 %d%%
-napiwek 	小费 
-bez napiwku	无小费
-KURS ZAKOŃCZONY	行程结束
-Kurs: 	行程：
-Klient niezadowolony	乘客不满意
-zapłata za kurs: %d%%	车费：%d%%
-Stan pacjenta: %d%% → %d%%	病人状况：%d%% → %d%%
-Zginąłeś. Zlecenie przepadło.	你死了。任务失败。
-Pojazd zniszczony.	车辆已损毁。
-Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.	你被通缉了。乘客下车并叫了另一辆出租车。
-Wróć za kierownicę w ciągu 45 s	请在 45 秒内回到驾驶座
-inaczej zlecenie przepadnie	否则任务将失败
-Opuściłeś pojazd.	你离开了车辆。
-Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.	乘客放弃了：行程太久。没付钱就下车了。
-Za późno: rannego zabrała inna karetka.	太晚了：另一辆救护车接走了伤者。
-Za późno: klient wezwał inną taksówkę.	太晚了：乘客叫了另一辆出租车。
-Pacjent wypadł z karetki!	病人从救护车上掉下去了！
-Klient wysiadł w trakcie kursu.	乘客在行程中下车了。
-Pacjent zmarł w transporcie.	病人在运送途中死亡。
-Anulowałeś zlecenie.	你取消了任务。
-ZLECENIA WYŁĄCZONE	任务已关闭
-Zakończyłeś dyżur.	你结束了值班。
-ZLECENIA KARETKI WŁĄCZONE	救护车任务已开启
-ZLECENIA TAXI WŁĄCZONE	出租车任务已开启
-Czekaj na zgłoszenie z centrali.	等待调度中心的呼叫。
-Przytrzymaj klakson 3 s, aby zakończyć.	按住喇叭 3 秒结束。
-ZLECENIA NIE DZIAŁAJĄ	任务不可用
-gdy jesteś poszukiwany przez policję	在你被警方通缉期间
-[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.	[ViceJobs] 以司机身份坐进救护车或出租车。
-[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] 这是民用版车辆。只能用车顶有 TAXI 标志的出租车载客（Stanier G2、Minivan）。
-[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] 任务：救护车或车顶有 TAXI 标志的出租车（Stanier G2、Minivan）。
-Centrala: brak zleceń	调度中心：没有任务
-Jesteś poszukiwany przez policję.	你正被警方通缉。
-Centrala wstrzymuje zgłoszenia	调度中心暂停呼叫
-jesteś poszukiwany	你被通缉了
-[ViceJobs] Nie masz zlecenia ani dyżuru.	[ViceJobs] 你没有任务也没有值班。
-[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).	[Test] 角色在 %d 号座位坐下，用时 %.1f 秒（TASK_ENTER_VEHICLE 有效）。
-[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).	[Test] 角色 22 秒内没有上车：将其移入车内（SET_PED_INTO_VEHICLE）。
-[Test] Postać wysiada.	[Test] 角色下车。
-[Test] Postać nie siedzi w pojeździe: odchodzi.	[Test] 角色不在车上：走开。
-[Test] Wsiądź do pojazdu jako kierowca.	[Test] 以司机身份坐进车辆。
-[Test] Najpierw zakończ zlecenie.	[Test] 请先结束任务。
-[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).	[Test] 游戏没有生成角色（详情见 ViceHook.log）。
-[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).	[Test] 没有空座位（IS_VEHICLE_SEAT_FREE）。
-[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.	[Test] 车辆旁的角色 %s 坐进 %d 号座位。请原地不动。
-wtyczka działa tylko z GTA VI 1.0.2.1	插件仅适用于 GTA VI 1.0.2.1
-błąd w kodzie gry, wypłaty wyłączone do restartu gry	游戏代码出错，重启游戏前停止支付
-brak konta, na które można wpłacić	没有可存入的账户
-portfel jest pełny	钱包已满
-gra nie przyjęła tej kwoty	游戏不接受此金额
-gra odrzuciła wypłatę	游戏拒绝了支付
-ta postać nie ma własnego portfela	该角色没有自己的钱包
-gotówka	现金
-[Bank] Ponawiam %d przelew(y).	[Bank] 正在重试 %d 笔转账。
-[Bank] Nie ma nieudanych przelewów.	[Bank] 没有失败的转账。
-gotówka i BuckMe	现金和 BuckMe
-[Bank] %s: przelew %s zaksięgowany (saldo %s).	[Bank] %s：转账 %s 已入账（余额 %s）。
-[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.	[Bank] 现金会超过 $20,000（游戏上限），所以款项存入了 BuckMe。
-[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.	[Bank] 游戏不接受现金，所以款项存入了 BuckMe。
-[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.	[Bank] 钱包已达 $20,000（游戏上限）：其余存入了 BuckMe。
-[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.	[Bank] 钱包已达 $20,000（游戏上限），BuckMe 也不接受其余部分。
-[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).	[Bank] 转账 %s 失败：%s。可在菜单中重试（诊断）。
-[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.	[Bank] ViceJobsBank.asi 插件未运行：%s 等待支付。请用 ViceJobs 安装程序安装。
- | czeka 	 | 等待 
- | nieudane: 	 | 失败：
-Wypłaty na %s: wtyczka ViceJobsBank nie działa	支付到 %s：ViceJobsBank 插件未运行
-Wypłaty na %s: wtyczka czeka, aż postać będzie w grze	支付到 %s：插件正在等待角色进入游戏
-Wypłaty: wtyczka nieaktywna (	支付：插件未激活（
-Wypłaty na %s | BuckMe %s, gotówka %s%s	支付到 %s | BuckMe %s，现金 %s%s
-[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.	[Bank] ViceJobsBank.asi 插件未运行（没有最新的 bank_status.txt）。它应放在 mods 文件夹中 ViceMenu.asi 旁边。
-[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s	[Bank] 插件 %s：%s%s | BuckMe %s，现金 %s，现金支付：%s
-[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.	[Bank] 等待 %d（%s），失败 %d，共支付 %s。
-ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N	ViceJobs：按键 %s 在 ViceMenu 中无效；保留 N
-Status: dyżur (%s), czekasz na zgłoszenie	状态：值班中（%s），等待呼叫
-Status: wolny. Zatrąb (%s) w karetce lub taksówce.	状态：空闲。在救护车或出租车里按喇叭（%s）。
-łączenie z centralą	正在连接调度中心
-jazda do rannego	前往伤者处
-jazda po klienta	去接乘客
-jazda do szpitala	前往医院
-kurs do celu	前往目的地
-pasażer wysiada	乘客下车中
+Honk to take the next job	按喇叭接下一个任务
+JOB CANCELLED	任务已取消
+Dispatch: no calls in this area	调度中心：此区域没有呼叫
+nearest hospital (%s) is %s away	最近的医院（%s）距离 %s
+Dispatch: no customers in this area	调度中心：此区域没有乘客
+Head back to the city.	回到市区。
+DISPATCH → AMBULANCE	调度中心 → 救护车
+DISPATCH → TAXI	调度中心 → 出租车
+Location: 	地点：
+The customer changed their mind: no route to the destination.	乘客改变主意：没有通往目的地的路线。
+Customer on board	乘客已上车
+Trip to: %s (%s)	前往：%s（%s）
+%.1f mi	%.1f 英里
+Patient on board	伤者已上车
+Drive to: %s. Patient condition: 100%%	开往：%s。病人状况：100%%
+JOB COMPLETE	任务完成
+x2 bonus: patient delivered at 100%	x2 奖励：病人以 100% 状况送达
+Patient handed over (condition %d%%)	病人已交接（状况 %d%%）
+Patient delivered: 	病人已送达：
+PATIENT DELIVERED	病人已送达
+No pay	无报酬
+ambulance badly damaged (%d%%)	救护车严重损坏（%d%%）
+Delivered, ambulance damaged	已送达，救护车损坏
+collisions: pay %d%%	碰撞：报酬 %d%%
+tip 	小费 
+no tip	无小费
+FARE COMPLETE	行程结束
+Fare: 	行程：
+Unhappy customer	乘客不满意
+fare pay: %d%%	车费：%d%%
+Patient condition: %d%% → %d%%	病人状况：%d%% → %d%%
+You died. The job is lost.	你死了。任务失败。
+Vehicle destroyed.	车辆已损毁。
+You are wanted. The customer got out and called another taxi.	你被通缉了。乘客下车并叫了另一辆出租车。
+Get back behind the wheel within 45 s	请在 45 秒内回到驾驶座
+or the job will be lost	否则任务将失败
+You left the vehicle.	你离开了车辆。
+The customer gave up: the trip took too long. They left without paying.	乘客放弃了：行程太久。没付钱就下车了。
+Too late: another ambulance took the patient.	太晚了：另一辆救护车接走了伤者。
+Too late: the customer called another taxi.	太晚了：乘客叫了另一辆出租车。
+The patient fell out of the ambulance!	病人从救护车上掉下去了！
+The customer got out during the trip.	乘客在行程中下车了。
+The patient died in transport.	病人在运送途中死亡。
+You cancelled the job.	你取消了任务。
+JOBS OFF	任务已关闭
+You ended your shift.	你结束了值班。
+AMBULANCE JOBS ON	救护车任务已开启
+TAXI JOBS ON	出租车任务已开启
+Wait for a call from dispatch.	等待调度中心的呼叫。
+Hold the horn for 3 s to stop.	按住喇叭 3 秒结束。
+JOBS UNAVAILABLE	任务不可用
+while you are wanted by the police	在你被警方通缉期间
+[ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] 以司机身份坐进救护车或出租车。
+[ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] 这是民用版车辆。只能用车顶有 TAXI 标志的出租车载客（Stanier G2、Minivan）。
+[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] 任务：救护车或车顶有 TAXI 标志的出租车（Stanier G2、Minivan）。
+Dispatch: no jobs	调度中心：没有任务
+You are wanted by the police.	你正被警方通缉。
+Dispatch is holding calls	调度中心暂停呼叫
+you are wanted	你被通缉了
+[ViceJobs] You have no job or shift.	[ViceJobs] 你没有任务也没有值班。
+[Test] The ped sat in seat %d after %.1f s (TASK_ENTER_VEHICLE works).	[Test] 角色在 %d 号座位坐下，用时 %.1f 秒（TASK_ENTER_VEHICLE 有效）。
+[Test] The ped did not get in within 22 s: moving them inside (SET_PED_INTO_VEHICLE).	[Test] 角色 22 秒内没有上车：将其移入车内（SET_PED_INTO_VEHICLE）。
+[Test] The ped gets out.	[Test] 角色下车。
+[Test] The ped is not in the vehicle: walking away.	[Test] 角色不在车上：走开。
+[Test] Get into a vehicle as the driver.	[Test] 以司机身份坐进车辆。
+[Test] Finish the job first.	[Test] 请先结束任务。
+[Test] The game did not create the ped (details in ViceHook.log).	[Test] 游戏没有生成角色（详情见 ViceHook.log）。
+[Test] No free seat (IS_VEHICLE_SEAT_FREE).	[Test] 没有空座位（IS_VEHICLE_SEAT_FREE）。
+[Test] Ped %s next to the vehicle gets into seat %d. Stay still.	[Test] 车辆旁的角色 %s 坐进 %d 号座位。请原地不动。
+the plugin works only with GTA VI 1.0.2.1	插件仅适用于 GTA VI 1.0.2.1
+error in game code, payouts off until the game restarts	游戏代码出错，重启游戏前停止支付
+no account to pay into	没有可存入的账户
+the wallet is full	钱包已满
+the game did not accept this amount	游戏不接受此金额
+the game rejected the payout	游戏拒绝了支付
+this character has no wallet of its own	该角色没有自己的钱包
+cash	现金
+[Bank] Retrying %d transfer(s).	[Bank] 正在重试 %d 笔转账。
+[Bank] No failed transfers.	[Bank] 没有失败的转账。
+cash and BuckMe	现金和 BuckMe
+[Bank] %s: transfer %s booked (balance %s).	[Bank] %s：转账 %s 已入账（余额 %s）。
+[Bank] Cash would go over $20,000 (game limit), so the payment went to BuckMe.	[Bank] 现金会超过 $20,000（游戏上限），所以款项存入了 BuckMe。
+[Bank] The game did not accept cash, so the payment went to BuckMe.	[Bank] 游戏不接受现金，所以款项存入了 BuckMe。
+[Bank] The wallet reached $20,000 (game limit): the rest went to BuckMe.	[Bank] 钱包已达 $20,000（游戏上限）：其余存入了 BuckMe。
+[Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] 钱包已达 $20,000（游戏上限），BuckMe 也不接受其余部分。
+[Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] 转账 %s 失败：%s。可在菜单中重试（诊断）。
+[Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] ViceJobsBank.asi 插件未运行：%s 等待支付。请用 ViceJobs 安装程序安装。
+ | waiting 	 | 等待 
+ | failed: 	 | 失败：
+Payouts to %s: the ViceJobsBank plugin is not running	支付到 %s：ViceJobsBank 插件未运行
+Payouts to %s: the plugin is waiting for the character to be in game	支付到 %s：插件正在等待角色进入游戏
+Payouts: plugin inactive (	支付：插件未激活（
+Payouts to %s | BuckMe %s, cash %s%s	支付到 %s | BuckMe %s，现金 %s%s
+[Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] ViceJobsBank.asi 插件未运行（没有最新的 bank_status.txt）。它应放在 mods 文件夹中 ViceMenu.asi 旁边。
+[Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] 插件 %s：%s%s | BuckMe %s，现金 %s，现金支付：%s
+[Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] 等待 %d（%s），失败 %d，共支付 %s。
+ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs：按键 %s 在 ViceMenu 中无效；保留 N
+Status: on shift (%s), waiting for a call	状态：值班中（%s），等待呼叫
+Status: free. Honk (%s) in an ambulance or a taxi.	状态：空闲。在救护车或出租车里按喇叭（%s）。
+connecting to dispatch	正在连接调度中心
+driving to the patient	前往伤者处
+picking up the customer	去接乘客
+driving to the hospital	前往医院
+driving to the destination	前往目的地
+passenger getting out	乘客下车中
 Status: 	状态：
-[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).	[ViceJobs] 600 米内没有医院（最近：%s）。
-[ViceJobs] Zapisano podjazd: %s (promień 15 m).	[ViceJobs] 已保存入口：%s（半径 15 米）。
-[Diagnostyka] Nie jesteś w pojeździe.	[诊断] 你不在车上。
-[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s	[诊断] 车型 %s（0x%X），类型：%s，司机：%s
-[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)	[诊断] 出租车：%s（TAXI 部件：%d，部件列表 %s）
-nie (wersja cywilna)	否（民用版）
-pełna	完整
-niepełna	不完整
-[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s	[诊断] 生命 %d/%d，车身 %.0f，引擎 %.0f，速度 %.1f 米/秒
-[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d	[诊断] 此处道路：%s | 道路检测：%s（%d 是 / %d 否）| 道路点：%d
-[Diagnostyka] Test znacznika działa tylko bez zlecenia.	[诊断] 标记测试只能在没有任务时进行。
-[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.	[诊断] 前方 30 米处的标记（id %s）。30 秒后消失。
-[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.	[诊断] 游戏没有创建标记（BLIP_ADD_FOR_COORDS）。详情见 ViceHook.log。
-[Diagnostyka] Test trasy działa tylko bez zlecenia.	[诊断] 路线测试只能在没有任务时进行。
-[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.	[诊断] 前方 300 米的路径点：游戏应显示 GPS 路线。30 秒后消失。
-[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).	[诊断] 路径点无效（详情见 ViceHook.log）。
-nie działa	无效
-[Diagnostyka] Raport zapisany w ViceHook.log.	[诊断] 报告已保存到 ViceHook.log。
-Zarobiono: %s | karetka %d, taxi %d, nieudane %d	收入：%s | 救护车 %d，出租车 %d，失败 %d
-Włącz zlecenia (jak klakson)	开启任务（同喇叭）
-Zakończ zlecenia (jak klakson przez 3 s)	结束任务（同按住喇叭 3 秒）
-Ustawienia	设置
-Ostatnie zlecenia	最近任务
-Diagnostyka	诊断
-Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy	喇叭：%s 开启任务，按住 3 秒结束
-Automatycznie (jak VODKA)	自动（同 VODKA）
-Klawisz klaksonu	喇叭按键
-Klakson z pada (L3, eksperymentalne)	手柄喇叭（L3，实验性）
-Wypłata na	支付到
-Trasa GPS do celu (waypoint)	到目标的 GPS 路线（路径点）
-Pasażerowie jako postacie	乘客显示为角色
-Dodatkowy różowy znacznik celu	额外的粉色目标标记
-Promień zatrzymania przy pasażerze	在乘客旁停车的半径
-Zapamiętuj drogi podczas jazdy	驾驶时记住道路
-Zapisz tu podjazd najbliższego szpitala	在此保存最近医院的入口
-Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 	医院：St. Vitus (Vice Beach)、Vice City Hospital、Capri | 自定义入口：
-Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).	出租车：车顶有 TAXI 标志的 Stanier G2 / Minivan / Vivanite（颜色不限）。
-Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s	收入：%s | 已存入游戏：%s | 最佳：%s | 行驶：%s
-Brak zleceń.	还没有任务。
+[ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] 600 米内没有医院（最近：%s）。
+[ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] 已保存入口：%s（半径 15 米）。
+[Diagnostics] You are not in a vehicle.	[诊断] 你不在车上。
+[Diagnostics] Model %s (0x%X), type: %s, driver: %s	[诊断] 车型 %s（0x%X），类型：%s，司机：%s
+[Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[诊断] 出租车：%s（TAXI 部件：%d，部件列表 %s）
+no (civilian version)	否（民用版）
+complete	完整
+incomplete	不完整
+[Diagnostics] Health %d/%d, body %.0f, engine %.0f, speed %.1f m/s	[诊断] 生命 %d/%d，车身 %.0f，引擎 %.0f，速度 %.1f 米/秒
+[Diagnostics] Road here: %s | road test: %s (%d yes / %d no) | road points: %d	[诊断] 此处道路：%s | 道路检测：%s（%d 是 / %d 否）| 道路点：%d
+[Diagnostics] The blip test works only without a job.	[诊断] 标记测试只能在没有任务时进行。
+[Diagnostics] Blip 30 m ahead of you (id %s). It disappears in 30 s.	[诊断] 前方 30 米处的标记（id %s）。30 秒后消失。
+[Diagnostics] The game did not create the blip (BLIP_ADD_FOR_COORDS). Details in ViceHook.log.	[诊断] 游戏没有创建标记（BLIP_ADD_FOR_COORDS）。详情见 ViceHook.log。
+[Diagnostics] The route test works only without a job.	[诊断] 路线测试只能在没有任务时进行。
+[Diagnostics] Waypoint 300 m ahead of you: the game should show a GPS route. It disappears in 30 s.	[诊断] 前方 300 米的路径点：游戏应显示 GPS 路线。30 秒后消失。
+[Diagnostics] The waypoint did not work (details in ViceHook.log).	[诊断] 路径点无效（详情见 ViceHook.log）。
+not working	无效
+[Diagnostics] Report saved in ViceHook.log.	[诊断] 报告已保存到 ViceHook.log。
+Earned: %s | ambulance %d, taxi %d, failed %d	收入：%s | 救护车 %d，出租车 %d，失败 %d
+Start jobs (like the horn)	开启任务（同喇叭）
+Stop jobs (like holding the horn 3 s)	结束任务（同按住喇叭 3 秒）
+Settings	设置
+Recent jobs	最近任务
+Diagnostics	诊断
+Horn: %s starts jobs, holding it 3 s stops them	喇叭：%s 开启任务，按住 3 秒结束
+Automatic (like VODKA)	自动（同 VODKA）
+Horn key	喇叭按键
+Horn from the pad (L3, experimental)	手柄喇叭（L3，实验性）
+Pay to	支付到
+GPS route to the target (waypoint)	到目标的 GPS 路线（路径点）
+Passengers as peds	乘客显示为角色
+Extra pink target marker	额外的粉色目标标记
+Stopping radius at the passenger	在乘客旁停车的半径
+Learn roads while driving	驾驶时记住道路
+Save the nearest hospital's drop-off here	在此保存最近医院的入口
+Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	医院：St. Vitus (Vice Beach)、Vice City Hospital、Capri | 自定义入口：
+Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	出租车：车顶有 TAXI 标志的 Stanier G2 / Minivan / Vivanite（颜色不限）。
+Earned: %s | paid into the game: %s | best: %s | driven: %s	收入：%s | 已存入游戏：%s | 最佳：%s | 行驶：%s
+No jobs yet.	还没有任务。
 ViceJobs %s, ViceHook %s	ViceJobs %s，ViceHook %s
-Miejsca: %d | punkty dróg: %d | test dróg: %s	地点：%d | 道路点：%d | 道路检测：%s
-Pojazd: model i stan	车辆：车型和状况
-Czy tu jest droga?	这里有路吗？
-Stan wtyczki bankowej	银行插件状态
-Przelew testowy $1	测试转账 $1
-[Bank] Przelew testowy $1 na %s wysłany do wtyczki.	[Bank] 已将 $1 测试转账（到 %s）发送给插件。
-Ponów nieudane przelewy	重试失败的转账
-Test trasy GPS (30 s)	GPS 路线测试（30 秒）
-Test znacznika (30 s)	标记测试（30 秒）
-Test pasażera (wsiada i wysiada)	乘客测试（上车和下车）
-Test napisu i dźwięku	文字和声音测试
-[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.	[诊断] 正在运行旧版 ViceJobsBank 插件（%s）：请重启游戏以加载新版。
-Test napisu na środku ekranu	屏幕文字测试
-Test głosu pasażera	乘客语音测试
-[Diagnostyka] Wsiądź do pojazdu z pasażerem.	[诊断] 请坐进有乘客的车辆。
-[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.	[诊断] %s 号座位的乘客应该会说话。
-[Diagnostyka] Brak pasażera w pojeździe.	[诊断] 车上没有乘客。
-Zapisz raport do ViceHook.log	保存报告到 ViceHook.log
-Wyczyść zapamiętane drogi	清除记住的道路
-[Diagnostyka] Zapamiętane drogi wyczyszczone.	[诊断] 已清除记住的道路。
-ViceJobs: błąd (szczegóły w ViceHook.log): 	ViceJobs：错误（详情见 ViceHook.log）：
-ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.	ViceJobs：错误太多，模组已暂停。请把 ViceHook.log 发给作者；Reload Lua mods 可重新启动。
-[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.	[Bank] ViceJobs 0.1.0 的收入（%s）存入 %s。
-ViceJobs: ustawienia	ViceJobs：设置
-ViceJobs: ostatnie zlecenia	ViceJobs：最近任务
-ViceJobs: diagnostyka	ViceJobs：诊断
-ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.	ViceJobs %s：在救护车或出租车里按喇叭（%s）即可开启任务。
-Wypadek drogowy, kierowca z urazem głowy	交通事故，司机头部受伤
-Potrącenie pieszego	行人被撞
-Zasłabnięcie na chodniku	有人在人行道上晕倒
-Upadek z wysokości, podejrzenie złamania	高处坠落，疑似骨折
-Silny ból w klatce piersiowej	剧烈胸痛
-Reakcja alergiczna	过敏反应
-Udar cieplny	中暑
-Wypadek motocyklisty	摩托车事故
-Atak astmy	哮喘发作
-Rozcięta ręka, silne krwawienie	手部割伤，大量出血
-Skręcona kostka, pacjent nie może iść	脚踝扭伤，病人无法行走
-Omdlenie w kolejce do sklepu	在商店排队时晕倒
-Klient czeka	乘客在等候
-Turystka z walizką czeka	拿着行李箱的游客在等候
-Spieszący się biznesmen czeka	赶时间的商人在等候
-Para po kolacji czeka	晚餐后的情侣在等候
-Klient po imprezie czeka	派对后的乘客在等候
-Starszy pan z zakupami czeka	提着购物袋的老先生在等候
-BuckMe (konto w telefonie)	BuckMe（手机账户）
+Places: %d | road points: %d | road test: %s	地点：%d | 道路点：%d | 道路检测：%s
+Vehicle: model and condition	车辆：车型和状况
+Is there a road here?	这里有路吗？
+Bank plugin status	银行插件状态
+Test transfer $1	测试转账 $1
+[Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] 已将 $1 测试转账（到 %s）发送给插件。
+Retry failed transfers	重试失败的转账
+GPS route test (30 s)	GPS 路线测试（30 秒）
+Blip test (30 s)	标记测试（30 秒）
+Passenger test (gets in and out)	乘客测试（上车和下车）
+Banner and sound test	文字和声音测试
+[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[诊断] 正在运行旧版 ViceJobsBank 插件（%s）：请重启游戏以加载新版。
+On-screen banner test	屏幕文字测试
+Passenger voice test	乘客语音测试
+[Diagnostics] Get into a vehicle with a passenger.	[诊断] 请坐进有乘客的车辆。
+[Diagnostics] The passenger in seat %s should say something.	[诊断] %s 号座位的乘客应该会说话。
+[Diagnostics] No passenger in the vehicle.	[诊断] 车上没有乘客。
+Save a report to ViceHook.log	保存报告到 ViceHook.log
+Clear learned roads	清除记住的道路
+[Diagnostics] Learned roads cleared.	[诊断] 已清除记住的道路。
+ViceJobs: error (details in ViceHook.log): 	ViceJobs：错误（详情见 ViceHook.log）：
+ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs：错误太多，模组已暂停。请把 ViceHook.log 发给作者；Reload Lua mods 可重新启动。
+[Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] ViceJobs 0.1.0 的收入（%s）存入 %s。
+ViceJobs: settings	ViceJobs：设置
+ViceJobs: recent jobs	ViceJobs：最近任务
+ViceJobs: diagnostics	ViceJobs：诊断
+ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s：在救护车或出租车里按喇叭（%s）即可开启任务。
+Road accident, driver with a head injury	交通事故，司机头部受伤
+Pedestrian hit by a car	行人被撞
+Person collapsed on the sidewalk	有人在人行道上晕倒
+Fall from height, suspected fracture	高处坠落，疑似骨折
+Severe chest pain	剧烈胸痛
+Allergic reaction	过敏反应
+Heatstroke	中暑
+Motorcycle accident	摩托车事故
+Asthma attack	哮喘发作
+Cut hand, heavy bleeding	手部割伤，大量出血
+Sprained ankle, the patient can't walk	脚踝扭伤，病人无法行走
+Fainted in a shop queue	在商店排队时晕倒
+Customer waiting	乘客在等候
+Tourist with a suitcase waiting	拿着行李箱的游客在等候
+Businessman in a hurry waiting	赶时间的商人在等候
+Couple after dinner waiting	晚餐后的情侣在等候
+Customer after a party waiting	派对后的乘客在等候
+Elderly man with shopping waiting	提着购物袋的老先生在等候
+BuckMe (phone account)	BuckMe（手机账户）
+yes	是
+no	否
+none	无

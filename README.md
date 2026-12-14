@@ -2,7 +2,7 @@
 
 **Ambulance and taxi side jobs for GTA VI story mode, started with the horn like in GTA V.**
 
-[Download the latest release](https://github.com/picerusonix-cmd/ViceJobs/releases/latest) · [Changelog](CHANGELOG.md) · [Polski opis](README.pl.md) · [Report a problem](https://github.com/picerusonix-cmd/ViceJobs/issues)
+[Download the latest release](https://github.com/picerusonix-cmd/ViceJobs/releases/latest) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/picerusonix-cmd/ViceJobs/issues)
 
 ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VODKA** (or larp / VIctory). It runs on **ViceHook** and **ViceMenu**. Earnings go straight into the game, to your **BuckMe** account or your character's **cash**.
 
@@ -32,7 +32,7 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 - A centre-screen banner, dispatch radio sound, start and end sounds, and a "mission passed" style screen when a job is done.
 - **Fuel burns 5× slower** while you are on a job.
 - One job per horn press: honk again for the next one. Hold the horn for 3 s to cancel.
-- **13 languages**, the same as VODKA: English, Polski, Deutsch, Español, Français, Italiano, Português (Brasil), Русский, Türkçe, العربية, 한국어, 简体中文, 繁體中文. The language follows the VODKA launcher (otherwise Windows), and you can change it in the mod's settings.
+- **13 languages**, the same as VODKA: English, Polski (Polish), Deutsch, Español, Français, Italiano, Português (Brasil), Русский, Türkçe, العربية, 한국어, 简体中文, 繁體中文. The language follows the VODKA launcher (otherwise Windows), and you can change it in the mod's settings.
 
 ## Requirements
 
@@ -92,7 +92,7 @@ Payments go through the `ViceJobsBank.asi` plugin, which uses the game's own wal
 
 ViceMenu → Lua mods → ViceJobs → Settings:
 
-- **Język / Language:** Automatic (like VODKA) or any of the 13 languages.
+- **Language:** Automatic (like VODKA) or any of the 13 languages.
 - **Horn key** (N, E, H, G, Q, B, Page Up) and **horn from the pad** (L3).
 - **Pay to:** BuckMe or cash.
 - **GPS route to the target**, **passengers as peds**, **extra pink target marker**.
@@ -122,7 +122,7 @@ If something still does not work, choose **Save a report to ViceHook.log** and a
 - **Lua mod:** `mod/` (`main.lua`, `manifest.ini`, `places.txt`, `lang_*.txt`). Run the offline tests with Lua 5.4: `lua tools/test.lua`, plus `lua tools/fuzz.lua 25` for random seeds. `tools/hostcheck/run.sh v0.9.1` runs the mod in ViceMenu's real Lua host on Linux.
 - **Plugin:** `bank/` (C and C++). Build it with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw): `LLVM_MINGW=/path/to/llvm-mingw bash bank/build.sh`. The script also runs the native tests.
 - **Packages:** `pwsh tools/build.ps1` makes the zips in `dist/`. Pushing a `vX.Y.Z` tag builds everything on GitHub Actions and publishes a release.
-- **Translations:** each `mod/lang_<code>.txt` line is the Polish text, a tab, then the translation. Keep `%s`, `%d` and `%.1f` in the same order. Corrections are welcome as pull requests.
+- **Translations:** the mod's text is English in `mod/main.lua`; each `mod/lang_<code>.txt` line is the English text, a tab, then the translation. Keep `%s`, `%d` and `%.1f` in the same order. Corrections are welcome as pull requests.
 
 ## Credits and licenses
 

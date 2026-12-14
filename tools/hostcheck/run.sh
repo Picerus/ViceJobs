@@ -22,7 +22,7 @@ g++ -std=c++17 -O1 -w -I "$here/shim" -I "$work/lua" -I "$work/vicehook/menu" -I
     -x c++ $L "$work/vicehook/menu/luahost.cpp" "$here/hostcheck.cpp" -o "$work/hostcheck" -ldl
 mkdir -p "$work/scripts/vicejobs"
 cp "$root"/mod/* "$work/scripts/vicejobs/"
-printf "launcher=pl\nwindows=pl-PL\n" > "$work/scripts/vicejobs/lang.txt"   # as the plugin writes it (VODKA in Polish)
+printf "launcher=en\nwindows=en-US\n" > "$work/scripts/vicejobs/lang.txt"   # as the plugin writes it (VODKA in English)
 python3 - "$work/scripts/vicejobs/roads.txt" <<'PY'
 import sys
 # Road points every 150 m around (-1300, 300), as after some driving; the curb 4.5 m south.

@@ -21,8 +21,8 @@ int main() {
               cmds[2].verb == "speak" && cmds[2].args == "2 scared");
         check("fx: max seq", vjfx::maxSeq("5 a b\n77 c d\n") == 77);
         vjfx::Banner b;
-        check("fx: banner", vjfx::parseBanner("6000 done ZLECENIE WYKONANE|+$480|premia x2", &b) && b.ms == 6000 &&
-              b.style == "done" && b.title == "ZLECENIE WYKONANE" && b.lines.size() == 2 && b.lines[1] == "premia x2");
+        check("fx: banner", vjfx::parseBanner("6000 done JOB COMPLETE|+$480|x2 bonus", &b) && b.ms == 6000 &&
+              b.style == "done" && b.title == "JOB COMPLETE" && b.lines.size() == 2 && b.lines[1] == "x2 bonus");
         check("fx: banner refuses junk", !vjfx::parseBanner("10 info x", &b) && !vjfx::parseBanner("4000 info", &b));
         std::string key; bool pad = false;
         vjfx::hornFromSave("version=1\nhorn=PAGEUP\r\npad_horn=0\n", &key, &pad);

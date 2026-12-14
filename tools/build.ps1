@@ -61,7 +61,7 @@ try {
         $rel = $f.FullName.Substring($base.Length).TrimStart('\', '/').Replace('\', '/')
         Add-File $zip $f.FullName "scripts/$id/$rel"
     }
-    foreach ($doc in 'README.md', 'README.pl.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE.md') {
+    foreach ($doc in 'README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE.md') {
         $f = Join-Path $root $doc
         if (Test-Path -LiteralPath $f) { Add-File $zip $f "scripts/$id/$doc" }
     }
@@ -82,7 +82,7 @@ try {
     Add-File $zip (Join-Path $root 'installer/install-vicejobs.ps1') "$top/install-vicejobs.ps1"
     Add-File $zip $modZip "$top/$id-$version.zip"
     if ($Plugin) { Add-File $zip $Plugin "$top/ViceJobsBank.asi" }
-    foreach ($doc in 'README.md', 'README.pl.md', 'LICENSE', 'NOTICE.md') { Add-File $zip (Join-Path $root $doc) "$top/$doc" }
+    foreach ($doc in 'README.md', 'LICENSE', 'NOTICE.md') { Add-File $zip (Join-Path $root $doc) "$top/$doc" }
 } finally { $zip.Dispose() }
 
 foreach ($z in $modZip, $instZip) {

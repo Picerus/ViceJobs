@@ -1,197 +1,200 @@
-# ViceJobs: tr. Wiersz: tekst polski<TAB>tłumaczenie (%s, %d: wartości w tej samej kolejności).
-przy: 	yakın: 
-ulica w pobliżu	yakındaki sokak
-Karetka	Ambulans
+# ViceJobs translation: tr. Each line: English text<TAB>translation. Keep %s, %d, %.1f in the same order.
+near: 	yakın: 
+nearby street	yakındaki sokak
+Ambulance	Ambulans
 Taxi	Taksi
-Zatrąb, aby przyjąć kolejne zlecenie	Sonraki iş için korna çal
-ZLECENIE ANULOWANE	İŞ İPTAL EDİLDİ
-Centrala: brak zgłoszeń w tej okolicy	Merkez: bu bölgede çağrı yok
-najbliższy szpital (%s) jest %s stąd	en yakın hastane (%s) %s uzakta
-Centrala: brak klientów w tej okolicy	Merkez: bu bölgede müşteri yok
-Wróć do miasta.	Şehre geri dön.
-CENTRALA → KARETKA	MERKEZ → AMBULANS
-CENTRALA → TAXI	MERKEZ → TAKSİ
-Miejsce: 	Yer: 
-Klient zmienił zdanie: brak drogi do celu.	Müşteri fikrini değiştirdi: hedefe rota yok.
-Klient wsiadł	Müşteri bindi
-Kurs do: %s (%s)	Yolculuk: %s (%s)
-%.1f mili	%.1f mil
-Ranny na pokładzie	Yaralı araçta
-Jedź do: %s. Stan pacjenta: 100%%	Şuraya sür: %s. Hasta durumu: %%100
-ZLECENIE WYKONANE	İŞ TAMAMLANDI
-Premia x2: pacjent dowieziony w 100%	x2 bonus: hasta %100 teslim edildi
-Pacjent przekazany (stan %d%%)	Hasta teslim edildi (durum %%%d)
-Pacjent dowieziony: 	Hasta teslim edildi: 
-PACJENT DOWIEZIONY	HASTA TESLİM EDİLDİ
-Brak zapłaty	Ödeme yok
-karetka mocno uszkodzona (%d%%)	ambulans ağır hasarlı (%%%d)
-Dowieziony, karetka uszkodzona	Teslim edildi, ambulans hasarlı
-stłuczki: zapłata %d%%	çarpışmalar: ödeme %%%d
-napiwek 	bahşiş 
-bez napiwku	bahşiş yok
-KURS ZAKOŃCZONY	YOLCULUK TAMAMLANDI
-Kurs: 	Yolculuk: 
-Klient niezadowolony	Memnun olmayan müşteri
-zapłata za kurs: %d%%	yolculuk ödemesi: %%%d
-Stan pacjenta: %d%% → %d%%	Hasta durumu: %%%d → %%%d
-Zginąłeś. Zlecenie przepadło.	Öldün. İş kaybedildi.
-Pojazd zniszczony.	Araç yok oldu.
-Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.	Aranıyorsun. Müşteri indi ve başka taksi çağırdı.
-Wróć za kierownicę w ciągu 45 s	45 sn içinde direksiyona dön
-inaczej zlecenie przepadnie	yoksa iş kaybedilecek
-Opuściłeś pojazd.	Aracı terk ettin.
-Klient zrezygnował: za długi kurs. Wysiadł bez płacenia.	Müşteri vazgeçti: yolculuk çok uzun sürdü. Ödemeden indi.
-Za późno: rannego zabrała inna karetka.	Çok geç: yaralıyı başka bir ambulans aldı.
-Za późno: klient wezwał inną taksówkę.	Çok geç: müşteri başka taksi çağırdı.
-Pacjent wypadł z karetki!	Hasta ambulanstan düştü!
-Klient wysiadł w trakcie kursu.	Müşteri yolculuk sırasında indi.
-Pacjent zmarł w transporcie.	Hasta nakil sırasında öldü.
-Anulowałeś zlecenie.	İşi iptal ettin.
-ZLECENIA WYŁĄCZONE	İŞLER KAPALI
-Zakończyłeś dyżur.	Vardiyanı bitirdin.
-ZLECENIA KARETKI WŁĄCZONE	AMBULANS İŞLERİ AÇIK
-ZLECENIA TAXI WŁĄCZONE	TAKSİ İŞLERİ AÇIK
-Czekaj na zgłoszenie z centrali.	Merkezden çağrı bekle.
-Przytrzymaj klakson 3 s, aby zakończyć.	Bitirmek için korneyi 3 sn basılı tut.
-ZLECENIA NIE DZIAŁAJĄ	İŞLER KULLANILAMIYOR
-gdy jesteś poszukiwany przez policję	polis seni ararken
-[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.	[ViceJobs] Ambulansa veya taksiye sürücü olarak bin.
-[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] Bu aracın sivil sürümü. Yolculuklar sadece tavanında TAXI tabelası olan takside (Stanier G2, Minivan).
-[ViceJobs] Zlecenia: karetka albo taksówka z szyldem TAXI na dachu (Stanier G2, Minivan).	[ViceJobs] İşler: ambulans veya tavanında TAXI tabelası olan taksi (Stanier G2, Minivan).
-Centrala: brak zleceń	Merkez: iş yok
-Jesteś poszukiwany przez policję.	Polis seni arıyor.
-Centrala wstrzymuje zgłoszenia	Merkez çağrıları bekletiyor
-jesteś poszukiwany	aranıyorsun
-[ViceJobs] Nie masz zlecenia ani dyżuru.	[ViceJobs] İşin veya vardiyan yok.
-[Test] Postać usiadła na miejscu %d po %.1f s (TASK_ENTER_VEHICLE działa).	[Test] Karakter %d numaralı koltuğa %.1f sn sonra oturdu (TASK_ENTER_VEHICLE çalışıyor).
-[Test] Postać nie wsiadła sama w 22 s: przenoszę ją do środka (SET_PED_INTO_VEHICLE).	[Test] Karakter 22 sn içinde binmedi: içeri taşınıyor (SET_PED_INTO_VEHICLE).
-[Test] Postać wysiada.	[Test] Karakter iniyor.
-[Test] Postać nie siedzi w pojeździe: odchodzi.	[Test] Karakter araçta değil: uzaklaşıyor.
-[Test] Wsiądź do pojazdu jako kierowca.	[Test] Bir araca sürücü olarak bin.
-[Test] Najpierw zakończ zlecenie.	[Test] Önce işi bitir.
-[Test] Gra nie utworzyła postaci (szczegóły w ViceHook.log).	[Test] Oyun karakteri oluşturmadı (ayrıntılar ViceHook.log içinde).
-[Test] Brak wolnego miejsca (IS_VEHICLE_SEAT_FREE).	[Test] Boş koltuk yok (IS_VEHICLE_SEAT_FREE).
-[Test] Postać %s obok pojazdu wsiada na miejsce %d. Stój w miejscu.	[Test] Aracın yanındaki %s karakteri %d numaralı koltuğa biniyor. Yerinde dur.
-wtyczka działa tylko z GTA VI 1.0.2.1	eklenti sadece GTA VI 1.0.2.1 ile çalışır
-błąd w kodzie gry, wypłaty wyłączone do restartu gry	oyun kodunda hata, ödemeler oyun yeniden başlayana kadar kapalı
-brak konta, na które można wpłacić	yatırılacak hesap yok
-portfel jest pełny	cüzdan dolu
-gra nie przyjęła tej kwoty	oyun bu tutarı kabul etmedi
-gra odrzuciła wypłatę	oyun ödemeyi reddetti
-ta postać nie ma własnego portfela	bu karakterin kendi cüzdanı yok
-gotówka	nakit
-[Bank] Ponawiam %d przelew(y).	[Bank] %d transfer yeniden deneniyor.
-[Bank] Nie ma nieudanych przelewów.	[Bank] Başarısız transfer yok.
-gotówka i BuckMe	nakit ve BuckMe
-[Bank] %s: przelew %s zaksięgowany (saldo %s).	[Bank] %s: %s transferi işlendi (bakiye %s).
-[Bank] Gotówka przekroczyłaby $20 000 (limit gry), więc wpłata poszła na BuckMe.	[Bank] Nakit $20.000'ı aşacaktı (oyun sınırı), bu yüzden ödeme BuckMe'ye gitti.
-[Bank] Gra nie przyjęła gotówki, więc wpłata poszła na BuckMe.	[Bank] Oyun nakdi kabul etmedi, bu yüzden ödeme BuckMe'ye gitti.
-[Bank] Portfel doszedł do $20 000 (limit gry): reszta poszła na BuckMe.	[Bank] Cüzdan $20.000'a ulaştı (oyun sınırı): kalanı BuckMe'ye gitti.
-[Bank] Portfel doszedł do $20 000 (limit gry), a BuckMe nie przyjęło reszty.	[Bank] Cüzdan $20.000'a ulaştı (oyun sınırı) ve BuckMe kalanı kabul etmedi.
-[Bank] Przelew %s nie wyszedł: %s. Ponowisz go w menu (Diagnostyka).	[Bank] %s transferi başarısız: %s. Menüden tekrar deneyebilirsin (Tanılama).
-[Bank] Wtyczka ViceJobsBank.asi nie działa: %s czeka na przelew. Zainstaluj ją instalatorem ViceJobs.	[Bank] ViceJobsBank.asi eklentisi çalışmıyor: %s ödeme bekliyor. ViceJobs yükleyicisiyle kur.
- | czeka 	 | bekleyen 
- | nieudane: 	 | başarısız: 
-Wypłaty na %s: wtyczka ViceJobsBank nie działa	%s hesabına ödeme: ViceJobsBank eklentisi çalışmıyor
-Wypłaty na %s: wtyczka czeka, aż postać będzie w grze	%s hesabına ödeme: eklenti karakterin oyunda olmasını bekliyor
-Wypłaty: wtyczka nieaktywna (	Ödemeler: eklenti etkin değil (
-Wypłaty na %s | BuckMe %s, gotówka %s%s	%s hesabına ödeme | BuckMe %s, nakit %s%s
-[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.	[Bank] ViceJobsBank.asi eklentisi çalışmıyor (güncel bank_status.txt yok). mods klasöründe ViceMenu.asi'nin yanında olmalı.
-[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s	[Bank] Eklenti %s: %s%s | BuckMe %s, nakit %s, nakit ödeme: %s
-[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.	[Bank] Bekleyen %d (%s), başarısız %d, toplam ödenen %s.
-ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N	ViceJobs: %s tuşu ViceMenu'de çalışmıyor; N kalıyor
-Status: dyżur (%s), czekasz na zgłoszenie	Durum: vardiyada (%s), çağrı bekleniyor
-Status: wolny. Zatrąb (%s) w karetce lub taksówce.	Durum: boşta. Ambulansta veya takside korna çal (%s).
-łączenie z centralą	merkeze bağlanılıyor
-jazda do rannego	yaralıya gidiliyor
-jazda po klienta	müşteri alınıyor
-jazda do szpitala	hastaneye gidiliyor
-kurs do celu	hedefe gidiliyor
-pasażer wysiada	yolcu iniyor
+Honk to take the next job	Sonraki iş için korna çal
+JOB CANCELLED	İŞ İPTAL EDİLDİ
+Dispatch: no calls in this area	Merkez: bu bölgede çağrı yok
+nearest hospital (%s) is %s away	en yakın hastane (%s) %s uzakta
+Dispatch: no customers in this area	Merkez: bu bölgede müşteri yok
+Head back to the city.	Şehre geri dön.
+DISPATCH → AMBULANCE	MERKEZ → AMBULANS
+DISPATCH → TAXI	MERKEZ → TAKSİ
+Location: 	Yer: 
+The customer changed their mind: no route to the destination.	Müşteri fikrini değiştirdi: hedefe rota yok.
+Customer on board	Müşteri bindi
+Trip to: %s (%s)	Yolculuk: %s (%s)
+%.1f mi	%.1f mil
+Patient on board	Yaralı araçta
+Drive to: %s. Patient condition: 100%%	Şuraya sür: %s. Hasta durumu: %%100
+JOB COMPLETE	İŞ TAMAMLANDI
+x2 bonus: patient delivered at 100%	x2 bonus: hasta %100 teslim edildi
+Patient handed over (condition %d%%)	Hasta teslim edildi (durum %%%d)
+Patient delivered: 	Hasta teslim edildi: 
+PATIENT DELIVERED	HASTA TESLİM EDİLDİ
+No pay	Ödeme yok
+ambulance badly damaged (%d%%)	ambulans ağır hasarlı (%%%d)
+Delivered, ambulance damaged	Teslim edildi, ambulans hasarlı
+collisions: pay %d%%	çarpışmalar: ödeme %%%d
+tip 	bahşiş 
+no tip	bahşiş yok
+FARE COMPLETE	YOLCULUK TAMAMLANDI
+Fare: 	Yolculuk: 
+Unhappy customer	Memnun olmayan müşteri
+fare pay: %d%%	yolculuk ödemesi: %%%d
+Patient condition: %d%% → %d%%	Hasta durumu: %%%d → %%%d
+You died. The job is lost.	Öldün. İş kaybedildi.
+Vehicle destroyed.	Araç yok oldu.
+You are wanted. The customer got out and called another taxi.	Aranıyorsun. Müşteri indi ve başka taksi çağırdı.
+Get back behind the wheel within 45 s	45 sn içinde direksiyona dön
+or the job will be lost	yoksa iş kaybedilecek
+You left the vehicle.	Aracı terk ettin.
+The customer gave up: the trip took too long. They left without paying.	Müşteri vazgeçti: yolculuk çok uzun sürdü. Ödemeden indi.
+Too late: another ambulance took the patient.	Çok geç: yaralıyı başka bir ambulans aldı.
+Too late: the customer called another taxi.	Çok geç: müşteri başka taksi çağırdı.
+The patient fell out of the ambulance!	Hasta ambulanstan düştü!
+The customer got out during the trip.	Müşteri yolculuk sırasında indi.
+The patient died in transport.	Hasta nakil sırasında öldü.
+You cancelled the job.	İşi iptal ettin.
+JOBS OFF	İŞLER KAPALI
+You ended your shift.	Vardiyanı bitirdin.
+AMBULANCE JOBS ON	AMBULANS İŞLERİ AÇIK
+TAXI JOBS ON	TAKSİ İŞLERİ AÇIK
+Wait for a call from dispatch.	Merkezden çağrı bekle.
+Hold the horn for 3 s to stop.	Bitirmek için korneyi 3 sn basılı tut.
+JOBS UNAVAILABLE	İŞLER KULLANILAMIYOR
+while you are wanted by the police	polis seni ararken
+[ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Ambulansa veya taksiye sürücü olarak bin.
+[ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Bu aracın sivil sürümü. Yolculuklar sadece tavanında TAXI tabelası olan takside (Stanier G2, Minivan).
+[ViceJobs] Jobs: an ambulance or a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] İşler: ambulans veya tavanında TAXI tabelası olan taksi (Stanier G2, Minivan).
+Dispatch: no jobs	Merkez: iş yok
+You are wanted by the police.	Polis seni arıyor.
+Dispatch is holding calls	Merkez çağrıları bekletiyor
+you are wanted	aranıyorsun
+[ViceJobs] You have no job or shift.	[ViceJobs] İşin veya vardiyan yok.
+[Test] The ped sat in seat %d after %.1f s (TASK_ENTER_VEHICLE works).	[Test] Karakter %d numaralı koltuğa %.1f sn sonra oturdu (TASK_ENTER_VEHICLE çalışıyor).
+[Test] The ped did not get in within 22 s: moving them inside (SET_PED_INTO_VEHICLE).	[Test] Karakter 22 sn içinde binmedi: içeri taşınıyor (SET_PED_INTO_VEHICLE).
+[Test] The ped gets out.	[Test] Karakter iniyor.
+[Test] The ped is not in the vehicle: walking away.	[Test] Karakter araçta değil: uzaklaşıyor.
+[Test] Get into a vehicle as the driver.	[Test] Bir araca sürücü olarak bin.
+[Test] Finish the job first.	[Test] Önce işi bitir.
+[Test] The game did not create the ped (details in ViceHook.log).	[Test] Oyun karakteri oluşturmadı (ayrıntılar ViceHook.log içinde).
+[Test] No free seat (IS_VEHICLE_SEAT_FREE).	[Test] Boş koltuk yok (IS_VEHICLE_SEAT_FREE).
+[Test] Ped %s next to the vehicle gets into seat %d. Stay still.	[Test] Aracın yanındaki %s karakteri %d numaralı koltuğa biniyor. Yerinde dur.
+the plugin works only with GTA VI 1.0.2.1	eklenti sadece GTA VI 1.0.2.1 ile çalışır
+error in game code, payouts off until the game restarts	oyun kodunda hata, ödemeler oyun yeniden başlayana kadar kapalı
+no account to pay into	yatırılacak hesap yok
+the wallet is full	cüzdan dolu
+the game did not accept this amount	oyun bu tutarı kabul etmedi
+the game rejected the payout	oyun ödemeyi reddetti
+this character has no wallet of its own	bu karakterin kendi cüzdanı yok
+cash	nakit
+[Bank] Retrying %d transfer(s).	[Bank] %d transfer yeniden deneniyor.
+[Bank] No failed transfers.	[Bank] Başarısız transfer yok.
+cash and BuckMe	nakit ve BuckMe
+[Bank] %s: transfer %s booked (balance %s).	[Bank] %s: %s transferi işlendi (bakiye %s).
+[Bank] Cash would go over $20,000 (game limit), so the payment went to BuckMe.	[Bank] Nakit $20.000'ı aşacaktı (oyun sınırı), bu yüzden ödeme BuckMe'ye gitti.
+[Bank] The game did not accept cash, so the payment went to BuckMe.	[Bank] Oyun nakdi kabul etmedi, bu yüzden ödeme BuckMe'ye gitti.
+[Bank] The wallet reached $20,000 (game limit): the rest went to BuckMe.	[Bank] Cüzdan $20.000'a ulaştı (oyun sınırı): kalanı BuckMe'ye gitti.
+[Bank] The wallet reached $20,000 (game limit), and BuckMe did not accept the rest.	[Bank] Cüzdan $20.000'a ulaştı (oyun sınırı) ve BuckMe kalanı kabul etmedi.
+[Bank] Transfer %s failed: %s. You can retry it in the menu (Diagnostics).	[Bank] %s transferi başarısız: %s. Menüden tekrar deneyebilirsin (Tanılama).
+[Bank] The ViceJobsBank.asi plugin is not running: %s is waiting to be paid. Install it with the ViceJobs installer.	[Bank] ViceJobsBank.asi eklentisi çalışmıyor: %s ödeme bekliyor. ViceJobs yükleyicisiyle kur.
+ | waiting 	 | bekleyen 
+ | failed: 	 | başarısız: 
+Payouts to %s: the ViceJobsBank plugin is not running	%s hesabına ödeme: ViceJobsBank eklentisi çalışmıyor
+Payouts to %s: the plugin is waiting for the character to be in game	%s hesabına ödeme: eklenti karakterin oyunda olmasını bekliyor
+Payouts: plugin inactive (	Ödemeler: eklenti etkin değil (
+Payouts to %s | BuckMe %s, cash %s%s	%s hesabına ödeme | BuckMe %s, nakit %s%s
+[Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] ViceJobsBank.asi eklentisi çalışmıyor (güncel bank_status.txt yok). mods klasöründe ViceMenu.asi'nin yanında olmalı.
+[Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Eklenti %s: %s%s | BuckMe %s, nakit %s, nakit ödeme: %s
+[Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] Bekleyen %d (%s), başarısız %d, toplam ödenen %s.
+ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs: %s tuşu ViceMenu'de çalışmıyor; N kalıyor
+Status: on shift (%s), waiting for a call	Durum: vardiyada (%s), çağrı bekleniyor
+Status: free. Honk (%s) in an ambulance or a taxi.	Durum: boşta. Ambulansta veya takside korna çal (%s).
+connecting to dispatch	merkeze bağlanılıyor
+driving to the patient	yaralıya gidiliyor
+picking up the customer	müşteri alınıyor
+driving to the hospital	hastaneye gidiliyor
+driving to the destination	hedefe gidiliyor
+passenger getting out	yolcu iniyor
 Status: 	Durum: 
-[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).	[ViceJobs] 600 m'den yakın hastane yok (en yakın: %s).
-[ViceJobs] Zapisano podjazd: %s (promień 15 m).	[ViceJobs] Giriş kaydedildi: %s (15 m yarıçap).
-[Diagnostyka] Nie jesteś w pojeździe.	[Tanılama] Bir araçta değilsin.
-[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s	[Tanılama] Model %s (0x%X), tür: %s, sürücü: %s
-[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)	[Tanılama] Taksi: %s (TAXI parçaları: %d, parça listesi %s)
-nie (wersja cywilna)	hayır (sivil sürüm)
-pełna	tam
-niepełna	eksik
-[Diagnostyka] Zdrowie %d/%d, karoseria %.0f, silnik %.0f, prędkość %.1f m/s	[Tanılama] Sağlık %d/%d, kaporta %.0f, motor %.0f, hız %.1f m/s
-[Diagnostyka] Droga tutaj: %s | test dróg: %s (%d tak / %d nie) | punktów dróg: %d	[Tanılama] Burada yol: %s | yol testi: %s (%d evet / %d hayır) | yol noktaları: %d
-[Diagnostyka] Test znacznika działa tylko bez zlecenia.	[Tanılama] İşaret testi sadece iş yokken çalışır.
-[Diagnostyka] Znacznik 30 m przed tobą (id %s). Zniknie za 30 s.	[Tanılama] Önünde 30 m'de işaret (id %s). 30 sn içinde kaybolur.
-[Diagnostyka] Gra nie utworzyła znacznika (BLIP_ADD_FOR_COORDS). Szczegóły w ViceHook.log.	[Tanılama] Oyun işareti oluşturmadı (BLIP_ADD_FOR_COORDS). Ayrıntılar ViceHook.log içinde.
-[Diagnostyka] Test trasy działa tylko bez zlecenia.	[Tanılama] Rota testi sadece iş yokken çalışır.
-[Diagnostyka] Waypoint 300 m przed tobą: gra powinna pokazać trasę GPS. Zniknie za 30 s.	[Tanılama] Önünde 300 m'de yol noktası: oyun GPS rotasını göstermeli. 30 sn içinde kaybolur.
-[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).	[Tanılama] Yol noktası çalışmadı (ayrıntılar ViceHook.log içinde).
-nie działa	çalışmıyor
-[Diagnostyka] Raport zapisany w ViceHook.log.	[Tanılama] Rapor ViceHook.log dosyasına kaydedildi.
-Zarobiono: %s | karetka %d, taxi %d, nieudane %d	Kazanılan: %s | ambulans %d, taksi %d, başarısız %d
-Włącz zlecenia (jak klakson)	İşleri başlat (korna gibi)
-Zakończ zlecenia (jak klakson przez 3 s)	İşleri bitir (3 sn korna gibi)
-Ustawienia	Ayarlar
-Ostatnie zlecenia	Son işler
-Diagnostyka	Tanılama
-Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy	Korna: %s işleri başlatır, 3 sn basılı tutmak bitirir
-Automatycznie (jak VODKA)	Otomatik (VODKA gibi)
-Klawisz klaksonu	Korna tuşu
-Klakson z pada (L3, eksperymentalne)	Gamepad'den korna (L3, deneysel)
-Wypłata na	Ödeme yeri
-Trasa GPS do celu (waypoint)	Hedefe GPS rotası (yol noktası)
-Pasażerowie jako postacie	Yolcular karakter olarak
-Dodatkowy różowy znacznik celu	Ek pembe hedef işareti
-Promień zatrzymania przy pasażerze	Yolcuda durma yarıçapı
-Zapamiętuj drogi podczas jazdy	Sürerken yolları hatırla
-Zapisz tu podjazd najbliższego szpitala	En yakın hastanenin girişini buraya kaydet
-Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 	Hastaneler: St. Vitus (Vice Beach), Vice City Hospital, Capri | kendi girişler: 
-Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).	Taksiler: tavanında TAXI tabelası olan Stanier G2 / Minivan / Vivanite (renk önemli değil).
-Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s	Kazanılan: %s | oyuna ödenen: %s | en iyi: %s | gidilen: %s
-Brak zleceń.	Henüz iş yok.
+[ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] 600 m'den yakın hastane yok (en yakın: %s).
+[ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Giriş kaydedildi: %s (15 m yarıçap).
+[Diagnostics] You are not in a vehicle.	[Tanılama] Bir araçta değilsin.
+[Diagnostics] Model %s (0x%X), type: %s, driver: %s	[Tanılama] Model %s (0x%X), tür: %s, sürücü: %s
+[Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[Tanılama] Taksi: %s (TAXI parçaları: %d, parça listesi %s)
+no (civilian version)	hayır (sivil sürüm)
+complete	tam
+incomplete	eksik
+[Diagnostics] Health %d/%d, body %.0f, engine %.0f, speed %.1f m/s	[Tanılama] Sağlık %d/%d, kaporta %.0f, motor %.0f, hız %.1f m/s
+[Diagnostics] Road here: %s | road test: %s (%d yes / %d no) | road points: %d	[Tanılama] Burada yol: %s | yol testi: %s (%d evet / %d hayır) | yol noktaları: %d
+[Diagnostics] The blip test works only without a job.	[Tanılama] İşaret testi sadece iş yokken çalışır.
+[Diagnostics] Blip 30 m ahead of you (id %s). It disappears in 30 s.	[Tanılama] Önünde 30 m'de işaret (id %s). 30 sn içinde kaybolur.
+[Diagnostics] The game did not create the blip (BLIP_ADD_FOR_COORDS). Details in ViceHook.log.	[Tanılama] Oyun işareti oluşturmadı (BLIP_ADD_FOR_COORDS). Ayrıntılar ViceHook.log içinde.
+[Diagnostics] The route test works only without a job.	[Tanılama] Rota testi sadece iş yokken çalışır.
+[Diagnostics] Waypoint 300 m ahead of you: the game should show a GPS route. It disappears in 30 s.	[Tanılama] Önünde 300 m'de yol noktası: oyun GPS rotasını göstermeli. 30 sn içinde kaybolur.
+[Diagnostics] The waypoint did not work (details in ViceHook.log).	[Tanılama] Yol noktası çalışmadı (ayrıntılar ViceHook.log içinde).
+not working	çalışmıyor
+[Diagnostics] Report saved in ViceHook.log.	[Tanılama] Rapor ViceHook.log dosyasına kaydedildi.
+Earned: %s | ambulance %d, taxi %d, failed %d	Kazanılan: %s | ambulans %d, taksi %d, başarısız %d
+Start jobs (like the horn)	İşleri başlat (korna gibi)
+Stop jobs (like holding the horn 3 s)	İşleri bitir (3 sn korna gibi)
+Settings	Ayarlar
+Recent jobs	Son işler
+Diagnostics	Tanılama
+Horn: %s starts jobs, holding it 3 s stops them	Korna: %s işleri başlatır, 3 sn basılı tutmak bitirir
+Automatic (like VODKA)	Otomatik (VODKA gibi)
+Horn key	Korna tuşu
+Horn from the pad (L3, experimental)	Gamepad'den korna (L3, deneysel)
+Pay to	Ödeme yeri
+GPS route to the target (waypoint)	Hedefe GPS rotası (yol noktası)
+Passengers as peds	Yolcular karakter olarak
+Extra pink target marker	Ek pembe hedef işareti
+Stopping radius at the passenger	Yolcuda durma yarıçapı
+Learn roads while driving	Sürerken yolları hatırla
+Save the nearest hospital's drop-off here	En yakın hastanenin girişini buraya kaydet
+Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	Hastaneler: St. Vitus (Vice Beach), Vice City Hospital, Capri | kendi girişler: 
+Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	Taksiler: tavanında TAXI tabelası olan Stanier G2 / Minivan / Vivanite (renk önemli değil).
+Earned: %s | paid into the game: %s | best: %s | driven: %s	Kazanılan: %s | oyuna ödenen: %s | en iyi: %s | gidilen: %s
+No jobs yet.	Henüz iş yok.
 ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
-Miejsca: %d | punkty dróg: %d | test dróg: %s	Yerler: %d | yol noktaları: %d | yol testi: %s
-Pojazd: model i stan	Araç: model ve durum
-Czy tu jest droga?	Burada yol var mı?
-Stan wtyczki bankowej	Banka eklentisi durumu
-Przelew testowy $1	$1 test transferi
-[Bank] Przelew testowy $1 na %s wysłany do wtyczki.	[Bank] %s hesabına $1 test transferi eklentiye gönderildi.
-Ponów nieudane przelewy	Başarısız transferleri tekrarla
-Test trasy GPS (30 s)	GPS rota testi (30 sn)
-Test znacznika (30 s)	İşaret testi (30 sn)
-Test pasażera (wsiada i wysiada)	Yolcu testi (biner ve iner)
-Test napisu i dźwięku	Yazı ve ses testi
-[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.	[Tanılama] Eski bir ViceJobsBank eklentisi çalışıyor (%s): yenisini yüklemek için oyunu yeniden başlat.
-Test napisu na środku ekranu	Ekran yazısı testi
-Test głosu pasażera	Yolcu sesi testi
-[Diagnostyka] Wsiądź do pojazdu z pasażerem.	[Tanılama] Yolcusu olan bir araca bin.
-[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.	[Tanılama] %s numaralı koltuktaki yolcu bir şey söylemeli.
-[Diagnostyka] Brak pasażera w pojeździe.	[Tanılama] Araçta yolcu yok.
-Zapisz raport do ViceHook.log	ViceHook.log'a rapor kaydet
-Wyczyść zapamiętane drogi	Hatırlanan yolları sil
-[Diagnostyka] Zapamiętane drogi wyczyszczone.	[Tanılama] Hatırlanan yollar silindi.
-ViceJobs: błąd (szczegóły w ViceHook.log): 	ViceJobs: hata (ayrıntılar ViceHook.log içinde): 
-ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.	ViceJobs: çok fazla hata, mod duraklatıldı. ViceHook.log'u yazara gönder; Reload Lua mods onu yeniden başlatır.
-[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.	[Bank] ViceJobs 0.1.0 kazançları (%s) şuraya gidiyor: %s.
-ViceJobs: ustawienia	ViceJobs: ayarlar
-ViceJobs: ostatnie zlecenia	ViceJobs: son işler
-ViceJobs: diagnostyka	ViceJobs: tanılama
-ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.	ViceJobs %s: işleri başlatmak için ambulansta veya takside korna çal (%s).
-Wypadek drogowy, kierowca z urazem głowy	Trafik kazası, kafasından yaralı sürücü
-Potrącenie pieszego	Yayaya araç çarptı
-Zasłabnięcie na chodniku	Kaldırımda fenalaşma
-Upadek z wysokości, podejrzenie złamania	Yüksekten düşme, kırık şüphesi
-Silny ból w klatce piersiowej	Şiddetli göğüs ağrısı
-Reakcja alergiczna	Alerjik reaksiyon
-Udar cieplny	Güneş çarpması
-Wypadek motocyklisty	Motosiklet kazası
-Atak astmy	Astım krizi
-Rozcięta ręka, silne krwawienie	Elde kesik, şiddetli kanama
-Skręcona kostka, pacjent nie może iść	Burkulmuş ayak bileği, hasta yürüyemiyor
-Omdlenie w kolejce do sklepu	Market kuyruğunda bayılma
-Klient czeka	Müşteri bekliyor
-Turystka z walizką czeka	Valizli turist bekliyor
-Spieszący się biznesmen czeka	Aceleci iş adamı bekliyor
-Para po kolacji czeka	Akşam yemeği sonrası çift bekliyor
-Klient po imprezie czeka	Parti sonrası müşteri bekliyor
-Starszy pan z zakupami czeka	Alışverişli yaşlı bey bekliyor
-BuckMe (konto w telefonie)	BuckMe (telefondaki hesap)
+Places: %d | road points: %d | road test: %s	Yerler: %d | yol noktaları: %d | yol testi: %s
+Vehicle: model and condition	Araç: model ve durum
+Is there a road here?	Burada yol var mı?
+Bank plugin status	Banka eklentisi durumu
+Test transfer $1	$1 test transferi
+[Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] %s hesabına $1 test transferi eklentiye gönderildi.
+Retry failed transfers	Başarısız transferleri tekrarla
+GPS route test (30 s)	GPS rota testi (30 sn)
+Blip test (30 s)	İşaret testi (30 sn)
+Passenger test (gets in and out)	Yolcu testi (biner ve iner)
+Banner and sound test	Yazı ve ses testi
+[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[Tanılama] Eski bir ViceJobsBank eklentisi çalışıyor (%s): yenisini yüklemek için oyunu yeniden başlat.
+On-screen banner test	Ekran yazısı testi
+Passenger voice test	Yolcu sesi testi
+[Diagnostics] Get into a vehicle with a passenger.	[Tanılama] Yolcusu olan bir araca bin.
+[Diagnostics] The passenger in seat %s should say something.	[Tanılama] %s numaralı koltuktaki yolcu bir şey söylemeli.
+[Diagnostics] No passenger in the vehicle.	[Tanılama] Araçta yolcu yok.
+Save a report to ViceHook.log	ViceHook.log'a rapor kaydet
+Clear learned roads	Hatırlanan yolları sil
+[Diagnostics] Learned roads cleared.	[Tanılama] Hatırlanan yollar silindi.
+ViceJobs: error (details in ViceHook.log): 	ViceJobs: hata (ayrıntılar ViceHook.log içinde): 
+ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs: çok fazla hata, mod duraklatıldı. ViceHook.log'u yazara gönder; Reload Lua mods onu yeniden başlatır.
+[Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] ViceJobs 0.1.0 kazançları (%s) şuraya gidiyor: %s.
+ViceJobs: settings	ViceJobs: ayarlar
+ViceJobs: recent jobs	ViceJobs: son işler
+ViceJobs: diagnostics	ViceJobs: tanılama
+ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s: işleri başlatmak için ambulansta veya takside korna çal (%s).
+Road accident, driver with a head injury	Trafik kazası, kafasından yaralı sürücü
+Pedestrian hit by a car	Yayaya araç çarptı
+Person collapsed on the sidewalk	Kaldırımda fenalaşma
+Fall from height, suspected fracture	Yüksekten düşme, kırık şüphesi
+Severe chest pain	Şiddetli göğüs ağrısı
+Allergic reaction	Alerjik reaksiyon
+Heatstroke	Güneş çarpması
+Motorcycle accident	Motosiklet kazası
+Asthma attack	Astım krizi
+Cut hand, heavy bleeding	Elde kesik, şiddetli kanama
+Sprained ankle, the patient can't walk	Burkulmuş ayak bileği, hasta yürüyemiyor
+Fainted in a shop queue	Market kuyruğunda bayılma
+Customer waiting	Müşteri bekliyor
+Tourist with a suitcase waiting	Valizli turist bekliyor
+Businessman in a hurry waiting	Aceleci iş adamı bekliyor
+Couple after dinner waiting	Akşam yemeği sonrası çift bekliyor
+Customer after a party waiting	Parti sonrası müşteri bekliyor
+Elderly man with shopping waiting	Alışverişli yaşlı bey bekliyor
+BuckMe (phone account)	BuckMe (telefondaki hesap)
+yes	evet
+no	hayır
+none	yok

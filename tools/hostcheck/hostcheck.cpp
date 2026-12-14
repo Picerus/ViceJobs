@@ -210,7 +210,7 @@ int main(int argc, char** argv) {
     check("four pages", m.pages.size() == 4, std::to_string(m.pages.size()));
     check("hotkey N", h.bound('N'));
     check("no cancel hotkey (a 3 s horn cancels)", !h.bound(VK_NEXT));
-    check("welcome note", noted(w, "aby włączyć zlecenia"));
+    check("welcome note", noted(w, "to start jobs"));
     check("places loaded", eval(m, "return #VICEJOBS.places") == "996", eval(m, "return #VICEJOBS.places"));
 
     // Ambulance job.
@@ -252,7 +252,7 @@ int main(int argc, char** argv) {
     std::string earned = eval(m, "return VICEJOBS.stats.earned");
     check("job paid (x2 for a patient at 100%)", eval(m, "return VICEJOBS.job() == nil") == "true" && std::stoi(earned) >= 400 &&
           std::stoi(earned) <= 1000, earned);
-    check("pay note", noted(w, "ZLECENIE WYKONANE"));
+    check("pay note", noted(w, "JOB COMPLETE"));
     check("waypoint cleared", !w.wpOn);
 
     // Payout: ViceJobs asks ViceJobsBank.asi through bank_requests.txt; the plugin's answer marks it paid.
@@ -272,7 +272,7 @@ int main(int argc, char** argv) {
     run(w, h, 1200);
     check("transfer done", eval(m, "return VICEJOBS.bank.list[#VICEJOBS.bank.list].state") == "done" &&
           eval(m, "return VICEJOBS.stats.paid") == earned, eval(m, "return VICEJOBS.stats.paid"));
-    check("bank note", noted(w, "[Bank] BuckMe: przelew"));
+    check("bank note", noted(w, "[Bank] BuckMe: transfer"));
     check("nothing waits", readFile(folder + "bank_requests.txt").find(id) == std::string::npos);
     run(w, h, 3000);
     check("patient got out", w.seats[amb].empty());
@@ -292,24 +292,24 @@ int main(int argc, char** argv) {
     h.hotkey('N');
     run(w, h, 1000);
     check("civil Stanier: no job", eval(m2, "return VICEJOBS.job() == nil") == "true");
-    check("civil Stanier: hint", noted(w, "cywilna wersja"));
+    check("civil Stanier: hint", noted(w, "civilian version"));
     uint64_t taxi = w.add(1, -1300, 300, 5, STANIER);
     w.ents[taxi].parts = {0x11111111u, 0x2E381AF0u, 0x2B262ED7u};
     w.playerVeh = taxi;
     run(w, h, 800);
-    selectItem(h, 0, "ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)");
+    selectItem(h, 0, "ViceJobs", "Stop jobs (like holding the horn 3 s)");
     run(w, h, 2500);
     h.hotkey('N');
     run(w, h, 13000);
     check("taxi job", eval(m2, "local j = VICEJOBS.job() return j and j.kind") == "taxi", eval(m2, "local j = VICEJOBS.job() return j and j.kind"));
-    selectItem(h, 0, "ViceJobs: diagnostyka", "Pojazd: model i stan");
-    check("vehicle report: taxi", noted(w, "Taksówka: tak (części TAXI: 2, lista części pełna)"));
-    selectItem(h, 0, "ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)");
+    selectItem(h, 0, "ViceJobs: diagnostics", "Vehicle: model and condition");
+    check("vehicle report: taxi", noted(w, "Taxi: yes (TAXI parts: 2, parts list complete)"));
+    selectItem(h, 0, "ViceJobs", "Stop jobs (like holding the horn 3 s)");
     run(w, h, 200);
     check("menu ends the job and the duty", eval(m2, "return VICEJOBS.job() == nil and VICEJOBS.duty() == nil") == "true");
 
     check("mod still on", m2.on, m2.error);
-    for (auto& l : w.logs) if (l.find("błąd") != std::string::npos || l.find("error") != std::string::npos) printf("  log: %s\n", l.c_str());
+    for (auto& l : w.logs) if (l.find("error") != std::string::npos) printf("  log: %s\n", l.c_str());
     printf("%s: %d passed, %d failed\n", g_fail ? "FAIL" : "PASS", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }
