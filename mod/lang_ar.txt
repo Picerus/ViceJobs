@@ -2,14 +2,17 @@
 near: 	قرب: 
 nearby street	شارع قريب
 Ambulance	إسعاف
+Tow truck	شاحنة سحب
 Taxi	تاكسي
 Honk to take the next job	اضغط البوق لقبول المهمة التالية
 JOB CANCELLED	أُلغيت المهمة
 Dispatch: no calls in this area	المركز: لا بلاغات في هذه المنطقة
 nearest hospital (%s) is %s away	أقرب مستشفى (%s) على بعد %s
-Dispatch: no customers in this area	المركز: لا زبائن في هذه المنطقة
+Dispatch: no cars to tow in this area	المركز: لا سيارات للسحب في هذه المنطقة
 Head back to the city.	عد إلى المدينة.
+Dispatch: no customers in this area	المركز: لا زبائن في هذه المنطقة
 DISPATCH → AMBULANCE	المركز ← الإسعاف
+DISPATCH → TOW TRUCK	المركز ← شاحنة السحب
 DISPATCH → TAXI	المركز ← التاكسي
 Location: 	المكان: 
 The customer changed their mind: no route to the destination.	غيّر الزبون رأيه: لا يوجد طريق إلى الوجهة.
@@ -34,6 +37,18 @@ Fare: 	الرحلة:
 Unhappy customer	زبون غير راضٍ
 fare pay: %d%%	أجر الرحلة: %d%%
 Patient condition: %d%% → %d%%	حالة المريض: %d%% ← %d%%
+Too late: another tow truck took the car.	فات الأوان: أخذت شاحنة سحب أخرى السيارة.
+Dispatch: the car is gone.	المركز: السيارة لم تعد موجودة.
+The car was destroyed.	دُمّرت السيارة.
+The owner is defending the car!	المالك يدافع عن سيارته!
+Car hooked	عُلّقت السيارة
+Tow it to the impound lot: %s (%s)	اسحبها إلى حجز الشرطة: %s (%s)
+Too late: the impound lot has closed the job.	فات الأوان: أغلق الحجز المهمة.
+The car came off the hook.	انفلتت السيارة من الخطاف.
+Towed car damage: %d%%	أضرار السيارة المسحوبة: %d%%
+CAR IMPOUNDED	حُجزت السيارة
+car damage: %d%%	أضرار السيارة: %d%%
+Towed: 	سُحبت: 
 You died. The job is lost.	لقد متّ. ضاعت المهمة.
 Vehicle destroyed.	دُمّرت المركبة.
 You are wanted. The customer got out and called another taxi.	أنت مطلوب. نزل الزبون وطلب تاكسي آخر.
@@ -50,6 +65,7 @@ You cancelled the job.	ألغيت المهمة.
 JOBS OFF	المهام متوقفة
 You ended your shift.	أنهيت مناوبتك.
 AMBULANCE JOBS ON	مهام الإسعاف مفعّلة
+TOW TRUCK JOBS ON	مهام شاحنة السحب مفعّلة
 TAXI JOBS ON	مهام التاكسي مفعّلة
 Wait for a call from dispatch.	انتظر بلاغًا من المركز.
 Hold the horn for 3 s to stop.	اضغط البوق 3 ث للإنهاء.
@@ -57,6 +73,7 @@ JOBS UNAVAILABLE	المهام غير متاحة
 while you are wanted by the police	ما دامت الشرطة تطاردك
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] اركب إسعافًا أو تاكسي كسائق.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] هذه النسخة المدنية من السيارة. الرحلات فقط في تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan).
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] المهام: إسعاف، تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan) أو شاحنة سحب.
 Dispatch: no jobs	المركز: لا مهام
 You are wanted by the police.	الشرطة تطاردك.
 Dispatch is holding calls	المركز يوقف البلاغات
@@ -97,21 +114,29 @@ Payouts: plugin inactive (	الدفعات: الإضافة غير نشطة (
 Payouts to %s | BuckMe %s, cash %s%s	الدفع إلى %s | BuckMe %s، نقدًا %s%s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] إضافة ViceJobsBank.asi لا تعمل (لا يوجد bank_status.txt حديث). يجب أن تكون في مجلد mods بجانب ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] الإضافة %s: %s%s | BuckMe %s، نقدًا %s، الدفع نقدًا: %s
+yes	نعم
+no	لا
 [Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] بانتظار %d (%s)، فاشلة %d، المدفوع إجمالًا %s.
 ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs: المفتاح %s لا يعمل في ViceMenu؛ يبقى N
-Status: on shift (%s), waiting for a call	الحالة: في المناوبة (%s)، بانتظار بلاغ
-Status: free. Honk (%s) in an ambulance or a taxi.	الحالة: متاح. اضغط البوق (%s) في إسعاف أو تاكسي.
+On duty: %s, waiting	في المناوبة: %s، بانتظار
+Free: honk in a job vehicle	متاح: اضغط البوق
 connecting to dispatch	الاتصال بالمركز
+driving to the car	في الطريق إلى السيارة
 driving to the patient	في الطريق إلى المصاب
 picking up the customer	في الطريق إلى الزبون
+getting in	الصعود
+towing to the impound lot	السحب إلى الحجز
 driving to the hospital	في الطريق إلى المستشفى
 driving to the destination	في الطريق إلى الوجهة
 passenger getting out	الراكب ينزل
-Status: 	الحالة: 
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] انزل من المركبة أولًا.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] لا يعرف ViceMenu هذه المركبة.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] لم تُنشئ اللعبة المركبة (التفاصيل في ViceHook.log).
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] لا يوجد مستشفى أقرب من 600 م (الأقرب: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] حُفظ المدخل: %s (نصف قطر 15 م).
 [Diagnostics] You are not in a vehicle.	[التشخيص] لست في مركبة.
 [Diagnostics] Model %s (0x%X), type: %s, driver: %s	[التشخيص] الطراز %s (0x%X)، النوع: %s، السائق: %s
+none	لا شيء
 [Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[التشخيص] تاكسي: %s (قطع TAXI: %d، قائمة القطع %s)
 no (civilian version)	لا (نسخة مدنية)
 complete	كاملة
@@ -126,38 +151,62 @@ incomplete	ناقصة
 [Diagnostics] The waypoint did not work (details in ViceHook.log).	[التشخيص] لم تعمل نقطة الطريق (التفاصيل في ViceHook.log).
 not working	لا يعمل
 [Diagnostics] Report saved in ViceHook.log.	[التشخيص] حُفظ التقرير في ViceHook.log.
-Earned: %s | ambulance %d, taxi %d, failed %d	المكسب: %s | إسعاف %d، تاكسي %d، فاشلة %d
-Start jobs (like the horn)	تشغيل المهام (مثل البوق)
-Stop jobs (like holding the horn 3 s)	إنهاء المهام (مثل البوق 3 ث)
+ViceJobs: settings	ViceJobs: الإعدادات
+ViceJobs: ambulance	ViceJobs: الإسعاف
+ViceJobs: taxi	ViceJobs: التاكسي
+ViceJobs: tow truck	ViceJobs: شاحنة السحب
+ViceJobs: recent jobs	ViceJobs: آخر المهام
+ViceJobs: diagnostics	ViceJobs: التشخيص
+%g mi	%g ميل
+Pay multiplier	مضاعف الأجر
+Earned: %s	المكسب: %s
+Start jobs	تشغيل المهام
+Stop jobs	إنهاء المهام
 Settings	الإعدادات
 Recent jobs	آخر المهام
 Diagnostics	التشخيص
-Horn: %s starts jobs, holding it 3 s stops them	البوق: %s يشغّل المهام، والضغط 3 ث ينهيها
-Automatic (like VODKA)	تلقائي (مثل VODKA)
+Horn %s: start, hold 3 s: stop	البوق %s: بدء، 3 ث: إيقاف
+Scene from	البلاغ من
+Scene up to	البلاغ حتى
+Spawn ambulance	أنشئ إسعافًا
+Save hospital drop-off here	احفظ مدخل المستشفى هنا
+Pay $%d-%d, x2 at 100%% condition	الأجر $%d-%d، x2 عند 100%%
+Own hospital drop-offs: %d	مداخل خاصة: %d
+Customer from	الزبون من
+Customer up to	الزبون حتى
+Fare from	الرحلة من
+Fare up to	الرحلة حتى
+Any ordinary car	أي سيارة عادية
+Spawn taxi	أنشئ تاكسي
+Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	التاكسي: Stanier G2، Minivan، Vivanite بلافتة TAXI
+Car from	السيارة من
+Car up to	السيارة حتى
+Spawn tow truck	أنشئ شاحنة سحب
+Hook the car, tow it to the police impound lot.	علّق السيارة وخذها إلى حجز الشرطة.
+Up to $%d undamaged, $0 at 80%% damage	حتى $%d دون أضرار، $0 عند 80%%
+Auto (VODKA)	تلقائي (VODKA)
 Horn key	مفتاح البوق
-Horn from the pad (L3, experimental)	البوق من يد التحكم (L3، تجريبي)
+Horn on pad (L3)	البوق من اليد (L3)
 Pay to	الدفع إلى
-GPS route to the target (waypoint)	مسار GPS إلى الهدف (نقطة طريق)
+GPS route	مسار GPS
 Passengers as peds	الركاب كشخصيات
-Extra pink target marker	علامة وردية إضافية للهدف
-Stopping radius at the passenger	نصف قطر التوقف عند الراكب
-Learn roads while driving	تذكّر الطرق أثناء القيادة
-Save the nearest hospital's drop-off here	احفظ هنا مدخل أقرب مستشفى
-Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	المستشفيات: St. Vitus (Vice Beach)، Vice City Hospital، Capri | مداخل خاصة: 
-Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	التاكسي: Stanier G2 / Minivan / Vivanite عليها لافتة TAXI على السقف (اللون لا يهم).
-Earned: %s | paid into the game: %s | best: %s | driven: %s	المكسب: %s | المدفوع في اللعبة: %s | الأفضل: %s | المسافة: %s
+Pink target marker	علامة وردية
+Stop radius	نصف قطر التوقف
+Learn roads	تعلّم الطرق
+Paid into the game: %s	المدفوع في اللعبة: %s
+Best: %s, driven: %s	الأفضل: %s، المسافة: %s
+Ambulance %d, taxi %d, tow %d, failed %d	إسعاف %d، تاكسي %d، سحب %d، فاشلة %d
 No jobs yet.	لا مهام بعد.
-ViceJobs %s, ViceHook %s	ViceJobs %s، ViceHook %s
-Places: %d | road points: %d | road test: %s	الأماكن: %d | نقاط الطرق: %d | اختبار الطرق: %s
-Vehicle: model and condition	المركبة: الطراز والحالة
+Places %d, roads %d, road test: %s	أماكن %d، طرق %d، اختبار: %s
+Vehicle report	تقرير المركبة
 Is there a road here?	هل يوجد طريق هنا؟
 Bank plugin status	حالة إضافة البنك
 Test transfer $1	تحويل تجريبي $1
 [Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] أُرسل تحويل تجريبي بقيمة $1 إلى %s للإضافة.
 Retry failed transfers	إعادة التحويلات الفاشلة
-GPS route test (30 s)	اختبار مسار GPS (30 ث)
-Blip test (30 s)	اختبار العلامة (30 ث)
-Passenger test (gets in and out)	اختبار الراكب (يركب وينزل)
+GPS route test	اختبار مسار GPS
+Blip test	اختبار العلامة
+Passenger test	اختبار الراكب
 Banner and sound test	اختبار النص والصوت
 [Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[التشخيص] تعمل إضافة ViceJobsBank قديمة (%s): أعد تشغيل اللعبة لتحميل الجديدة.
 On-screen banner test	اختبار النص على الشاشة
@@ -165,15 +214,12 @@ Passenger voice test	اختبار صوت الراكب
 [Diagnostics] Get into a vehicle with a passenger.	[التشخيص] اركب مركبة فيها راكب.
 [Diagnostics] The passenger in seat %s should say something.	[التشخيص] يجب أن يقول الراكب في المقعد %s شيئًا.
 [Diagnostics] No passenger in the vehicle.	[التشخيص] لا راكب في المركبة.
-Save a report to ViceHook.log	احفظ تقريرًا في ViceHook.log
+Report to ViceHook.log	تقرير في ViceHook.log
 Clear learned roads	امسح الطرق المحفوظة
 [Diagnostics] Learned roads cleared.	[التشخيص] مُسحت الطرق المحفوظة.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: خطأ (التفاصيل في ViceHook.log): 
 ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs: أخطاء كثيرة، أُوقف المود مؤقتًا. أرسل ViceHook.log إلى المؤلف؛ Reload Lua mods يعيد تشغيله.
 [Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] أرباح ViceJobs 0.1.0 (%s) تذهب إلى %s.
-ViceJobs: settings	ViceJobs: الإعدادات
-ViceJobs: recent jobs	ViceJobs: آخر المهام
-ViceJobs: diagnostics	ViceJobs: التشخيص
 ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s: اضغط البوق (%s) في إسعاف أو تاكسي لتشغيل المهام.
 Road accident, driver with a head injury	حادث سير، سائق مصاب في رأسه
 Pedestrian hit by a car	دهس أحد المشاة
@@ -187,55 +233,6 @@ Asthma attack	نوبة ربو
 Cut hand, heavy bleeding	جرح في اليد، نزيف شديد
 Sprained ankle, the patient can't walk	التواء في الكاحل، المريض لا يستطيع المشي
 Fainted in a shop queue	إغماء في طابور متجر
-Customer waiting	زبون ينتظر
-Tourist with a suitcase waiting	سائحة بحقيبة تنتظر
-Businessman in a hurry waiting	رجل أعمال مستعجل ينتظر
-Couple after dinner waiting	زوجان بعد العشاء ينتظران
-Customer after a party waiting	زبون بعد حفلة ينتظر
-Elderly man with shopping waiting	رجل مسن مع مشترياته ينتظر
-BuckMe (phone account)	BuckMe (حساب في الهاتف)
-yes	نعم
-no	لا
-none	لا شيء
-Tow truck	شاحنة سحب
-Dispatch: no cars to tow in this area	المركز: لا سيارات للسحب في هذه المنطقة
-DISPATCH → TOW TRUCK	المركز ← شاحنة السحب
-Too late: another tow truck took the car.	فات الأوان: أخذت شاحنة سحب أخرى السيارة.
-Dispatch: the car is gone.	المركز: السيارة لم تعد موجودة.
-The car was destroyed.	دُمّرت السيارة.
-The owner is defending the car!	المالك يدافع عن سيارته!
-Car hooked	عُلّقت السيارة
-Tow it to the impound lot: %s (%s)	اسحبها إلى حجز الشرطة: %s (%s)
-Too late: the impound lot has closed the job.	فات الأوان: أغلق الحجز المهمة.
-The car came off the hook.	انفلتت السيارة من الخطاف.
-Towed car damage: %d%%	أضرار السيارة المسحوبة: %d%%
-CAR IMPOUNDED	حُجزت السيارة
-car damage: %d%%	أضرار السيارة: %d%%
-Towed: 	سُحبت: 
-TOW TRUCK JOBS ON	مهام شاحنة السحب مفعّلة
-[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] المهام: إسعاف، تاكسي عليه لافتة TAXI على السقف (Stanier G2، Minivan) أو شاحنة سحب.
-driving to the car	في الطريق إلى السيارة
-getting in	الصعود
-towing to the impound lot	السحب إلى الحجز
-[ViceJobs] Get out of the vehicle first.	[ViceJobs] انزل من المركبة أولًا.
-[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] لا يعرف ViceMenu هذه المركبة.
-[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] لم تُنشئ اللعبة المركبة (التفاصيل في ViceHook.log).
-ViceJobs: taxi	ViceJobs: التاكسي
-ViceJobs: tow truck	ViceJobs: شاحنة السحب
-Tow truck jobs: %d	مهام شاحنة السحب: %d
-Taxi settings	إعدادات التاكسي
-%g mi	%g ميل
-Customer at least	الزبون على الأقل
-Customer at most	الزبون على الأكثر
-Fare at least	الرحلة على الأقل
-Fare at most	الرحلة على الأكثر
-Pay multiplier	مضاعف الأجر
-Fares in any ordinary car	رحلات بأي سيارة عادية
-Spawn a taxi	أنشئ تاكسي
-Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	الزبون على بعد %g-%g ميل، الرحلة %g-%g ميل (القصيرة أكثر)، الأجر x%g.
-Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	اركب شاحنة سحب (بخطاف ورافعة) واضغط البوق: يرسلك المركز إلى سيارة.
-Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	علّقها واسحبها إلى حجز الشرطة. حتى $300 دون أضرار، ولا شيء عند 80 % أضرار.
-Spawn a tow truck	أنشئ شاحنة سحب
 Shooting: a passer-by with a gunshot wound	إطلاق نار: أحد المارة مصاب برصاصة
 Street fight: a man with a knife wound	شجار في الشارع: رجل مصاب بطعنة سكين
 Two cars collided at a junction	تصادم سيارتين عند تقاطع
@@ -243,3 +240,14 @@ Repossession: the owner stopped paying for the car	حجز: توقف المالك
 Repossession: a leased car was not returned	حجز: لم تُعد سيارة مستأجرة
 Unpaid parking fines: tow the car to the impound lot	مخالفات غير مدفوعة: اسحب السيارة إلى حجز الشرطة
 Abandoned car reported by the neighbours	سيارة مهجورة أبلغ عنها الجيران
+Customer waiting	زبون ينتظر
+Tourist with a suitcase waiting	سائحة بحقيبة تنتظر
+Businessman in a hurry waiting	رجل أعمال مستعجل ينتظر
+Couple after dinner waiting	زوجان بعد العشاء ينتظران
+Customer after a party waiting	زبون بعد حفلة ينتظر
+Elderly man with shopping waiting	رجل مسن مع مشترياته ينتظر
+BuckMe (phone account)	BuckMe (حساب في الهاتف)
+cash	نقدًا
+yes	نعم
+no	لا
+none	لا شيء

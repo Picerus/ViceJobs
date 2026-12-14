@@ -13,7 +13,7 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 **Ambulance**
 - Get any ambulance, sit behind the wheel and honk. Calls come only when you are not wanted.
 - Dispatch sends you to a random scene within about 5 minutes of driving (road accident, shooting, street fight, collapse, fall, asthma attack and more).
-- Every call has a scene: wrecked cars after a crash, the car that hit a pedestrian, a fallen motorbike, frightened witnesses after a shooting, or the passer-by who called.
+- Every call has a scene. Road accidents happen on the road itself: the cars are really crashed and wrecked, the patient waits by the wreck and the other driver sits in their car. Other calls: wrecked cars after a crash, the car that hit a pedestrian, a fallen motorbike, frightened witnesses after a shooting, or the passer-by who called.
 - The patient, a random passer-by (never a story character), limps to the ambulance, and climbs in through the open rear doors.
 - Drive to the nearest hospital. At the hospital the patient gets out and walks inside.
 - Every hit lowers the patient's condition. You see a short message on each change (100% → 85%), and the patient reacts with scared or angry lines.
@@ -29,7 +29,7 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 - While you are wanted, an on-screen notice says jobs are unavailable.
 
 **Tow truck (repossession)**
-- Get into a tow truck (with a hook and crane) and honk. Dispatch sends you to a parked car up to 5 miles away: by the roadside, in a car park, at a petrol station, a shop or a driveway. It is a random ordinary car (no taxis, ambulances or police cars).
+- Get into a tow truck with a hook and crane (the '80 Interstate Yankee in its tow version) and honk. Dispatch sends you to a parked car up to 5 miles away: by the roadside, in a car park, at a petrol station, a shop or a driveway. It is a random ordinary car (no taxis, ambulances or police cars).
 - Hook it up and tow it to the nearest police impound lot.
 - Pay depends on the distance towed and the car's damage: up to $300 for an undamaged car, nothing at 80% damage.
 - Sometimes the owner is next to the car and fights for it.
@@ -110,7 +110,11 @@ ViceMenu → Lua mods → ViceJobs → Settings:
 - **Learn roads while driving:** see below.
 - **Save the nearest hospital's drop-off here:** marks your own hospital entrance (15 m radius).
 
-ViceMenu → Lua mods → ViceJobs → Taxi settings: customer distance (at least / at most), fare length (at least / at most), pay multiplier, fares in any ordinary car, spawn a taxi. The Tow truck page spawns a tow truck.
+Each job has its own page in ViceMenu → Lua mods → ViceJobs:
+
+- **Ambulance:** scene distance (from / up to), pay multiplier, spawn an ambulance, save your own hospital drop-off.
+- **Taxi:** customer distance and fare length (from / up to), pay multiplier, fares in any ordinary car, spawn a taxi with its TAXI sign.
+- **Tow truck:** car distance (from / up to), pay multiplier, spawn a tow truck (the '80 Interstate Yankee with its hook and crane).
 
 ## How it finds roads and sidewalks
 

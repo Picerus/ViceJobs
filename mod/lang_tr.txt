@@ -2,14 +2,17 @@
 near: 	yakın: 
 nearby street	yakındaki sokak
 Ambulance	Ambulans
+Tow truck	Çekici
 Taxi	Taksi
 Honk to take the next job	Sonraki iş için korna çal
 JOB CANCELLED	İŞ İPTAL EDİLDİ
 Dispatch: no calls in this area	Merkez: bu bölgede çağrı yok
 nearest hospital (%s) is %s away	en yakın hastane (%s) %s uzakta
-Dispatch: no customers in this area	Merkez: bu bölgede müşteri yok
+Dispatch: no cars to tow in this area	Merkez: bu bölgede çekilecek araç yok
 Head back to the city.	Şehre geri dön.
+Dispatch: no customers in this area	Merkez: bu bölgede müşteri yok
 DISPATCH → AMBULANCE	MERKEZ → AMBULANS
+DISPATCH → TOW TRUCK	MERKEZ → ÇEKİCİ
 DISPATCH → TAXI	MERKEZ → TAKSİ
 Location: 	Yer: 
 The customer changed their mind: no route to the destination.	Müşteri fikrini değiştirdi: hedefe rota yok.
@@ -34,6 +37,18 @@ Fare: 	Yolculuk:
 Unhappy customer	Memnun olmayan müşteri
 fare pay: %d%%	yolculuk ödemesi: %%%d
 Patient condition: %d%% → %d%%	Hasta durumu: %%%d → %%%d
+Too late: another tow truck took the car.	Çok geç: aracı başka bir çekici aldı.
+Dispatch: the car is gone.	Merkez: araç artık yok.
+The car was destroyed.	Araç yok oldu.
+The owner is defending the car!	Sahibi aracı savunuyor!
+Car hooked	Araç bağlandı
+Tow it to the impound lot: %s (%s)	Onu otoparka çek: %s (%s)
+Too late: the impound lot has closed the job.	Çok geç: yediemin otoparkı işi kapattı.
+The car came off the hook.	Araç kancadan kurtuldu.
+Towed car damage: %d%%	Çekilen aracın hasarı: %%%d
+CAR IMPOUNDED	ARAÇ OTOPARKTA
+car damage: %d%%	araç hasarı: %%%d
+Towed: 	Çekildi: 
 You died. The job is lost.	Öldün. İş kaybedildi.
 Vehicle destroyed.	Araç yok oldu.
 You are wanted. The customer got out and called another taxi.	Aranıyorsun. Müşteri indi ve başka taksi çağırdı.
@@ -50,6 +65,7 @@ You cancelled the job.	İşi iptal ettin.
 JOBS OFF	İŞLER KAPALI
 You ended your shift.	Vardiyanı bitirdin.
 AMBULANCE JOBS ON	AMBULANS İŞLERİ AÇIK
+TOW TRUCK JOBS ON	ÇEKİCİ İŞLERİ AÇIK
 TAXI JOBS ON	TAKSİ İŞLERİ AÇIK
 Wait for a call from dispatch.	Merkezden çağrı bekle.
 Hold the horn for 3 s to stop.	Bitirmek için korneyi 3 sn basılı tut.
@@ -57,6 +73,7 @@ JOBS UNAVAILABLE	İŞLER KULLANILAMIYOR
 while you are wanted by the police	polis seni ararken
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Ambulansa veya taksiye sürücü olarak bin.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Bu aracın sivil sürümü. Yolculuklar sadece tavanında TAXI tabelası olan takside (Stanier G2, Minivan).
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] İşler: ambulans, tavanında TAXI tabelası olan taksi (Stanier G2, Minivan) veya çekici.
 Dispatch: no jobs	Merkez: iş yok
 You are wanted by the police.	Polis seni arıyor.
 Dispatch is holding calls	Merkez çağrıları bekletiyor
@@ -97,21 +114,29 @@ Payouts: plugin inactive (	Ödemeler: eklenti etkin değil (
 Payouts to %s | BuckMe %s, cash %s%s	%s hesabına ödeme | BuckMe %s, nakit %s%s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] ViceJobsBank.asi eklentisi çalışmıyor (güncel bank_status.txt yok). mods klasöründe ViceMenu.asi'nin yanında olmalı.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Eklenti %s: %s%s | BuckMe %s, nakit %s, nakit ödeme: %s
+yes	evet
+no	hayır
 [Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] Bekleyen %d (%s), başarısız %d, toplam ödenen %s.
 ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs: %s tuşu ViceMenu'de çalışmıyor; N kalıyor
-Status: on shift (%s), waiting for a call	Durum: vardiyada (%s), çağrı bekleniyor
-Status: free. Honk (%s) in an ambulance or a taxi.	Durum: boşta. Ambulansta veya takside korna çal (%s).
+On duty: %s, waiting	Vardiyada: %s, bekleniyor
+Free: honk in a job vehicle	Boşta: iş aracında korna
 connecting to dispatch	merkeze bağlanılıyor
+driving to the car	araca gidiliyor
 driving to the patient	yaralıya gidiliyor
 picking up the customer	müşteri alınıyor
+getting in	biniliyor
+towing to the impound lot	otoparka çekiliyor
 driving to the hospital	hastaneye gidiliyor
 driving to the destination	hedefe gidiliyor
 passenger getting out	yolcu iniyor
-Status: 	Durum: 
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Önce araçtan in.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu bu aracı tanımıyor.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Oyun aracı oluşturmadı (ayrıntılar ViceHook.log içinde).
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] 600 m'den yakın hastane yok (en yakın: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Giriş kaydedildi: %s (15 m yarıçap).
 [Diagnostics] You are not in a vehicle.	[Tanılama] Bir araçta değilsin.
 [Diagnostics] Model %s (0x%X), type: %s, driver: %s	[Tanılama] Model %s (0x%X), tür: %s, sürücü: %s
+none	yok
 [Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[Tanılama] Taksi: %s (TAXI parçaları: %d, parça listesi %s)
 no (civilian version)	hayır (sivil sürüm)
 complete	tam
@@ -126,38 +151,62 @@ incomplete	eksik
 [Diagnostics] The waypoint did not work (details in ViceHook.log).	[Tanılama] Yol noktası çalışmadı (ayrıntılar ViceHook.log içinde).
 not working	çalışmıyor
 [Diagnostics] Report saved in ViceHook.log.	[Tanılama] Rapor ViceHook.log dosyasına kaydedildi.
-Earned: %s | ambulance %d, taxi %d, failed %d	Kazanılan: %s | ambulans %d, taksi %d, başarısız %d
-Start jobs (like the horn)	İşleri başlat (korna gibi)
-Stop jobs (like holding the horn 3 s)	İşleri bitir (3 sn korna gibi)
+ViceJobs: settings	ViceJobs: ayarlar
+ViceJobs: ambulance	ViceJobs: ambulans
+ViceJobs: taxi	ViceJobs: taksi
+ViceJobs: tow truck	ViceJobs: çekici
+ViceJobs: recent jobs	ViceJobs: son işler
+ViceJobs: diagnostics	ViceJobs: tanılama
+%g mi	%g mil
+Pay multiplier	Kazanç çarpanı
+Earned: %s	Kazanılan: %s
+Start jobs	İşleri başlat
+Stop jobs	İşleri bitir
 Settings	Ayarlar
 Recent jobs	Son işler
 Diagnostics	Tanılama
-Horn: %s starts jobs, holding it 3 s stops them	Korna: %s işleri başlatır, 3 sn basılı tutmak bitirir
-Automatic (like VODKA)	Otomatik (VODKA gibi)
+Horn %s: start, hold 3 s: stop	Korna %s: başla, 3 sn: bitir
+Scene from	Olay en az
+Scene up to	Olay en çok
+Spawn ambulance	Ambulans oluştur
+Save hospital drop-off here	Hastane girişini kaydet
+Pay $%d-%d, x2 at 100%% condition	Ücret $%d-%d, %%100'de x2
+Own hospital drop-offs: %d	Kendi girişler: %d
+Customer from	Müşteri en az
+Customer up to	Müşteri en çok
+Fare from	Yolculuk en az
+Fare up to	Yolculuk en çok
+Any ordinary car	Her sıradan araç
+Spawn taxi	Taksi oluştur
+Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Taksiler: TAXI tabelalı Stanier G2, Minivan, Vivanite
+Car from	Araç en az
+Car up to	Araç en çok
+Spawn tow truck	Çekici oluştur
+Hook the car, tow it to the police impound lot.	Aracı bağla, polis otoparkına götür.
+Up to $%d undamaged, $0 at 80%% damage	Hasarsız $%d'a kadar, %%80'de $0
+Auto (VODKA)	Otomatik (VODKA)
 Horn key	Korna tuşu
-Horn from the pad (L3, experimental)	Gamepad'den korna (L3, deneysel)
+Horn on pad (L3)	Gamepad korna (L3)
 Pay to	Ödeme yeri
-GPS route to the target (waypoint)	Hedefe GPS rotası (yol noktası)
+GPS route	GPS rotası
 Passengers as peds	Yolcular karakter olarak
-Extra pink target marker	Ek pembe hedef işareti
-Stopping radius at the passenger	Yolcuda durma yarıçapı
-Learn roads while driving	Sürerken yolları hatırla
-Save the nearest hospital's drop-off here	En yakın hastanenin girişini buraya kaydet
-Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	Hastaneler: St. Vitus (Vice Beach), Vice City Hospital, Capri | kendi girişler: 
-Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	Taksiler: tavanında TAXI tabelası olan Stanier G2 / Minivan / Vivanite (renk önemli değil).
-Earned: %s | paid into the game: %s | best: %s | driven: %s	Kazanılan: %s | oyuna ödenen: %s | en iyi: %s | gidilen: %s
+Pink target marker	Pembe işaret
+Stop radius	Durma yarıçapı
+Learn roads	Yolları öğren
+Paid into the game: %s	Oyuna ödenen: %s
+Best: %s, driven: %s	En iyi: %s, gidilen: %s
+Ambulance %d, taxi %d, tow %d, failed %d	Ambulans %d, taksi %d, çekici %d, başarısız %d
 No jobs yet.	Henüz iş yok.
-ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
-Places: %d | road points: %d | road test: %s	Yerler: %d | yol noktaları: %d | yol testi: %s
-Vehicle: model and condition	Araç: model ve durum
+Places %d, roads %d, road test: %s	Yerler %d, yollar %d, test: %s
+Vehicle report	Araç raporu
 Is there a road here?	Burada yol var mı?
 Bank plugin status	Banka eklentisi durumu
 Test transfer $1	$1 test transferi
 [Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] %s hesabına $1 test transferi eklentiye gönderildi.
 Retry failed transfers	Başarısız transferleri tekrarla
-GPS route test (30 s)	GPS rota testi (30 sn)
-Blip test (30 s)	İşaret testi (30 sn)
-Passenger test (gets in and out)	Yolcu testi (biner ve iner)
+GPS route test	GPS rota testi
+Blip test	İşaret testi
+Passenger test	Yolcu testi
 Banner and sound test	Yazı ve ses testi
 [Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[Tanılama] Eski bir ViceJobsBank eklentisi çalışıyor (%s): yenisini yüklemek için oyunu yeniden başlat.
 On-screen banner test	Ekran yazısı testi
@@ -165,15 +214,12 @@ Passenger voice test	Yolcu sesi testi
 [Diagnostics] Get into a vehicle with a passenger.	[Tanılama] Yolcusu olan bir araca bin.
 [Diagnostics] The passenger in seat %s should say something.	[Tanılama] %s numaralı koltuktaki yolcu bir şey söylemeli.
 [Diagnostics] No passenger in the vehicle.	[Tanılama] Araçta yolcu yok.
-Save a report to ViceHook.log	ViceHook.log'a rapor kaydet
+Report to ViceHook.log	ViceHook.log'a rapor
 Clear learned roads	Hatırlanan yolları sil
 [Diagnostics] Learned roads cleared.	[Tanılama] Hatırlanan yollar silindi.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: hata (ayrıntılar ViceHook.log içinde): 
 ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs: çok fazla hata, mod duraklatıldı. ViceHook.log'u yazara gönder; Reload Lua mods onu yeniden başlatır.
 [Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] ViceJobs 0.1.0 kazançları (%s) şuraya gidiyor: %s.
-ViceJobs: settings	ViceJobs: ayarlar
-ViceJobs: recent jobs	ViceJobs: son işler
-ViceJobs: diagnostics	ViceJobs: tanılama
 ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s: işleri başlatmak için ambulansta veya takside korna çal (%s).
 Road accident, driver with a head injury	Trafik kazası, kafasından yaralı sürücü
 Pedestrian hit by a car	Yayaya araç çarptı
@@ -187,55 +233,6 @@ Asthma attack	Astım krizi
 Cut hand, heavy bleeding	Elde kesik, şiddetli kanama
 Sprained ankle, the patient can't walk	Burkulmuş ayak bileği, hasta yürüyemiyor
 Fainted in a shop queue	Market kuyruğunda bayılma
-Customer waiting	Müşteri bekliyor
-Tourist with a suitcase waiting	Valizli turist bekliyor
-Businessman in a hurry waiting	Aceleci iş adamı bekliyor
-Couple after dinner waiting	Akşam yemeği sonrası çift bekliyor
-Customer after a party waiting	Parti sonrası müşteri bekliyor
-Elderly man with shopping waiting	Alışverişli yaşlı bey bekliyor
-BuckMe (phone account)	BuckMe (telefondaki hesap)
-yes	evet
-no	hayır
-none	yok
-Tow truck	Çekici
-Dispatch: no cars to tow in this area	Merkez: bu bölgede çekilecek araç yok
-DISPATCH → TOW TRUCK	MERKEZ → ÇEKİCİ
-Too late: another tow truck took the car.	Çok geç: aracı başka bir çekici aldı.
-Dispatch: the car is gone.	Merkez: araç artık yok.
-The car was destroyed.	Araç yok oldu.
-The owner is defending the car!	Sahibi aracı savunuyor!
-Car hooked	Araç bağlandı
-Tow it to the impound lot: %s (%s)	Onu otoparka çek: %s (%s)
-Too late: the impound lot has closed the job.	Çok geç: yediemin otoparkı işi kapattı.
-The car came off the hook.	Araç kancadan kurtuldu.
-Towed car damage: %d%%	Çekilen aracın hasarı: %%%d
-CAR IMPOUNDED	ARAÇ OTOPARKTA
-car damage: %d%%	araç hasarı: %%%d
-Towed: 	Çekildi: 
-TOW TRUCK JOBS ON	ÇEKİCİ İŞLERİ AÇIK
-[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] İşler: ambulans, tavanında TAXI tabelası olan taksi (Stanier G2, Minivan) veya çekici.
-driving to the car	araca gidiliyor
-getting in	biniliyor
-towing to the impound lot	otoparka çekiliyor
-[ViceJobs] Get out of the vehicle first.	[ViceJobs] Önce araçtan in.
-[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu bu aracı tanımıyor.
-[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Oyun aracı oluşturmadı (ayrıntılar ViceHook.log içinde).
-ViceJobs: taxi	ViceJobs: taksi
-ViceJobs: tow truck	ViceJobs: çekici
-Tow truck jobs: %d	Çekici işleri: %d
-Taxi settings	Taksi ayarları
-%g mi	%g mil
-Customer at least	Müşteri en az
-Customer at most	Müşteri en çok
-Fare at least	Yolculuk en az
-Fare at most	Yolculuk en çok
-Pay multiplier	Kazanç çarpanı
-Fares in any ordinary car	Her sıradan araçla yolculuk
-Spawn a taxi	Taksi oluştur
-Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Müşteri %g-%g mil uzakta, yolculuk %g-%g mil (kısalar daha sık), kazanç x%g.
-Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Bir çekiciye (kancalı ve vinçli) bin ve korna çal: merkez seni bir araca gönderir.
-Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Aracı bağla ve polis otoparkına çek. Hasarsız $300'a kadar, %80 hasarda hiçbir şey.
-Spawn a tow truck	Çekici oluştur
 Shooting: a passer-by with a gunshot wound	Silahlı saldırı: kurşun yarası olan bir yaya
 Street fight: a man with a knife wound	Sokak kavgası: bıçak yarası olan bir adam
 Two cars collided at a junction	Kavşakta iki araç çarpıştı
@@ -243,3 +240,14 @@ Repossession: the owner stopped paying for the car	Haciz: sahibi araç taksitler
 Repossession: a leased car was not returned	Haciz: kiralık araç iade edilmedi
 Unpaid parking fines: tow the car to the impound lot	Ödenmemiş cezalar: aracı polis otoparkına çek
 Abandoned car reported by the neighbours	Komşuların bildirdiği terk edilmiş araç
+Customer waiting	Müşteri bekliyor
+Tourist with a suitcase waiting	Valizli turist bekliyor
+Businessman in a hurry waiting	Aceleci iş adamı bekliyor
+Couple after dinner waiting	Akşam yemeği sonrası çift bekliyor
+Customer after a party waiting	Parti sonrası müşteri bekliyor
+Elderly man with shopping waiting	Alışverişli yaşlı bey bekliyor
+BuckMe (phone account)	BuckMe (telefondaki hesap)
+cash	nakit
+yes	evet
+no	hayır
+none	yok

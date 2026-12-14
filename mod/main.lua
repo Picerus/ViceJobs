@@ -75,6 +75,10 @@ local S = {
   pickMin = 0.1, pickMax = 0.8,   -- taxi customer, miles from the taxi
   tripMin = 1, tripMax = 7,       -- taxi fare, miles (short ones much more often)
   taxiMult = 1,                   -- taxi pay multiplier
+  ambMin = 0.2, ambMax = 1.6,     -- ambulance: the scene, miles away (~5 min driving at most by default)
+  ambMult = 1,
+  towMin = 0.3, towMax = 5,       -- tow truck: the car, miles away
+  towMult = 1,
   anyCar = false,                 -- taxi fares in any ordinary car      -- language: "auto" (like VODKA, else Windows) or a code from LANG.codes
 }
 
@@ -182,6 +186,7 @@ local TAXI_PAY = {flag = 10, perMile = 22, tip = 0.30, perDamage = 3.0, floor = 
 local MILE = 1609.34
 -- Taxi settings (Taxi page): customer distance, fare length (miles) and the pay multiplier.
 DATA.taxiOpt = {pick = {0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.5, 2, 3}, trip = {0.5, 1, 2, 3, 5, 7, 10, 15},
+  amb = {0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.6, 2, 3, 5}, tow = {0.1, 0.3, 0.5, 1, 2, 3, 5, 7, 10},
   mult = {0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10}}
 local FAST_ROAD = 24                 -- m/s (86 km/h): a road point learned faster than this is a highway
 local HOLD_CANCEL_MS = 3000          -- holding the horn ends the job and the duty
@@ -328,6 +333,8 @@ local function save()
   out[#out + 1] = "pay_to=" .. S.payTo
   out[#out + 1] = "lang=" .. S.lang
   out[#out + 1] = string.format("taxi_opts=%g %g %g %g %g", S.pickMin, S.pickMax, S.tripMin, S.tripMax, S.taxiMult)
+  out[#out + 1] = string.format("amb_opts=%g %g %g", S.ambMin, S.ambMax, S.ambMult)
+  out[#out + 1] = string.format("tow_opts=%g %g %g", S.towMin, S.towMax, S.towMult)
   out[#out + 1] = string.format("road_check=%s %d %d", roadCheck.state, roadCheck.yes, roadCheck.no)
   out[#out + 1] = "intro=" .. introSession
   out[#out + 1] = "transfer_seq=" .. Bank.seq
@@ -370,6 +377,12 @@ local function load()
     elseif k == "stop" then S.stop = tonumber(v) or S.stop
     elseif k == "pay_to" then S.payTo = (v == "cash") and "cash" or "bank"
     elseif k == "lang" then S.lang = v
+    elseif k == "amb_opts" or k == "tow_opts" then
+      local a, b, m = v:match("^(%S+) (%S+) (%S+)$")
+      a, b, m = tonumber(a), tonumber(b), tonumber(m)
+      if a and b and m and a < b and m > 0 then
+        if k == "amb_opts" then S.ambMin, S.ambMax, S.ambMult = a, b, m else S.towMin, S.towMax, S.towMult = a, b, m end
+      end
     elseif k == "taxi_opts" then
       local a, b, c, d, m = v:match("^(%S+) (%S+) (%S+) (%S+) (%S+)$")
       a, b, c, d, m = tonumber(a), tonumber(b), tonumber(c), tonumber(d), tonumber(m)
@@ -908,7 +921,8 @@ local function choose(roads, places, accept, roadShare)
 end
 
 local function chooseScene(from)
-  for _, r in ipairs({{350, 2600}, {250, 3600}, {150, 5000}}) do
+  local lo, hi = S.ambMin * MILE, S.ambMax * MILE
+  for _, r in ipairs({{lo, hi}, {lo * 0.7, hi * 1.4}, {math.min(150, lo), hi * 2}}) do
     local roads, places = ring(from, r[1], r[2], true)
     local scene = choose(roads, places, function(t)
       local _, hd = nearestHospital(t)
@@ -1064,6 +1078,7 @@ end
 function Scene.stage(j, spot, lane)
   if not fxReady() then return end   -- without the plugin nothing spawned here could be removed again
   local ev = j.event or "witness"
+  if Scene.ROAD[ev] then ev = "witness" end   -- the road is not known here: someone who saw it
   local nx, ny = 0, 1
   if lane then
     nx, ny = spot.x - lane.x, spot.y - lane.y
@@ -1089,6 +1104,69 @@ function Scene.stage(j, spot, lane)
     Scene.witness(j, at(spot, 1.8, 0.6), face, ev == "fight")
   end
   vh.log(string.format("ViceJobs: scene %s at %.1f %.1f, %d spawned", ev, spot.x, spot.y, #(j.props or {})))
+end
+
+-- Road accidents (crash, hit, moto): the cars stand on the road where it happened. For a crash the second car is
+-- driven into the first (the game dents both), then both are wrecked: broken doors, burst tyres, a smoking engine.
+-- The patient waits next to the wreck, even in the middle of the road; the other driver sits in their car or stands
+-- by it. Returns where the patient stands.
+Scene.ROAD = {crash = true, hit = true, moto = true}
+function Scene.site(j, lane, side, z)
+  local nx, ny = side.x - lane.x, side.y - lane.y
+  local n = math.sqrt(nx * nx + ny * ny)
+  if n > 0.1 then nx, ny = nx / n, ny / n else nx, ny = 0, 1 end
+  local rx, ry = -ny, nx
+  local along = math.atan(-rx, ry)
+  local function at(a, b) return vec(lane.x + rx * a + nx * b, lane.y + ry * a + ny * b, z + 0.6) end
+  local ev, spot = j.event, nil
+  local a = Scene.keep(j, (Scene.vehicle(MODELS.carList, at(0, 0), along + 0.25)))
+  if not a then return nil end
+  if ev == "crash" then
+    local b = Scene.keep(j, (Scene.vehicle(MODELS.carList, at(-8, 1.2), along - 0.35)))
+    if b then try("VEHICLE::SET_VEHICLE_FORWARD_SPEED", b, 14.0, false) end
+    j.wreckAt, j.wrecks = vh.ticks() + 1500, {a, b}
+    spot = offset(a, -1.9, 0.6, 0.0)
+    j.driverCar = b
+  elseif ev == "hit" then
+    try("VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS", a, true, true)
+    try("VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS", a, false, true)
+    try("VEHICLE::SET_VEHICLE_DOOR_OPEN", a, 0, false, false)
+    spot = offset(a, 0.4, 4.2, 0.0)
+    Scene.witness(j, offset(a, -1.9, -0.3, 0.0), along, false)
+  else   -- motorbike down on the road, the car that hit it stopped behind
+    local bike = Scene.keep(j, (Scene.vehicle(#MODELS.motoList > 0 and MODELS.motoList or MODELS.carList, at(7, 0.5), along + 1.4)))
+    if bike then
+      try("ENTITY::SET_ENTITY_ROTATION", bike, vec(0.0, 75.0, math.deg(along + 1.4)), 2, true)
+      j.wreckAt, j.wrecks = vh.ticks() + 800, {bike}
+      spot = offset(bike, 1.5, 0.0, 0.0)
+    else
+      spot = offset(a, 0.4, 4.2, 0.0)
+    end
+    try("VEHICLE::SET_VEHICLE_DOOR_OPEN", a, 0, false, false)
+    Scene.witness(j, offset(a, -1.9, -0.3, 0.0), along, false)
+  end
+  vh.log(string.format("ViceJobs: road scene %s at %.1f %.1f, %d spawned", ev, lane.x, lane.y, #(j.props or {})))
+  return spot
+end
+
+-- After the impact: wrecked for good, and the other driver back in their seat.
+function Scene.settle(j, now)
+  if not j.wreckAt or now < j.wreckAt then return end
+  j.wreckAt = nil
+  for _, v in ipairs(j.wrecks or {}) do
+    if exists(v) then
+      Scene.wreck(v)
+      try("VEHICLE::SET_VEHICLE_DOOR_BROKEN", v, 1, false)
+      try("VEHICLE::SET_VEHICLE_TYRE_BURST", v, 0, true, 1000.0)
+      try("VEHICLE::SET_VEHICLE_DIRT_LEVEL", v, 12.0)
+      try("VEHICLE::SET_VEHICLE_UNDRIVEABLE", v, true)
+      try("VEHICLE::SET_VEHICLE_ENGINE_ON", v, false, true, true)
+    end
+  end
+  if j.driverCar and exists(j.driverCar) and #pedKeys > 0 then
+    local ped = Scene.witness(j, offset(j.driverCar, -1.9, 0.0, 0.0), 0.0, false)
+    if ped then try("PED::SET_PED_INTO_VEHICLE", ped, j.driverCar, -1) end
+  end
 end
 
 -- Ambulance doors at the back (script door ids: 2 rear left, 3 rear right, 5 boot).
@@ -1141,7 +1219,7 @@ local function jobVehicleKind(v)
   if AMBULANCE_MODELS[key] then return "amb" end
   local name = vh.model_name(key)
   if name and name:lower():find("ambul") then return "amb" end
-  if MODELS.tow[key] then return "tow" end
+  if MODELS.tow[key] and Tow.isWrecker(v) then return "tow" end
   if (taxiInfo(v)) then return "taxi" end
   if S.anyCar and MODELS.car[key] then return "taxi" end
   return nil
@@ -1298,6 +1376,13 @@ local function preparePassenger(j, v)
   if not S.realPeds then j.virtual = true return end
   if not (j.pickup.road or j.pickup.snapped) then j.sideSpawn = true return end  -- sidewalk unknown: next to the car
   local spot = paved or sidewalkSpot(j.pickup, (j.pickup.z or vp.z) + 0.3)
+  local roadScene = false
+  if j.kind == "amb" and Scene.ROAD[j.event] and fxReady() then
+    local lane = vec(j.pickup.x, j.pickup.y, vp.z)
+    local side = j.pickup.road and vec(j.pickup.cx, j.pickup.cy, vp.z) or vec(j.pickup.ox or spot.x, j.pickup.oy or spot.y, vp.z)
+    local at = Scene.site(j, lane, side, (j.pickup.z or vp.z))
+    if at then spot, roadScene = at, true end
+  end
   vh.log(string.format("ViceJobs: customer spot %.1f %.1f %.1f (%s)", spot.x, spot.y, spot.z,
     paved and "sidewalk from the game" or "beside the road"))
   j.pickSpot = {x = spot.x, y = spot.y, z = spot.z}
@@ -1309,7 +1394,9 @@ local function preparePassenger(j, v)
   try("TASK::TASK_STAND_STILL", ped, 600000)
   if j.kind == "amb" then
     try("PED::_FAKE_SET_PED_LOCO_INJURED", ped, true, 1.0)   -- the patient limps
-    Scene.stage(j, spot, j.pickup.road and vec(j.pickup.x, j.pickup.y, spot.z) or (j.pickup.snapped and vec(j.pickup.x, j.pickup.y, spot.z)))
+    if not roadScene then
+      Scene.stage(j, spot, j.pickup.road and vec(j.pickup.x, j.pickup.y, spot.z) or (j.pickup.snapped and vec(j.pickup.x, j.pickup.y, spot.z)))
+    end
   end
 end
 
@@ -1406,7 +1493,7 @@ local function ambulancePay(j, now)
   local total = clamp(AMB_PAY.base + parts.speed + parts.dist + parts.care, AMB_PAY.min, AMB_PAY.max)
   parts.bonus = j.condition >= 99.5
   if parts.bonus then total = total * 2 end
-  return total, parts
+  return round(total * S.ambMult), parts
 end
 
 -- Taxi: $10 + $22 per mile (straight from pickup to destination). Collisions during the fare lower the pay, at most to
@@ -1519,8 +1606,20 @@ end
 Tow.PARK = {"park", "garage", "gas", "station", "market", "store", "shop", "motel", "hotel", "apartment",
   "condo", "house", "plaza", "mall", "center", "diner", "bar", "restaurant", "dealership"}
 
+-- The tow truck: the '80 Interstate Yankee ("towtruck") with a tow hook and crane on the back (a part in its Towing
+-- slot, like the taxi sign on a Stanier). Part ids from the game files (Kerosene data/vehicle_parts.txt).
+Tow.HOOK = {0xBC0D74CB, 0x11106FD2, 0x0FFED0A2}   -- Towhook Medium 1, Towhook Large 1, Towhook Small 1
+function Tow.isWrecker(v)
+  local ok, parts, full = pcall(vh.vehicle_parts, v)
+  if not ok or type(parts) ~= "table" then return true end
+  for _, id in ipairs(parts) do
+    for _, h in ipairs(Tow.HOOK) do if id == h then return true end end
+  end
+  return not full and #parts == 0
+end
+
 function Tow.spot(from)
-  for _, r in ipairs({{400, 5 * MILE}, {250, 6 * MILE}}) do
+  for _, r in ipairs({{S.towMin * MILE, S.towMax * MILE}, {S.towMin * MILE * 0.7, S.towMax * MILE * 1.3}}) do
     local roads, places = ring(from, r[1], r[2], true)
     local t = choose(roads, places, function(c)
       local _, ld = Tow.impound(c)
@@ -1610,7 +1709,7 @@ function Tow.pay(j)
   local miles = (j.towed or 0) / MILE
   local full = clamp(DATA.towPay.min + DATA.towPay.perMile * miles, DATA.towPay.min, DATA.towPay.max)
   local dmg = Tow.carDamage(j)
-  return round(full * clamp(1 - dmg / DATA.towPay.wreck, 0, 1)), dmg
+  return round(full * clamp(1 - dmg / DATA.towPay.wreck, 0, 1) * S.towMult), dmg
 end
 
 function Tow.update(j, p, v, now, here)
@@ -1684,6 +1783,7 @@ local function updateJob(now, p, v, isDriver)
   local j = job
   if j.ped and now >= (j.visibleAt or 0) then j.visibleAt = now + 1000 showPed(j.ped) end
   if j.shutAt and now > j.shutAt then j.shutAt = nil Scene.rearDoors(j.veh, false) end
+  Scene.settle(j, now)
   if not alive(p) then fail(L"You died. The job is lost.", now, true) return end
   if not exists(j.veh) or native("ENTITY::IS_ENTITY_DEAD", j.veh) then fail(L"Vehicle destroyed.", now, true) return end
   if j.kind == "taxi" and wanted(p) then
@@ -2119,13 +2219,28 @@ end
 local UI = {}            -- menu pages and diagnostics
 
 -- A menu page whose callbacks (actions, toggles, choices) go through safe().
+-- ViceMenu's window holds about 34 characters a line: longer info text goes on to the next lines, at a space.
+function UI.wrap(t, width)
+  local out, line = {}, ""
+  for word in tostring(t):gmatch("%S+") do
+    if line ~= "" and utf8.len(line .. " " .. word) and utf8.len(line .. " " .. word) > width then
+      out[#out + 1] = line
+      line = word
+    else
+      line = line == "" and word or (line .. " " .. word)
+    end
+  end
+  if line ~= "" or #out == 0 then out[#out + 1] = line end
+  return out
+end
+
 local function guard(page)
   local g = {page = page}
   function g:action(label, f) page:action(label, safe(f)) end
   function g:toggle(label, on, f) page:toggle(label, on, f and safe(f)) end
   function g:choice(label, opts, i, f) page:choice(label, opts, i, f and safe(f)) end
   function g:link(label, other) page:link(label, other.page or other) end
-  function g:info(t) page:info(t) end
+  function g:info(t) for _, line in ipairs(UI.wrap(t, 34)) do page:info(line) end end
   function g:clear() page:clear() end
   function g:title(t) if page.title then page:title(t) end end
   return g
@@ -2146,15 +2261,15 @@ end
 local function indexOf(t, v) for i, x in ipairs(t) do if x == v then return i end end return 1 end
 
 local function statusLines()
-  if not job and duty then return string.format(L"Status: on shift (%s), waiting for a call", kindName(duty.kind)) end
-  if not job then return string.format(L"Status: free. Honk (%s) in an ambulance or a taxi.", S.hornKey) end
+  if not job and duty then return string.format(L"On duty: %s, waiting", kindName(duty.kind)) end
+  if not job then return L"Free: honk in a job vehicle" end
   local tow = job.kind == "tow"
   local phase = ({dispatch = L"connecting to dispatch",
     to_pickup = tow and L"driving to the car" or (job.kind == "amb" and L"driving to the patient" or L"picking up the customer"),
     boarding = L"getting in",
     to_drop = tow and L"towing to the impound lot" or (job.kind == "amb" and L"driving to the hospital" or L"driving to the destination"),
     dropoff = L"passenger getting out"})[job.phase] or job.phase
-  return L"Status: " .. kindName(job.kind) .. ", " .. phase
+  return kindName(job.kind) .. ": " .. phase
 end
 
 -- Spawn a taxi (a Stanier G2 with its taxi kit) or a tow truck in front of the player and put them behind the wheel.
@@ -2162,7 +2277,7 @@ function UI.spawn(what)
   local p = me()
   if not p then return end
   if vehicleOf(p) then say(L"[ViceJobs] Get out of the vehicle first.") return end
-  local key = what == "tow" and next(MODELS.tow) or vh.find_model("stanierg2")
+  local key = (what == "tow" and next(MODELS.tow)) or (what == "amb" and next(AMBULANCE_MODELS)) or vh.find_model("stanierg2")
   if not key then say(L"[ViceJobs] ViceMenu does not know this vehicle.") return end
   local here = posOf(p)
   local heading = (try("ENTITY::GET_ENTITY_HEADING", p) or 0.0) * math.pi / 180
@@ -2172,6 +2287,11 @@ function UI.spawn(what)
     local m = TAXI_MODELS[vh.model_key(v)]
     for _, id in ipairs(m and m.kits or {}) do if vh.add_part(v, id) then break end end
     if not (taxiInfo(v)) and m then for _, id in ipairs(m.parts) do vh.add_part(v, id) end end
+  end
+  if what == "tow" then
+    for _, id in ipairs(Tow.HOOK) do if vh.add_part(v, id) then break end end
+    local ok, parts = pcall(vh.vehicle_parts, v)
+    vh.log(string.format("ViceJobs: tow truck parts: %d, wrecker: %s", ok and #parts or -1, tostring(Tow.isWrecker(v))))
   end
   try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
   vh.log(string.format("ViceJobs: spawned %s at %.1f %.1f", what, here.x, here.y))
@@ -2260,27 +2380,73 @@ end
 
 build = function()
   UI.set:title(L"ViceJobs: settings")
+  UI.amb:title(L"ViceJobs: ambulance")
   UI.taxi:title(L"ViceJobs: taxi")
   UI.tow:title(L"ViceJobs: tow truck")
   UI.hist:title(L"ViceJobs: recent jobs")
   UI.diag:title(L"ViceJobs: diagnostics")
+  local function miles(list) local t = {} for i, m in ipairs(list) do t[i] = string.format(L"%g mi", m) end return t end
+  local function near(list, x) local b = 1 for i, m in ipairs(list) do if math.abs(m - x) < math.abs(list[b] - x) then b = i end end return b end
+  local mults = {}
+  for i, m in ipairs(DATA.taxiOpt.mult) do mults[i] = string.format("%gx", m) end
+  -- a "from" and "up to" pair of choices over LIST for S[lo] and S[hi], kept in order
+  local function range(page, labelLo, labelHi, list, lo, hi)
+    page:choice(labelLo, miles(list), near(list, S[lo]), function(i)
+      S[lo] = list[i]
+      if S[hi] <= S[lo] then S[hi] = list[math.min(i + 1, #list)] end
+      save() build()
+    end)
+    page:choice(labelHi, miles(list), near(list, S[hi]), function(i)
+      S[hi] = list[i]
+      if S[lo] >= S[hi] then S[lo] = list[math.max(i - 1, 1)] end
+      save() build()
+    end)
+  end
+  local function mult(page, key)
+    page:choice(L"Pay multiplier", mults, near(DATA.taxiOpt.mult, S[key]), function(i) S[key] = DATA.taxiOpt.mult[i] save() build() end)
+  end
+
   UI.main:clear()
   UI.main:info(statusLines())
-  UI.main:info(string.format(L"Earned: %s | ambulance %d, taxi %d, failed %d", money(stats.earned), stats.amb,
-    stats.taxi, stats.failed))
+  UI.main:info(string.format(L"Earned: %s", money(stats.earned)))
   UI.main:info(Bank.line())
-  UI.main:action(L"Start jobs (like the horn)", function() horn("menu") end)
-  UI.main:action(L"Stop jobs (like holding the horn 3 s)", function() cancelJob() end)
-  UI.main:info(string.format(L"Tow truck jobs: %d", stats.tow))
-  UI.main:link(L"Settings", UI.set)
-  UI.main:link(L"Taxi settings", UI.taxi)
+  UI.main:action(L"Start jobs", function() horn("menu") end)
+  UI.main:action(L"Stop jobs", function() cancelJob() end)
+  UI.main:link(L"Ambulance", UI.amb)
+  UI.main:link(L"Taxi", UI.taxi)
   UI.main:link(L"Tow truck", UI.tow)
+  UI.main:link(L"Settings", UI.set)
   UI.main:link(L"Recent jobs", UI.hist)
   UI.main:link(L"Diagnostics", UI.diag)
-  UI.main:info(string.format(L"Horn: %s starts jobs, holding it 3 s stops them", S.hornKey .. (S.padHorn and " / L3" or "")))
+  UI.main:info(string.format(L"Horn %s: start, hold 3 s: stop", S.hornKey .. (S.padHorn and "/L3" or "")))
+
+  UI.amb:clear()
+  range(UI.amb, L"Scene from", L"Scene up to", DATA.taxiOpt.amb, "ambMin", "ambMax")
+  mult(UI.amb, "ambMult")
+  UI.amb:action(L"Spawn ambulance", function() UI.spawn("amb") end)
+  UI.amb:action(L"Save hospital drop-off here", UI.fixHospital)
+  local own = 0
+  for _ in pairs(hospFix) do own = own + 1 end
+  UI.amb:info(string.format(L"Pay $%d-%d, x2 at 100%% condition", round(80 * S.ambMult), round(250 * S.ambMult)))
+  UI.amb:info(string.format(L"Own hospital drop-offs: %d", own))
+
+  UI.taxi:clear()
+  range(UI.taxi, L"Customer from", L"Customer up to", DATA.taxiOpt.pick, "pickMin", "pickMax")
+  range(UI.taxi, L"Fare from", L"Fare up to", DATA.taxiOpt.trip, "tripMin", "tripMax")
+  mult(UI.taxi, "taxiMult")
+  UI.taxi:toggle(L"Any ordinary car", S.anyCar, function(on) S.anyCar = on hold.kindVeh = nil save() build() end)
+  UI.taxi:action(L"Spawn taxi", function() UI.spawn("taxi") end)
+  UI.taxi:info(L"Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign")
+
+  UI.tow:clear()
+  range(UI.tow, L"Car from", L"Car up to", DATA.taxiOpt.tow, "towMin", "towMax")
+  mult(UI.tow, "towMult")
+  UI.tow:action(L"Spawn tow truck", function() UI.spawn("tow") end)
+  UI.tow:info(L"Hook the car, tow it to the police impound lot.")
+  UI.tow:info(string.format(L"Up to $%d undamaged, $0 at 80%% damage", round(300 * S.towMult)))
 
   UI.set:clear()
-  local langNames = {L"Automatic (like VODKA)"}
+  local langNames = {L"Auto (VODKA)"}
   for _, n in ipairs(LANG.names) do langNames[#langNames + 1] = n end
   local li = 1
   for i, c in ipairs(LANG.codes) do if c == S.lang then li = i + 1 end end
@@ -2292,71 +2458,31 @@ build = function()
   UI.set:choice(L"Horn key", HORN_KEYS, indexOf(HORN_KEYS, S.hornKey), function(i)
     setHornKey(HORN_KEYS[i]) save() build()
   end)
-  UI.set:toggle(L"Horn from the pad (L3, experimental)", S.padHorn, function(on) S.padHorn = on save() build() end)
+  UI.set:toggle(L"Horn on pad (L3)", S.padHorn, function(on) S.padHorn = on save() build() end)
   UI.set:choice(L"Pay to", {L(PAY_CHOICES[1]), L(PAY_CHOICES[2])}, indexOf(PAY_TARGETS, S.payTo), function(i)
     S.payTo = PAY_TARGETS[i] save() build()
   end)
-  UI.set:toggle(L"GPS route to the target (waypoint)", S.gps, function(on)
+  UI.set:toggle(L"GPS route", S.gps, function(on)
     S.gps = on
     if not on then gps.clear() elseif job then local t = currentTarget() if t then gps.set(t, posOf(job.veh).z) end end
     save()
   end)
   UI.set:toggle(L"Passengers as peds", S.realPeds, function(on) S.realPeds = on save() end)
-  UI.set:toggle(L"Extra pink target marker", S.blips, function(on)
+  UI.set:toggle(L"Pink target marker", S.blips, function(on)
     S.blips = on
     if not on then blipHide() elseif job then local t = currentTarget() if t then blipShow(t, targetIcon()) end end
     save()
   end)
-  UI.set:choice(L"Stopping radius at the passenger", STOP_CHOICES, indexOf(STOP_METERS, S.stop), function(i)
+  UI.set:choice(L"Stop radius", STOP_CHOICES, indexOf(STOP_METERS, S.stop), function(i)
     S.stop = STOP_METERS[i] save()
   end)
-  UI.set:toggle(L"Learn roads while driving", S.learn, function(on) S.learn = on save() end)
-  UI.set:action(L"Save the nearest hospital's drop-off here", UI.fixHospital)
-  local own = 0
-  for _ in pairs(hospFix) do own = own + 1 end
-  UI.set:info(L"Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: " .. own)
-  UI.set:info(L"Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).")
-  UI.set:link(L"Taxi settings", UI.taxi)
-
-  UI.taxi:clear()
-  local function miles(list) local t = {} for i, m in ipairs(list) do t[i] = string.format(L"%g mi", m) end return t end
-  local function near(list, x) local b = 1 for i, m in ipairs(list) do if math.abs(m - x) < math.abs(list[b] - x) then b = i end end return b end
-  UI.taxi:choice(L"Customer at least", miles(DATA.taxiOpt.pick), near(DATA.taxiOpt.pick, S.pickMin), function(i)
-    S.pickMin = DATA.taxiOpt.pick[i]
-    if S.pickMax <= S.pickMin then S.pickMax = DATA.taxiOpt.pick[math.min(i + 1, #DATA.taxiOpt.pick)] end
-    save() build()
-  end)
-  UI.taxi:choice(L"Customer at most", miles(DATA.taxiOpt.pick), near(DATA.taxiOpt.pick, S.pickMax), function(i)
-    S.pickMax = DATA.taxiOpt.pick[i]
-    if S.pickMin >= S.pickMax then S.pickMin = DATA.taxiOpt.pick[math.max(i - 1, 1)] end
-    save() build()
-  end)
-  UI.taxi:choice(L"Fare at least", miles(DATA.taxiOpt.trip), near(DATA.taxiOpt.trip, S.tripMin), function(i)
-    S.tripMin = DATA.taxiOpt.trip[i]
-    if S.tripMax <= S.tripMin then S.tripMax = DATA.taxiOpt.trip[math.min(i + 1, #DATA.taxiOpt.trip)] end
-    save() build()
-  end)
-  UI.taxi:choice(L"Fare at most", miles(DATA.taxiOpt.trip), near(DATA.taxiOpt.trip, S.tripMax), function(i)
-    S.tripMax = DATA.taxiOpt.trip[i]
-    if S.tripMin >= S.tripMax then S.tripMin = DATA.taxiOpt.trip[math.max(i - 1, 1)] end
-    save() build()
-  end)
-  local mults = {}
-  for i, m in ipairs(DATA.taxiOpt.mult) do mults[i] = string.format("%gx", m) end
-  UI.taxi:choice(L"Pay multiplier", mults, near(DATA.taxiOpt.mult, S.taxiMult), function(i) S.taxiMult = DATA.taxiOpt.mult[i] save() build() end)
-  UI.taxi:toggle(L"Fares in any ordinary car", S.anyCar, function(on) S.anyCar = on hold.kindVeh = nil save() build() end)
-  UI.taxi:action(L"Spawn a taxi", function() UI.spawn("taxi") end)
-  UI.taxi:info(string.format(L"Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.", S.pickMin, S.pickMax,
-    S.tripMin, S.tripMax, S.taxiMult))
-
-  UI.tow:clear()
-  UI.tow:info(L"Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.")
-  UI.tow:info(L"Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.")
-  UI.tow:action(L"Spawn a tow truck", function() UI.spawn("tow") end)
+  UI.set:toggle(L"Learn roads", S.learn, function(on) S.learn = on save() end)
 
   UI.hist:clear()
-  UI.hist:info(string.format(L"Earned: %s | paid into the game: %s | best: %s | driven: %s", money(stats.earned),
-    money(stats.paid), money(stats.best), distText(stats.driven)))
+  UI.hist:info(string.format(L"Earned: %s", money(stats.earned)))
+  UI.hist:info(string.format(L"Paid into the game: %s", money(stats.paid)))
+  UI.hist:info(string.format(L"Best: %s, driven: %s", money(stats.best), distText(stats.driven)))
+  UI.hist:info(string.format(L"Ambulance %d, taxi %d, tow %d, failed %d", stats.amb, stats.taxi, stats.tow, stats.failed))
   if #history == 0 then UI.hist:info(L"No jobs yet.") end
   for _, h in ipairs(history) do
     local kind, pay, text = h:match("^(%a+)|(%-?%d+)|(.*)$")
@@ -2364,11 +2490,11 @@ build = function()
   end
 
   UI.diag:clear()
-  UI.diag:info(string.format(L"ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
-  UI.diag:info(string.format(L"Places: %d | road points: %d | road test: %s", #PLACES, #ROADS, roadCheck.state))
-  UI.diag:action(L"Vehicle: model and condition", UI.vehicleReport)
-  UI.diag:action(L"Is there a road here?", UI.roadReport)
+  UI.diag:info(string.format("ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
+  UI.diag:info(string.format(L"Places %d, roads %d, road test: %s", #PLACES, #ROADS, roadCheck.state))
   UI.diag:info(Bank.line())
+  UI.diag:action(L"Vehicle report", UI.vehicleReport)
+  UI.diag:action(L"Is there a road here?", UI.roadReport)
   UI.diag:action(L"Bank plugin status", Bank.report)
   UI.diag:action(L"Test transfer $1", function()
     Bank.queue(1, S.payTo)
@@ -2376,9 +2502,9 @@ build = function()
     build()
   end)
   UI.diag:action(L"Retry failed transfers", Bank.retry)
-  UI.diag:action(L"GPS route test (30 s)", gps.test)
-  UI.diag:action(L"Blip test (30 s)", UI.blipTest)
-  UI.diag:action(L"Passenger test (gets in and out)", Test.start)
+  UI.diag:action(L"GPS route test", gps.test)
+  UI.diag:action(L"Blip test", UI.blipTest)
+  UI.diag:action(L"Passenger test", Test.start)
   UI.diag:action(L"Banner and sound test", function()
     if not fxReady() then
       say(string.format(L"[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.", tostring(Bank.version)))
@@ -2396,7 +2522,7 @@ build = function()
     end
     say(L"[Diagnostics] No passenger in the vehicle.")
   end)
-  UI.diag:action(L"Save a report to ViceHook.log", UI.logReport)
+  UI.diag:action(L"Report to ViceHook.log", UI.logReport)
   UI.diag:action(L"Clear learned roads", function()
     ROADS, roadGrid = {}, {}
     saveRoads()
@@ -2495,6 +2621,7 @@ local function init()
   end
   UI.main = guard(vh.page("ViceJobs"))
   UI.set = guard(vh.page(L"ViceJobs: settings"))
+  UI.amb = guard(vh.page(L"ViceJobs: ambulance"))
   UI.hist = guard(vh.page(L"ViceJobs: recent jobs"))
   UI.taxi = guard(vh.page(L"ViceJobs: taxi"))
   UI.tow = guard(vh.page(L"ViceJobs: tow truck"))

@@ -14,7 +14,14 @@
   $80-250 (x2 at 100 %).
 - **Taxi settings page:** customer distance and fare length ranges, a pay multiplier (0.1x-10x), fares in any
   ordinary car, and spawning a taxi with its TAXI sign.
-- Tow truck page with "Spawn a tow truck". All new text in the 13 languages.
+- Separate Ambulance, Taxi and Tow truck pages, each with its distance range, a pay multiplier (0.1x-10x) and a
+  spawn button. The tow truck is the '80 Interstate Yankee with its tow hook and crane (the game's Towing part);
+  only that version counts for tow jobs.
+- Road accidents (crash, hit, motorbike) happen on the road itself: the second car is driven into the first (real
+  dents), both are wrecked (broken doors, burst tyres, smoke), the patient waits by the wreck and the other driver
+  sits in their car or stands next to it.
+- Shorter menu texts; long info lines wrap onto the next line so nothing runs out of the ViceMenu window.
+- All new text in the 13 languages.
 
 ## 0.4.0
 

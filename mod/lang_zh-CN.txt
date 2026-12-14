@@ -2,14 +2,17 @@
 near: 	附近：
 nearby street	附近街道
 Ambulance	救护车
+Tow truck	拖车
 Taxi	出租车
 Honk to take the next job	按喇叭接下一个任务
 JOB CANCELLED	任务已取消
 Dispatch: no calls in this area	调度中心：此区域没有呼叫
 nearest hospital (%s) is %s away	最近的医院（%s）距离 %s
-Dispatch: no customers in this area	调度中心：此区域没有乘客
+Dispatch: no cars to tow in this area	调度中心：此区域没有需要拖走的车
 Head back to the city.	回到市区。
+Dispatch: no customers in this area	调度中心：此区域没有乘客
 DISPATCH → AMBULANCE	调度中心 → 救护车
+DISPATCH → TOW TRUCK	调度中心 → 拖车
 DISPATCH → TAXI	调度中心 → 出租车
 Location: 	地点：
 The customer changed their mind: no route to the destination.	乘客改变主意：没有通往目的地的路线。
@@ -34,6 +37,18 @@ Fare: 	行程：
 Unhappy customer	乘客不满意
 fare pay: %d%%	车费：%d%%
 Patient condition: %d%% → %d%%	病人状况：%d%% → %d%%
+Too late: another tow truck took the car.	太晚了：另一辆拖车拖走了这辆车。
+Dispatch: the car is gone.	调度中心：车已经不在了。
+The car was destroyed.	车辆已损毁。
+The owner is defending the car!	车主在保护他的车！
+Car hooked	车辆已挂上
+Tow it to the impound lot: %s (%s)	拖到警方扣车场：%s（%s）
+Too late: the impound lot has closed the job.	太晚了：扣车场已关闭任务。
+The car came off the hook.	车辆从拖钩上脱落了。
+Towed car damage: %d%%	被拖车辆损坏：%d%%
+CAR IMPOUNDED	车辆已扣押
+car damage: %d%%	车辆损坏：%d%%
+Towed: 	已拖走：
 You died. The job is lost.	你死了。任务失败。
 Vehicle destroyed.	车辆已损毁。
 You are wanted. The customer got out and called another taxi.	你被通缉了。乘客下车并叫了另一辆出租车。
@@ -50,6 +65,7 @@ You cancelled the job.	你取消了任务。
 JOBS OFF	任务已关闭
 You ended your shift.	你结束了值班。
 AMBULANCE JOBS ON	救护车任务已开启
+TOW TRUCK JOBS ON	拖车任务已开启
 TAXI JOBS ON	出租车任务已开启
 Wait for a call from dispatch.	等待调度中心的呼叫。
 Hold the horn for 3 s to stop.	按住喇叭 3 秒结束。
@@ -57,6 +73,7 @@ JOBS UNAVAILABLE	任务不可用
 while you are wanted by the police	在你被警方通缉期间
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] 以司机身份坐进救护车或出租车。
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] 这是民用版车辆。只能用车顶有 TAXI 标志的出租车载客（Stanier G2、Minivan）。
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] 任务：救护车、车顶有 TAXI 标志的出租车（Stanier G2、Minivan）或拖车。
 Dispatch: no jobs	调度中心：没有任务
 You are wanted by the police.	你正被警方通缉。
 Dispatch is holding calls	调度中心暂停呼叫
@@ -97,21 +114,29 @@ Payouts: plugin inactive (	支付：插件未激活（
 Payouts to %s | BuckMe %s, cash %s%s	支付到 %s | BuckMe %s，现金 %s%s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] ViceJobsBank.asi 插件未运行（没有最新的 bank_status.txt）。它应放在 mods 文件夹中 ViceMenu.asi 旁边。
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] 插件 %s：%s%s | BuckMe %s，现金 %s，现金支付：%s
+yes	是
+no	否
 [Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] 等待 %d（%s），失败 %d，共支付 %s。
 ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs：按键 %s 在 ViceMenu 中无效；保留 N
-Status: on shift (%s), waiting for a call	状态：值班中（%s），等待呼叫
-Status: free. Honk (%s) in an ambulance or a taxi.	状态：空闲。在救护车或出租车里按喇叭（%s）。
+On duty: %s, waiting	值班中：%s，等待
+Free: honk in a job vehicle	空闲：在工作车里按喇叭
 connecting to dispatch	正在连接调度中心
+driving to the car	前往车辆
 driving to the patient	前往伤者处
 picking up the customer	去接乘客
+getting in	上车中
+towing to the impound lot	拖往扣车场
 driving to the hospital	前往医院
 driving to the destination	前往目的地
 passenger getting out	乘客下车中
-Status: 	状态：
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] 请先下车。
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu 不认识这辆车。
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] 游戏没有生成车辆（详情见 ViceHook.log）。
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] 600 米内没有医院（最近：%s）。
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] 已保存入口：%s（半径 15 米）。
 [Diagnostics] You are not in a vehicle.	[诊断] 你不在车上。
 [Diagnostics] Model %s (0x%X), type: %s, driver: %s	[诊断] 车型 %s（0x%X），类型：%s，司机：%s
+none	无
 [Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[诊断] 出租车：%s（TAXI 部件：%d，部件列表 %s）
 no (civilian version)	否（民用版）
 complete	完整
@@ -126,38 +151,62 @@ incomplete	不完整
 [Diagnostics] The waypoint did not work (details in ViceHook.log).	[诊断] 路径点无效（详情见 ViceHook.log）。
 not working	无效
 [Diagnostics] Report saved in ViceHook.log.	[诊断] 报告已保存到 ViceHook.log。
-Earned: %s | ambulance %d, taxi %d, failed %d	收入：%s | 救护车 %d，出租车 %d，失败 %d
-Start jobs (like the horn)	开启任务（同喇叭）
-Stop jobs (like holding the horn 3 s)	结束任务（同按住喇叭 3 秒）
+ViceJobs: settings	ViceJobs：设置
+ViceJobs: ambulance	ViceJobs：救护车
+ViceJobs: taxi	ViceJobs：出租车
+ViceJobs: tow truck	ViceJobs：拖车
+ViceJobs: recent jobs	ViceJobs：最近任务
+ViceJobs: diagnostics	ViceJobs：诊断
+%g mi	%g 英里
+Pay multiplier	收入倍数
+Earned: %s	收入：%s
+Start jobs	开启任务
+Stop jobs	结束任务
 Settings	设置
 Recent jobs	最近任务
 Diagnostics	诊断
-Horn: %s starts jobs, holding it 3 s stops them	喇叭：%s 开启任务，按住 3 秒结束
-Automatic (like VODKA)	自动（同 VODKA）
+Horn %s: start, hold 3 s: stop	喇叭 %s：开始，3 秒：结束
+Scene from	事件最近
+Scene up to	事件最远
+Spawn ambulance	生成救护车
+Save hospital drop-off here	保存医院入口
+Pay $%d-%d, x2 at 100%% condition	报酬 $%d-%d，100%% 时 x2
+Own hospital drop-offs: %d	自定义入口：%d
+Customer from	乘客最近
+Customer up to	乘客最远
+Fare from	行程最短
+Fare up to	行程最长
+Any ordinary car	任何普通车
+Spawn taxi	生成出租车
+Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	出租车：带 TAXI 标志的 Stanier G2、Minivan、Vivanite
+Car from	车辆最近
+Car up to	车辆最远
+Spawn tow truck	生成拖车
+Hook the car, tow it to the police impound lot.	挂上车，拖到警方扣车场。
+Up to $%d undamaged, $0 at 80%% damage	完好最多 $%d，损坏 80%% 为 $0
+Auto (VODKA)	自动（VODKA）
 Horn key	喇叭按键
-Horn from the pad (L3, experimental)	手柄喇叭（L3，实验性）
+Horn on pad (L3)	手柄喇叭（L3）
 Pay to	支付到
-GPS route to the target (waypoint)	到目标的 GPS 路线（路径点）
+GPS route	GPS 路线
 Passengers as peds	乘客显示为角色
-Extra pink target marker	额外的粉色目标标记
-Stopping radius at the passenger	在乘客旁停车的半径
-Learn roads while driving	驾驶时记住道路
-Save the nearest hospital's drop-off here	在此保存最近医院的入口
-Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	医院：St. Vitus (Vice Beach)、Vice City Hospital、Capri | 自定义入口：
-Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	出租车：车顶有 TAXI 标志的 Stanier G2 / Minivan / Vivanite（颜色不限）。
-Earned: %s | paid into the game: %s | best: %s | driven: %s	收入：%s | 已存入游戏：%s | 最佳：%s | 行驶：%s
+Pink target marker	粉色标记
+Stop radius	停车半径
+Learn roads	学习道路
+Paid into the game: %s	已存入游戏：%s
+Best: %s, driven: %s	最佳：%s，行驶：%s
+Ambulance %d, taxi %d, tow %d, failed %d	救护车 %d，出租车 %d，拖车 %d，失败 %d
 No jobs yet.	还没有任务。
-ViceJobs %s, ViceHook %s	ViceJobs %s，ViceHook %s
-Places: %d | road points: %d | road test: %s	地点：%d | 道路点：%d | 道路检测：%s
-Vehicle: model and condition	车辆：车型和状况
+Places %d, roads %d, road test: %s	地点 %d，道路 %d，检测：%s
+Vehicle report	车辆报告
 Is there a road here?	这里有路吗？
 Bank plugin status	银行插件状态
 Test transfer $1	测试转账 $1
 [Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] 已将 $1 测试转账（到 %s）发送给插件。
 Retry failed transfers	重试失败的转账
-GPS route test (30 s)	GPS 路线测试（30 秒）
-Blip test (30 s)	标记测试（30 秒）
-Passenger test (gets in and out)	乘客测试（上车和下车）
+GPS route test	GPS 路线测试
+Blip test	标记测试
+Passenger test	乘客测试
 Banner and sound test	文字和声音测试
 [Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[诊断] 正在运行旧版 ViceJobsBank 插件（%s）：请重启游戏以加载新版。
 On-screen banner test	屏幕文字测试
@@ -165,15 +214,12 @@ Passenger voice test	乘客语音测试
 [Diagnostics] Get into a vehicle with a passenger.	[诊断] 请坐进有乘客的车辆。
 [Diagnostics] The passenger in seat %s should say something.	[诊断] %s 号座位的乘客应该会说话。
 [Diagnostics] No passenger in the vehicle.	[诊断] 车上没有乘客。
-Save a report to ViceHook.log	保存报告到 ViceHook.log
+Report to ViceHook.log	报告到 ViceHook.log
 Clear learned roads	清除记住的道路
 [Diagnostics] Learned roads cleared.	[诊断] 已清除记住的道路。
 ViceJobs: error (details in ViceHook.log): 	ViceJobs：错误（详情见 ViceHook.log）：
 ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs：错误太多，模组已暂停。请把 ViceHook.log 发给作者；Reload Lua mods 可重新启动。
 [Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] ViceJobs 0.1.0 的收入（%s）存入 %s。
-ViceJobs: settings	ViceJobs：设置
-ViceJobs: recent jobs	ViceJobs：最近任务
-ViceJobs: diagnostics	ViceJobs：诊断
 ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s：在救护车或出租车里按喇叭（%s）即可开启任务。
 Road accident, driver with a head injury	交通事故，司机头部受伤
 Pedestrian hit by a car	行人被撞
@@ -187,55 +233,6 @@ Asthma attack	哮喘发作
 Cut hand, heavy bleeding	手部割伤，大量出血
 Sprained ankle, the patient can't walk	脚踝扭伤，病人无法行走
 Fainted in a shop queue	在商店排队时晕倒
-Customer waiting	乘客在等候
-Tourist with a suitcase waiting	拿着行李箱的游客在等候
-Businessman in a hurry waiting	赶时间的商人在等候
-Couple after dinner waiting	晚餐后的情侣在等候
-Customer after a party waiting	派对后的乘客在等候
-Elderly man with shopping waiting	提着购物袋的老先生在等候
-BuckMe (phone account)	BuckMe（手机账户）
-yes	是
-no	否
-none	无
-Tow truck	拖车
-Dispatch: no cars to tow in this area	调度中心：此区域没有需要拖走的车
-DISPATCH → TOW TRUCK	调度中心 → 拖车
-Too late: another tow truck took the car.	太晚了：另一辆拖车拖走了这辆车。
-Dispatch: the car is gone.	调度中心：车已经不在了。
-The car was destroyed.	车辆已损毁。
-The owner is defending the car!	车主在保护他的车！
-Car hooked	车辆已挂上
-Tow it to the impound lot: %s (%s)	拖到警方扣车场：%s（%s）
-Too late: the impound lot has closed the job.	太晚了：扣车场已关闭任务。
-The car came off the hook.	车辆从拖钩上脱落了。
-Towed car damage: %d%%	被拖车辆损坏：%d%%
-CAR IMPOUNDED	车辆已扣押
-car damage: %d%%	车辆损坏：%d%%
-Towed: 	已拖走：
-TOW TRUCK JOBS ON	拖车任务已开启
-[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] 任务：救护车、车顶有 TAXI 标志的出租车（Stanier G2、Minivan）或拖车。
-driving to the car	前往车辆
-getting in	上车中
-towing to the impound lot	拖往扣车场
-[ViceJobs] Get out of the vehicle first.	[ViceJobs] 请先下车。
-[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu 不认识这辆车。
-[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] 游戏没有生成车辆（详情见 ViceHook.log）。
-ViceJobs: taxi	ViceJobs：出租车
-ViceJobs: tow truck	ViceJobs：拖车
-Tow truck jobs: %d	拖车任务：%d
-Taxi settings	出租车设置
-%g mi	%g 英里
-Customer at least	乘客最近
-Customer at most	乘客最远
-Fare at least	行程最短
-Fare at most	行程最长
-Pay multiplier	收入倍数
-Fares in any ordinary car	任何普通车都可载客
-Spawn a taxi	生成出租车
-Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	乘客距离 %g-%g 英里，行程 %g-%g 英里（短途更常见），收入 x%g。
-Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	坐进拖车（带拖钩和吊臂）并按喇叭：调度中心会派你去拖一辆车。
-Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	挂上它并拖到警方扣车场。完好最多 $300，损坏 80% 则没有报酬。
-Spawn a tow truck	生成拖车
 Shooting: a passer-by with a gunshot wound	枪击：一名路人中枪受伤
 Street fight: a man with a knife wound	街头斗殴：一名男子被刀刺伤
 Two cars collided at a junction	两车在路口相撞
@@ -243,3 +240,14 @@ Repossession: the owner stopped paying for the car	收车：车主停止还款
 Repossession: a leased car was not returned	收车：租赁车辆未归还
 Unpaid parking fines: tow the car to the impound lot	未缴罚单：把车拖到警方扣车场
 Abandoned car reported by the neighbours	邻居举报的废弃车辆
+Customer waiting	乘客在等候
+Tourist with a suitcase waiting	拿着行李箱的游客在等候
+Businessman in a hurry waiting	赶时间的商人在等候
+Couple after dinner waiting	晚餐后的情侣在等候
+Customer after a party waiting	派对后的乘客在等候
+Elderly man with shopping waiting	提着购物袋的老先生在等候
+BuckMe (phone account)	BuckMe（手机账户）
+cash	现金
+yes	是
+no	否
+none	无

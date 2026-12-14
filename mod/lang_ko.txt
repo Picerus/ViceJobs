@@ -2,14 +2,17 @@
 near: 	근처: 
 nearby street	근처 거리
 Ambulance	구급차
+Tow truck	견인차
 Taxi	택시
 Honk to take the next job	다음 일을 받으려면 경적을 울리세요
 JOB CANCELLED	일 취소됨
 Dispatch: no calls in this area	상황실: 이 지역에 신고가 없습니다
 nearest hospital (%s) is %s away	가장 가까운 병원(%s)까지 %s
-Dispatch: no customers in this area	상황실: 이 지역에 손님이 없습니다
+Dispatch: no cars to tow in this area	상황실: 이 지역에 견인할 차가 없습니다
 Head back to the city.	시내로 돌아가세요.
+Dispatch: no customers in this area	상황실: 이 지역에 손님이 없습니다
 DISPATCH → AMBULANCE	상황실 → 구급차
+DISPATCH → TOW TRUCK	상황실 → 견인차
 DISPATCH → TAXI	상황실 → 택시
 Location: 	위치: 
 The customer changed their mind: no route to the destination.	손님이 마음을 바꿨습니다: 목적지까지 경로가 없습니다.
@@ -34,6 +37,18 @@ Fare: 	운행:
 Unhappy customer	불만족한 손님
 fare pay: %d%%	운행 요금: %d%%
 Patient condition: %d%% → %d%%	환자 상태: %d%% → %d%%
+Too late: another tow truck took the car.	너무 늦었습니다: 다른 견인차가 차를 가져갔습니다.
+Dispatch: the car is gone.	상황실: 차가 사라졌습니다.
+The car was destroyed.	차가 파괴되었습니다.
+The owner is defending the car!	차주가 차를 지키고 있습니다!
+Car hooked	차 연결됨
+Tow it to the impound lot: %s (%s)	경찰 견인 차량 보관소로 견인하세요: %s (%s)
+Too late: the impound lot has closed the job.	너무 늦었습니다: 보관소가 작업을 종료했습니다.
+The car came off the hook.	차가 고리에서 풀렸습니다.
+Towed car damage: %d%%	견인 차량 손상: %d%%
+CAR IMPOUNDED	차량 견인 완료
+car damage: %d%%	차량 손상: %d%%
+Towed: 	견인: 
 You died. The job is lost.	사망했습니다. 일을 잃었습니다.
 Vehicle destroyed.	차량이 파괴되었습니다.
 You are wanted. The customer got out and called another taxi.	수배 중입니다. 손님이 내려서 다른 택시를 불렀습니다.
@@ -50,6 +65,7 @@ You cancelled the job.	일을 취소했습니다.
 JOBS OFF	일 꺼짐
 You ended your shift.	근무를 마쳤습니다.
 AMBULANCE JOBS ON	구급차 일 켜짐
+TOW TRUCK JOBS ON	견인차 일 켜짐
 TAXI JOBS ON	택시 일 켜짐
 Wait for a call from dispatch.	상황실의 호출을 기다리세요.
 Hold the horn for 3 s to stop.	끝내려면 경적을 3초 누르세요.
@@ -57,6 +73,7 @@ JOBS UNAVAILABLE	일을 받을 수 없음
 while you are wanted by the police	경찰에 수배 중인 동안
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] 구급차나 택시에 운전자로 타세요.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] 민간용 차량입니다. 지붕에 TAXI 표시가 있는 택시에서만 운행합니다 (Stanier G2, Minivan).
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] 일: 구급차, 지붕에 TAXI 표시가 있는 택시 (Stanier G2, Minivan) 또는 견인차.
 Dispatch: no jobs	상황실: 일이 없습니다
 You are wanted by the police.	경찰에 수배 중입니다.
 Dispatch is holding calls	상황실이 호출을 보류 중
@@ -97,21 +114,29 @@ Payouts: plugin inactive (	지급: 플러그인 비활성 (
 Payouts to %s | BuckMe %s, cash %s%s	%s(으)로 지급 | BuckMe %s, 현금 %s%s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] ViceJobsBank.asi 플러그인이 작동하지 않습니다 (최신 bank_status.txt 없음). mods 폴더의 ViceMenu.asi 옆에 있어야 합니다.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] 플러그인 %s: %s%s | BuckMe %s, 현금 %s, 현금 지급: %s
+yes	예
+no	아니요
 [Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] 대기 %d (%s), 실패 %d, 총 지급 %s.
 ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs: %s 키는 ViceMenu에서 작동하지 않아 N을 유지합니다
-Status: on shift (%s), waiting for a call	상태: 근무 중 (%s), 호출 대기
-Status: free. Honk (%s) in an ambulance or a taxi.	상태: 대기. 구급차나 택시에서 경적(%s)을 울리세요.
+On duty: %s, waiting	근무 중: %s, 대기
+Free: honk in a job vehicle	대기: 업무 차량에서 경적
 connecting to dispatch	상황실 연결 중
+driving to the car	차로 이동 중
 driving to the patient	부상자에게 이동 중
 picking up the customer	손님 태우러 가는 중
+getting in	탑승 중
+towing to the impound lot	보관소로 견인 중
 driving to the hospital	병원으로 이동 중
 driving to the destination	목적지로 이동 중
 passenger getting out	승객 하차 중
-Status: 	상태: 
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] 먼저 차량에서 내리세요.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu가 이 차량을 모릅니다.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] 게임이 차량을 만들지 않았습니다 (자세한 내용은 ViceHook.log).
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] 600m 안에 병원이 없습니다 (가장 가까운 곳: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] 진입로 저장: %s (반경 15m).
 [Diagnostics] You are not in a vehicle.	[진단] 차량에 타고 있지 않습니다.
 [Diagnostics] Model %s (0x%X), type: %s, driver: %s	[진단] 모델 %s (0x%X), 종류: %s, 운전자: %s
+none	없음
 [Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[진단] 택시: %s (TAXI 부품: %d, 부품 목록 %s)
 no (civilian version)	아니요 (민간용)
 complete	전체
@@ -126,38 +151,62 @@ incomplete	불완전
 [Diagnostics] The waypoint did not work (details in ViceHook.log).	[진단] 웨이포인트가 작동하지 않았습니다 (자세한 내용은 ViceHook.log).
 not working	작동 안 함
 [Diagnostics] Report saved in ViceHook.log.	[진단] 보고서를 ViceHook.log에 저장했습니다.
-Earned: %s | ambulance %d, taxi %d, failed %d	수입: %s | 구급차 %d, 택시 %d, 실패 %d
-Start jobs (like the horn)	일 시작 (경적처럼)
-Stop jobs (like holding the horn 3 s)	일 종료 (경적 3초처럼)
+ViceJobs: settings	ViceJobs: 설정
+ViceJobs: ambulance	ViceJobs: 구급차
+ViceJobs: taxi	ViceJobs: 택시
+ViceJobs: tow truck	ViceJobs: 견인차
+ViceJobs: recent jobs	ViceJobs: 최근 일
+ViceJobs: diagnostics	ViceJobs: 진단
+%g mi	%g마일
+Pay multiplier	수입 배수
+Earned: %s	수입: %s
+Start jobs	일 시작
+Stop jobs	일 종료
 Settings	설정
 Recent jobs	최근 일
 Diagnostics	진단
-Horn: %s starts jobs, holding it 3 s stops them	경적: %s 일 시작, 3초 누르면 종료
-Automatic (like VODKA)	자동 (VODKA와 동일)
+Horn %s: start, hold 3 s: stop	경적 %s: 시작, 3초: 종료
+Scene from	현장 최소
+Scene up to	현장 최대
+Spawn ambulance	구급차 생성
+Save hospital drop-off here	병원 진입로 저장
+Pay $%d-%d, x2 at 100%% condition	보수 $%d-%d, 100%%면 x2
+Own hospital drop-offs: %d	직접 저장한 진입로: %d
+Customer from	손님 최소
+Customer up to	손님 최대
+Fare from	운행 최소
+Fare up to	운행 최대
+Any ordinary car	모든 일반 차량
+Spawn taxi	택시 생성
+Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	택시: TAXI 표시가 있는 Stanier G2, Minivan, Vivanite
+Car from	차량 최소
+Car up to	차량 최대
+Spawn tow truck	견인차 생성
+Hook the car, tow it to the police impound lot.	차를 연결해 경찰 보관소로.
+Up to $%d undamaged, $0 at 80%% damage	손상 없으면 최대 $%d, 80%%면 $0
+Auto (VODKA)	자동 (VODKA)
 Horn key	경적 키
-Horn from the pad (L3, experimental)	패드 경적 (L3, 실험적)
+Horn on pad (L3)	패드 경적 (L3)
 Pay to	지급 대상
-GPS route to the target (waypoint)	목적지까지 GPS 경로 (웨이포인트)
+GPS route	GPS 경로
 Passengers as peds	승객을 캐릭터로
-Extra pink target marker	추가 분홍색 목적지 마커
-Stopping radius at the passenger	승객 옆 정차 반경
-Learn roads while driving	운전 중 도로 기억
-Save the nearest hospital's drop-off here	가장 가까운 병원 진입로를 여기 저장
-Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	병원: St. Vitus (Vice Beach), Vice City Hospital, Capri | 직접 저장한 진입로: 
-Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	택시: 지붕에 TAXI 표시가 있는 Stanier G2 / Minivan / Vivanite (색상 무관).
-Earned: %s | paid into the game: %s | best: %s | driven: %s	수입: %s | 게임에 지급: %s | 최고: %s | 주행: %s
+Pink target marker	분홍색 마커
+Stop radius	정차 반경
+Learn roads	도로 학습
+Paid into the game: %s	게임에 지급: %s
+Best: %s, driven: %s	최고: %s, 주행: %s
+Ambulance %d, taxi %d, tow %d, failed %d	구급차 %d, 택시 %d, 견인 %d, 실패 %d
 No jobs yet.	아직 일이 없습니다.
-ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
-Places: %d | road points: %d | road test: %s	장소: %d | 도로 지점: %d | 도로 검사: %s
-Vehicle: model and condition	차량: 모델과 상태
+Places %d, roads %d, road test: %s	장소 %d, 도로 %d, 검사: %s
+Vehicle report	차량 보고서
 Is there a road here?	여기가 도로인가요?
 Bank plugin status	은행 플러그인 상태
 Test transfer $1	테스트 송금 $1
 [Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] %s(으)로 $1 테스트 송금을 플러그인에 보냈습니다.
 Retry failed transfers	실패한 송금 재시도
-GPS route test (30 s)	GPS 경로 테스트 (30초)
-Blip test (30 s)	마커 테스트 (30초)
-Passenger test (gets in and out)	승객 테스트 (탑승 및 하차)
+GPS route test	GPS 경로 테스트
+Blip test	마커 테스트
+Passenger test	승객 테스트
 Banner and sound test	문구와 소리 테스트
 [Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[진단] 이전 ViceJobsBank 플러그인이 실행 중 (%s): 새 버전을 불러오려면 게임을 다시 시작하세요.
 On-screen banner test	화면 문구 테스트
@@ -165,15 +214,12 @@ Passenger voice test	승객 음성 테스트
 [Diagnostics] Get into a vehicle with a passenger.	[진단] 승객이 있는 차량에 타세요.
 [Diagnostics] The passenger in seat %s should say something.	[진단] %s번 좌석의 승객이 무언가 말해야 합니다.
 [Diagnostics] No passenger in the vehicle.	[진단] 차량에 승객이 없습니다.
-Save a report to ViceHook.log	ViceHook.log에 보고서 저장
+Report to ViceHook.log	ViceHook.log에 보고서
 Clear learned roads	기억한 도로 지우기
 [Diagnostics] Learned roads cleared.	[진단] 기억한 도로를 지웠습니다.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: 오류 (자세한 내용은 ViceHook.log): 
 ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs: 오류가 너무 많아 모드를 멈췄습니다. ViceHook.log를 제작자에게 보내세요; Reload Lua mods로 다시 시작됩니다.
 [Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] ViceJobs 0.1.0 수입(%s)은 %s(으)로 갑니다.
-ViceJobs: settings	ViceJobs: 설정
-ViceJobs: recent jobs	ViceJobs: 최근 일
-ViceJobs: diagnostics	ViceJobs: 진단
 ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s: 일을 시작하려면 구급차나 택시에서 경적(%s)을 울리세요.
 Road accident, driver with a head injury	교통사고, 머리를 다친 운전자
 Pedestrian hit by a car	보행자 교통사고
@@ -187,55 +233,6 @@ Asthma attack	천식 발작
 Cut hand, heavy bleeding	손 베임, 심한 출혈
 Sprained ankle, the patient can't walk	발목 염좌, 환자가 걷지 못함
 Fainted in a shop queue	가게 줄에서 기절
-Customer waiting	손님이 기다립니다
-Tourist with a suitcase waiting	여행 가방을 든 관광객이 기다립니다
-Businessman in a hurry waiting	바쁜 사업가가 기다립니다
-Couple after dinner waiting	저녁 식사 후 커플이 기다립니다
-Customer after a party waiting	파티 후 손님이 기다립니다
-Elderly man with shopping waiting	장바구니를 든 노신사가 기다립니다
-BuckMe (phone account)	BuckMe (휴대폰 계좌)
-yes	예
-no	아니요
-none	없음
-Tow truck	견인차
-Dispatch: no cars to tow in this area	상황실: 이 지역에 견인할 차가 없습니다
-DISPATCH → TOW TRUCK	상황실 → 견인차
-Too late: another tow truck took the car.	너무 늦었습니다: 다른 견인차가 차를 가져갔습니다.
-Dispatch: the car is gone.	상황실: 차가 사라졌습니다.
-The car was destroyed.	차가 파괴되었습니다.
-The owner is defending the car!	차주가 차를 지키고 있습니다!
-Car hooked	차 연결됨
-Tow it to the impound lot: %s (%s)	경찰 견인 차량 보관소로 견인하세요: %s (%s)
-Too late: the impound lot has closed the job.	너무 늦었습니다: 보관소가 작업을 종료했습니다.
-The car came off the hook.	차가 고리에서 풀렸습니다.
-Towed car damage: %d%%	견인 차량 손상: %d%%
-CAR IMPOUNDED	차량 견인 완료
-car damage: %d%%	차량 손상: %d%%
-Towed: 	견인: 
-TOW TRUCK JOBS ON	견인차 일 켜짐
-[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] 일: 구급차, 지붕에 TAXI 표시가 있는 택시 (Stanier G2, Minivan) 또는 견인차.
-driving to the car	차로 이동 중
-getting in	탑승 중
-towing to the impound lot	보관소로 견인 중
-[ViceJobs] Get out of the vehicle first.	[ViceJobs] 먼저 차량에서 내리세요.
-[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu가 이 차량을 모릅니다.
-[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] 게임이 차량을 만들지 않았습니다 (자세한 내용은 ViceHook.log).
-ViceJobs: taxi	ViceJobs: 택시
-ViceJobs: tow truck	ViceJobs: 견인차
-Tow truck jobs: %d	견인차 일: %d
-Taxi settings	택시 설정
-%g mi	%g마일
-Customer at least	손님 최소 거리
-Customer at most	손님 최대 거리
-Fare at least	운행 최소
-Fare at most	운행 최대
-Pay multiplier	수입 배수
-Fares in any ordinary car	모든 일반 차량으로 운행
-Spawn a taxi	택시 생성
-Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	손님 %g-%g마일, 운행 %g-%g마일 (짧은 운행이 더 자주), 수입 x%g.
-Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	견인차(고리와 크레인 장착)에 타서 경적을 울리세요: 상황실이 차로 보냅니다.
-Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	차를 연결해 경찰 보관소로 견인하세요. 손상 없으면 최대 $300, 80% 손상이면 없음.
-Spawn a tow truck	견인차 생성
 Shooting: a passer-by with a gunshot wound	총격: 총상을 입은 행인
 Street fight: a man with a knife wound	길거리 싸움: 칼에 찔린 남성
 Two cars collided at a junction	교차로에서 차 두 대 충돌
@@ -243,3 +240,14 @@ Repossession: the owner stopped paying for the car	압류: 차주가 할부금�
 Repossession: a leased car was not returned	압류: 리스 차량이 반납되지 않음
 Unpaid parking fines: tow the car to the impound lot	미납 범칙금: 차를 경찰 보관소로 견인
 Abandoned car reported by the neighbours	이웃이 신고한 방치 차량
+Customer waiting	손님이 기다립니다
+Tourist with a suitcase waiting	여행 가방을 든 관광객이 기다립니다
+Businessman in a hurry waiting	바쁜 사업가가 기다립니다
+Couple after dinner waiting	저녁 식사 후 커플이 기다립니다
+Customer after a party waiting	파티 후 손님이 기다립니다
+Elderly man with shopping waiting	장바구니를 든 노신사가 기다립니다
+BuckMe (phone account)	BuckMe (휴대폰 계좌)
+cash	현금
+yes	예
+no	아니요
+none	없음

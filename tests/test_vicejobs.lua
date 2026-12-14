@@ -294,7 +294,7 @@ test("the mod loads: pages, keys, places, welcome", function()
   ok(#fake.env.VICEJOBS.places > 900, "places from places.txt: " .. #fake.env.VICEJOBS.places)
   local labels = fake.labels("ViceJobs")
   ok(#labels >= 7, "menu items")
-  ok(fake.item("ViceJobs", "Start jobs (like the horn)"), "dispatch action")
+  ok(fake.item("ViceJobs", "Start jobs"), "dispatch action")
   ok(fake.keys["N"] ~= nil, "horn on N")
   ok(fake.keys["PAGEDOWN"] == nil, "no cancel key (holding the horn cancels)")
   ok(fake.noted("honk (N) in an ambulance or a taxi to start jobs"), "welcome")
@@ -346,7 +346,7 @@ test("a civilian Stanier G2 (no TAXI parts) is not a taxi", function()
   run(1000)
   ok(fake.env.VICEJOBS.duty() == nil, "no duty")
   ok(fake.noted("civilian version"), "civilian version hint")
-  fake.select("ViceJobs: diagnostics", "Vehicle: model and condition")
+  fake.select("ViceJobs: diagnostics", "Vehicle report")
   ok(fake.noted("Taxi: no (civilian version)"), "vehicle report")
 end)
 
@@ -483,16 +483,16 @@ test("GPS route: comes back when the game removes it, the player's own waypoint 
   W.waypoint = {x = 5000, y = 5000, z = 0}
   run(6000)
   eq(W.waypoint.x, 5000, "the mod does not overwrite the player's point")
-  fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+  fake.select("ViceJobs", "Stop jobs")
   run(400)
   ok(W.waypoint and W.waypoint.x == 5000, "cancelling does not remove the player's point")
 end)
 
 test("GPS route off in the settings: no waypoint; the extra marker can be turned on", function()
   setup()
-  fake.select("ViceJobs: settings", "GPS route to the target (waypoint)")
+  fake.select("ViceJobs: settings", "GPS route")
   eq(fake.env.VICEJOBS.settings.gps, false)
-  fake.select("ViceJobs: settings", "Extra pink target marker")
+  fake.select("ViceJobs: settings", "Pink target marker")
   eq(fake.env.VICEJOBS.settings.blips, true)
   inCar(AMB)
   local j = callIn()
@@ -565,7 +565,7 @@ test("ambulance with sirens: police ignore the player and the wanted level goes"
   run(400)
   eq(W.wanted, 0, "poszukiwanie wyczyszczone")
   ok(job() == j, "job goes on")
-  fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+  fake.select("ViceJobs", "Stop jobs")
   run(400)
   eq(W.policeIgnore, false, "after the job the police react again")
 end)
@@ -614,7 +614,7 @@ test("fuel: on duty the plugin gets the 5x lower consumption command, not after 
   fake.press("N")
   run(4500)
   ok(fuelCmds() >= 2, "on duty a command every 2 s: " .. fuelCmds())
-  fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+  fake.select("ViceJobs", "Stop jobs")
   run(400)
   local n = fuelCmds()
   run(6000)
@@ -626,24 +626,24 @@ end)
 test("language: from VODKA, then from Windows, change in the settings", function()
   setup({lang = "launcher=de\nwindows=pl-PL\n"})
   fake.reload()
-  ok(fake.item("ViceJobs", "Aufträge starten (wie Hupe)"), "German from VODKA")
+  ok(fake.item("ViceJobs", "Aufträge starten"), "German from VODKA")
   setup({lang = "launcher=auto\nwindows=ko-KR\n"})
   fake.files["save.txt"] = nil
   fake.reload()
-  ok(fake.item("ViceJobs", "일 시작 (경적처럼)"), "Korean from Windows")
+  ok(fake.item("ViceJobs", "일 시작"), "Korean from Windows")
   setup({lang = "launcher=\nwindows=sv-SE\n"})
   fake.reload()
-  ok(fake.item("ViceJobs", "Start jobs (like the horn)"), "unknown language: English")
+  ok(fake.item("ViceJobs", "Start jobs"), "unknown language: English")
   local it = fake.item("ViceJobs: settings", "Language")
   it.fn(3)     -- Polski
-  ok(fake.item("ViceJobs", "Włącz zlecenia (jak klakson)"), "Polish from the settings")
+  ok(fake.item("ViceJobs", "Włącz zlecenia"), "Polish from the settings")
   ok(fake.files["save.txt"]:find("\nlang=pl", 1, true), "choice saved")
   fake.page("ViceJobs: ustawienia")
   fake.reload()
-  ok(fake.item("ViceJobs", "Włącz zlecenia (jak klakson)"), "choice kept after reloading")
+  ok(fake.item("ViceJobs", "Włącz zlecenia"), "choice kept after reloading")
   it = fake.item("ViceJobs: ustawienia", "Language")
   it.fn(1)
-  ok(fake.item("ViceJobs", "Start jobs (like the horn)"), "automatic again")
+  ok(fake.item("ViceJobs", "Start jobs"), "automatic again")
   inTaxi()
   fake.press("N")
   run(400)
@@ -653,7 +653,7 @@ end)
 -- A tow job up to hooking the car: returns the truck and the job.
 local function towToHook(opts)
   opts = opts or {}
-  local v = inCar(TOW, opts.at)
+  local v = inCar(TOW, opts.at, {0xBC0D74CB})
   local j = callIn()
   ok(j and j.kind == "tow" and j.phase == "to_pickup", "tow job from dispatch")
   ok(j.pickup.d >= 250 and j.pickup.d <= 6 * 1609.34, "car within 5 miles: " .. j.pickup.d)
@@ -727,10 +727,10 @@ end)
 test("taxi settings: distances, pay multiplier, any car, spawn", function()
   setup()
   local page = "ViceJobs: taxi"
-  fake.item(page, "Customer at least").fn(4)     -- 0.5 mi
-  fake.item(page, "Customer at most").fn(6)      -- 1 mi
-  fake.item(page, "Fare at least").fn(3)         -- 2 mi
-  fake.item(page, "Fare at most").fn(5)          -- 5 mi
+  fake.item(page, "Customer from").fn(4)     -- 0.5 mi
+  fake.item(page, "Customer up to").fn(6)      -- 1 mi
+  fake.item(page, "Fare from").fn(3)         -- 2 mi
+  fake.item(page, "Fare up to").fn(5)          -- 5 mi
   fake.item(page, "Pay multiplier").fn(8)        -- 2x
   ok(fake.files["save.txt"]:find("taxi_opts=0.5 1 2 5 2", 1, true), "saved: " .. (fake.files["save.txt"]:match("taxi_opts=[^\n]*") or "none"))
   local v = inTaxi()
@@ -742,14 +742,14 @@ test("taxi settings: distances, pay multiplier, any car, spawn", function()
   fake.env.VICEJOBS.settings.taxiMult = 2
   local two = pay({damage = 0, loadDamage = 0, tripStraight = 3 * 1609.34, loadAt = 0, estDrop = 300}, 300000)
   ok(math.abs(two - 2 * one) <= 1, "2x pay: " .. one .. " -> " .. two)
-  fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+  fake.select("ViceJobs", "Stop jobs")
   run(2500)
   fake.enter(nil)
   inCar(SEDAN)
   fake.press("N")
   run(600)
   ok(fake.env.VICEJOBS.duty() == nil, "an ordinary car: no fares")
-  fake.item(page, "Fares in any ordinary car").fn(true)
+  fake.item(page, "Any ordinary car").fn(true)
   fake.models[SEDAN].name = "buffalo"
   fake.reload()
   inCar(BUFFALO)
@@ -768,7 +768,7 @@ test("no-go zones: no pickup or destination on islands, airports or military sit
   for _ = 1, 8 do
     local j = callIn()
     if j then ok(not V.nogo.has(j.pickup.x, j.pickup.y), "pickup outside the zones") end
-    fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+    fake.select("ViceJobs", "Stop jobs")
     run(2500)
   end
 end)
@@ -850,7 +850,7 @@ test("taxi: customer and destination never by a highway", function()
     local j = callIn()
     if j then
       ok(math.abs(j.pickup.y - 300) > 40, "customer not by the highway: " .. j.pickup.y)
-      fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+      fake.select("ViceJobs", "Stop jobs")
       run(2500)
     end
   end
@@ -1045,7 +1045,7 @@ test("with the plugin the customer stands on the sidewalk the game gives", funct
       ok(math.abs(pp.y - 289.0) < 0.05, "ped on the sidewalk from the game: " .. pp.y)
       checked = checked + 1
     end
-    fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+    fake.select("ViceJobs", "Stop jobs")
     run(2500)
   end
   ok(checked >= 1, "fares checked: " .. checked)
@@ -1073,7 +1073,7 @@ test("sidewalk from the game too far from the road: ped beside the road", functi
       ok(math.abs(pedPos(j.ped).y - 294.0) < 0.05, "ped beside the road: " .. pedPos(j.ped).y)
       return
     end
-    fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+    fake.select("ViceJobs", "Stop jobs")
     run(2500)
   end
 end)
@@ -1095,7 +1095,7 @@ test("learned roads are fare targets, the customer stands at the curb", function
       local pp = pedPos(j.ped)
       ok(math.abs(pp.y - 294.0) < 0.01, "ped beyond the curb: " .. pp.y)
     end
-    fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+    fake.select("ViceJobs", "Stop jobs")
     run(2500)
   end
   ok(roadPicks >= 1, "roads picked: " .. roadPicks)
@@ -1119,7 +1119,7 @@ test("hospital: a saved drop-off makes the radius smaller and changes the target
   local h = V.hospitals[1]
   local at = {x = h.points[1].x + 100, y = h.points[1].y + 20, z = 4}
   inCar(AMB, at)
-  fake.select("ViceJobs: settings", "Save the nearest hospital's drop-off here")
+  fake.select("ViceJobs: ambulance", "Save hospital drop-off here")
   ok(fake.files["save.txt"]:find("hosp=1 ", 1, true), "save")
   ok(fake.noted("Drop-off saved: " .. h.name), "message")
   local near = V.nearestHospital({x = at.x + 5, y = at.y})
@@ -1133,15 +1133,15 @@ end)
 test("diagnostics: marker, report, passenger test, banner and voice do not break the mod", function()
   setup()
   inCar(AMB)
-  fake.select("ViceJobs: diagnostics", "Blip test (30 s)")
+  fake.select("ViceJobs: diagnostics", "Blip test")
   ok(shownBlip(), "marker")
   run(31000)
   ok(shownBlip() == nil, "hidden after 30 s")
-  fake.select("ViceJobs: diagnostics", "Vehicle: model and condition")
+  fake.select("ViceJobs: diagnostics", "Vehicle report")
   ok(fake.noted("Model ambulance"), "vehicle report")
   fake.select("ViceJobs: diagnostics", "Is there a road here?")
-  fake.select("ViceJobs: diagnostics", "Save a report to ViceHook.log")
-  fake.select("ViceJobs: diagnostics", "Passenger test (gets in and out)")
+  fake.select("ViceJobs: diagnostics", "Report to ViceHook.log")
+  fake.select("ViceJobs: diagnostics", "Passenger test")
   run(3000)
   ok(fake.noted("[Test] The ped sat"), "passenger test")
   fake.select("ViceJobs: diagnostics", "Passenger voice test")
@@ -1153,7 +1153,7 @@ end)
 
 test("after Reload Lua mods in the same session the mod uses the same marker", function()
   setup()
-  fake.select("ViceJobs: settings", "Extra pink target marker")
+  fake.select("ViceJobs: settings", "Pink target marker")
   inCar(AMB)
   callIn()
   local first = 0
@@ -1229,8 +1229,8 @@ end)
 test("an error in a menu action does not stop the mod", function()
   setup()
   fake.natives["PLAYER::PLAYER_PED_ID"] = function() error("boom") end
-  fake.select("ViceJobs: settings", "Save the nearest hospital's drop-off here")
-  fake.select("ViceJobs: diagnostics", "Vehicle: model and condition")
+  fake.select("ViceJobs: ambulance", "Save hospital drop-off here")
+  fake.select("ViceJobs: diagnostics", "Vehicle report")
   fake.natives["PLAYER::PLAYER_PED_ID"] = nil
   inCar(AMB)
   ok(callIn() ~= nil, "the mod keeps running")
@@ -1257,7 +1257,7 @@ test("payout: the pay for a job goes to BuckMe through the plugin", function()
   plugin()
   run(3000)
   eq(W.money.bank, 5000 + pay, "no second payout")
-  ok(fake.labels("ViceJobs")[3]:find("Payouts to BuckMe", 1, true), "payout status in the menu: " .. fake.labels("ViceJobs")[3])
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("Payouts to BuckMe", 1, true), "payout status in the menu: " .. fake.labels("ViceJobs")[3])
 end)
 
 test("payout to cash; above the $20,000 limit the plugin pays to BuckMe", function()
@@ -1293,7 +1293,7 @@ test("without the plugin: earnings wait, a warning, the transfer after a restart
   local pay = stats().earned
   run(25000)
   ok(fake.noted("The ViceJobsBank.asi plugin is not running"), "warning")
-  ok(fake.labels("ViceJobs")[3]:find("waiting " .. fake.env.VICEJOBS.money(pay), 1, true), "menu: waiting")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("waiting " .. fake.env.VICEJOBS.money(pay), 1, true), "menu: waiting")
   fake.restart()
   eq(#requests(), 1, "the transfer waits after a restart")
   plugin()
@@ -1311,7 +1311,7 @@ test("failed transfer: the reason in the player's language, retry with a new id"
   run(1200)
   ok(fake.noted("the wallet is full"), "reason")
   eq(#requests(), 0, "a failed one does not wait")
-  ok(fake.labels("ViceJobs")[3]:find("failed: 1", 1, true), "menu: failed")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("failed: 1", 1, true), "menu: failed")
   fake.select("ViceJobs: diagnostics", "Retry failed transfers")
   local again = requests()[1]
   ok(again and again.id ~= first.id and again.amount == first.amount, "new id, same amount")
@@ -1327,10 +1327,10 @@ test("the plugin on another game version: status shown in diagnostics", function
   run(1200)
   fake.select("ViceJobs: diagnostics", "Bank plugin status")
   ok(fake.noted("unsupported (game build 1.0.3.0)"), "plugin status")
-  ok(fake.labels("ViceJobs")[3]:find("plugin inactive", 1, true), "menu")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("plugin inactive", 1, true), "menu")
   fake.now = fake.now + 20000
   run(1200)
-  ok(fake.labels("ViceJobs")[3]:find("not running", 1, true), "old bank_status.txt: plugin not running")
+  ok(table.concat(fake.labels("ViceJobs"), " "):find("not running", 1, true), "old bank_status.txt: plugin not running")
 end)
 
 test("a 0.1.0 save: old taxi and marker settings are skipped", function()
@@ -1409,7 +1409,7 @@ test("every job has a new ped of another model; the plugin deletes the old ones"
     run(3500)
     if j.sideSpawn then return end
     models[#models + 1] = fake.spawned[#fake.spawned].model
-    fake.select("ViceJobs", "Stop jobs (like holding the horn 3 s)")
+    fake.select("ViceJobs", "Stop jobs")
     run(3000)
   end
   ok(#fake.spawned >= 3, "new peds: " .. #fake.spawned)

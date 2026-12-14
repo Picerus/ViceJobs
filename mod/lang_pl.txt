@@ -2,14 +2,17 @@
 near: 	przy: 
 nearby street	ulica w pobliżu
 Ambulance	Karetka
+Tow truck	Laweta
 Taxi	Taxi
 Honk to take the next job	Zatrąb, aby przyjąć kolejne zlecenie
 JOB CANCELLED	ZLECENIE ANULOWANE
 Dispatch: no calls in this area	Centrala: brak zgłoszeń w tej okolicy
 nearest hospital (%s) is %s away	najbliższy szpital (%s) jest %s stąd
-Dispatch: no customers in this area	Centrala: brak klientów w tej okolicy
+Dispatch: no cars to tow in this area	Centrala: brak aut do odholowania w tej okolicy
 Head back to the city.	Wróć do miasta.
+Dispatch: no customers in this area	Centrala: brak klientów w tej okolicy
 DISPATCH → AMBULANCE	CENTRALA → KARETKA
+DISPATCH → TOW TRUCK	CENTRALA → LAWETA
 DISPATCH → TAXI	CENTRALA → TAXI
 Location: 	Miejsce: 
 The customer changed their mind: no route to the destination.	Klient zmienił zdanie: brak drogi do celu.
@@ -34,6 +37,18 @@ Fare: 	Kurs:
 Unhappy customer	Klient niezadowolony
 fare pay: %d%%	zapłata za kurs: %d%%
 Patient condition: %d%% → %d%%	Stan pacjenta: %d%% → %d%%
+Too late: another tow truck took the car.	Za późno: auto zabrała inna laweta.
+Dispatch: the car is gone.	Centrala: auta już nie ma.
+The car was destroyed.	Auto zostało zniszczone.
+The owner is defending the car!	Właściciel broni auta!
+Car hooked	Auto podczepione
+Tow it to the impound lot: %s (%s)	Odholuj je na parking policyjny: %s (%s)
+Too late: the impound lot has closed the job.	Za późno: parking policyjny zamknął zlecenie.
+The car came off the hook.	Auto odczepiło się od haka.
+Towed car damage: %d%%	Uszkodzenia holowanego auta: %d%%
+CAR IMPOUNDED	AUTO ODHOLOWANE
+car damage: %d%%	uszkodzenia auta: %d%%
+Towed: 	Odholowano: 
 You died. The job is lost.	Zginąłeś. Zlecenie przepadło.
 Vehicle destroyed.	Pojazd zniszczony.
 You are wanted. The customer got out and called another taxi.	Jesteś poszukiwany. Klient wysiadł i wezwał inną taksówkę.
@@ -50,6 +65,7 @@ You cancelled the job.	Anulowałeś zlecenie.
 JOBS OFF	ZLECENIA WYŁĄCZONE
 You ended your shift.	Zakończyłeś dyżur.
 AMBULANCE JOBS ON	ZLECENIA KARETKI WŁĄCZONE
+TOW TRUCK JOBS ON	ZLECENIA LAWETY WŁĄCZONE
 TAXI JOBS ON	ZLECENIA TAXI WŁĄCZONE
 Wait for a call from dispatch.	Czekaj na zgłoszenie z centrali.
 Hold the horn for 3 s to stop.	Przytrzymaj klakson 3 s, aby zakończyć.
@@ -57,6 +73,7 @@ JOBS UNAVAILABLE	ZLECENIA NIE DZIAŁAJĄ
 while you are wanted by the police	gdy jesteś poszukiwany przez policję
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Wsiądź do karetki lub taksówki jako kierowca.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] To cywilna wersja auta. Kursy tylko w taksówce z szyldem TAXI na dachu (Stanier G2, Minivan).
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Zlecenia: karetka, taksówka z szyldem TAXI na dachu (Stanier G2, Minivan) albo laweta.
 Dispatch: no jobs	Centrala: brak zleceń
 You are wanted by the police.	Jesteś poszukiwany przez policję.
 Dispatch is holding calls	Centrala wstrzymuje zgłoszenia
@@ -97,21 +114,29 @@ Payouts: plugin inactive (	Wypłaty: wtyczka nieaktywna (
 Payouts to %s | BuckMe %s, cash %s%s	Wypłaty na %s | BuckMe %s, gotówka %s%s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Wtyczka ViceJobsBank.asi nie działa (brak świeżego bank_status.txt). Powinna leżeć w folderze mods obok ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Wtyczka %s: %s%s | BuckMe %s, gotówka %s, wypłata gotówki: %s
+yes	tak
+no	nie
 [Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] Czeka %d (%s), nieudane %d, przelano razem %s.
 ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs: klawisz %s nie działa w ViceMenu; zostaje N
-Status: on shift (%s), waiting for a call	Status: dyżur (%s), czekasz na zgłoszenie
-Status: free. Honk (%s) in an ambulance or a taxi.	Status: wolny. Zatrąb (%s) w karetce lub taksówce.
+On duty: %s, waiting	Dyżur: %s, czekasz
+Free: honk in a job vehicle	Wolny: zatrąb w aucie pracy
 connecting to dispatch	łączenie z centralą
+driving to the car	jazda do auta
 driving to the patient	jazda do rannego
 picking up the customer	jazda po klienta
+getting in	wsiadanie
+towing to the impound lot	holowanie na parking policyjny
 driving to the hospital	jazda do szpitala
 driving to the destination	kurs do celu
 passenger getting out	pasażer wysiada
-Status: 	Status: 
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Najpierw wysiądź z pojazdu.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu nie zna tego pojazdu.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Gra nie utworzyła pojazdu (szczegóły w ViceHook.log).
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Żaden szpital nie jest bliżej niż 600 m (najbliższy: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Zapisano podjazd: %s (promień 15 m).
 [Diagnostics] You are not in a vehicle.	[Diagnostyka] Nie jesteś w pojeździe.
 [Diagnostics] Model %s (0x%X), type: %s, driver: %s	[Diagnostyka] Model %s (0x%X), rodzaj: %s, kierowca: %s
+none	brak
 [Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[Diagnostyka] Taksówka: %s (części TAXI: %d, lista części %s)
 no (civilian version)	nie (wersja cywilna)
 complete	pełna
@@ -126,38 +151,62 @@ incomplete	niepełna
 [Diagnostics] The waypoint did not work (details in ViceHook.log).	[Diagnostyka] Waypoint nie zadziałał (szczegóły w ViceHook.log).
 not working	nie działa
 [Diagnostics] Report saved in ViceHook.log.	[Diagnostyka] Raport zapisany w ViceHook.log.
-Earned: %s | ambulance %d, taxi %d, failed %d	Zarobiono: %s | karetka %d, taxi %d, nieudane %d
-Start jobs (like the horn)	Włącz zlecenia (jak klakson)
-Stop jobs (like holding the horn 3 s)	Zakończ zlecenia (jak klakson przez 3 s)
+ViceJobs: settings	ViceJobs: ustawienia
+ViceJobs: ambulance	ViceJobs: karetka
+ViceJobs: taxi	ViceJobs: taksówka
+ViceJobs: tow truck	ViceJobs: laweta
+ViceJobs: recent jobs	ViceJobs: ostatnie zlecenia
+ViceJobs: diagnostics	ViceJobs: diagnostyka
+%g mi	%g mili
+Pay multiplier	Mnożnik zarobku
+Earned: %s	Zarobiono: %s
+Start jobs	Włącz zlecenia
+Stop jobs	Zakończ zlecenia
 Settings	Ustawienia
 Recent jobs	Ostatnie zlecenia
 Diagnostics	Diagnostyka
-Horn: %s starts jobs, holding it 3 s stops them	Klakson: %s włącza zlecenia, przytrzymany 3 s je kończy
-Automatic (like VODKA)	Automatycznie (jak VODKA)
+Horn %s: start, hold 3 s: stop	Klakson %s: start, 3 s: stop
+Scene from	Zdarzenie od
+Scene up to	Zdarzenie do
+Spawn ambulance	Zespawnuj karetkę
+Save hospital drop-off here	Zapisz tu podjazd szpitala
+Pay $%d-%d, x2 at 100%% condition	Zarobek $%d-%d, x2 przy 100%%
+Own hospital drop-offs: %d	Własne podjazdy: %d
+Customer from	Klient od
+Customer up to	Klient do
+Fare from	Kurs od
+Fare up to	Kurs do
+Any ordinary car	Każde zwykłe auto
+Spawn taxi	Zespawnuj taksówkę
+Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Taksówki: Stanier G2, Minivan, Vivanite z szyldem TAXI
+Car from	Auto od
+Car up to	Auto do
+Spawn tow truck	Zespawnuj lawetę
+Hook the car, tow it to the police impound lot.	Podczep auto i zawieź na parking policyjny.
+Up to $%d undamaged, $0 at 80%% damage	Do $%d bez uszkodzeń, $0 przy 80%%
+Auto (VODKA)	Auto (VODKA)
 Horn key	Klawisz klaksonu
-Horn from the pad (L3, experimental)	Klakson z pada (L3, eksperymentalne)
+Horn on pad (L3)	Klakson z pada (L3)
 Pay to	Wypłata na
-GPS route to the target (waypoint)	Trasa GPS do celu (waypoint)
+GPS route	Trasa GPS
 Passengers as peds	Pasażerowie jako postacie
-Extra pink target marker	Dodatkowy różowy znacznik celu
-Stopping radius at the passenger	Promień zatrzymania przy pasażerze
-Learn roads while driving	Zapamiętuj drogi podczas jazdy
-Save the nearest hospital's drop-off here	Zapisz tu podjazd najbliższego szpitala
-Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	Szpitale: St. Vitus (Vice Beach), Vice City Hospital, Capri | własne podjazdy: 
-Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	Taksówki: Stanier G2 / Minivan / Vivanite z szyldem TAXI na dachu (kolor bez znaczenia).
-Earned: %s | paid into the game: %s | best: %s | driven: %s	Zarobiono: %s | przelano do gry: %s | najlepsze: %s | przejechano: %s
+Pink target marker	Różowy znacznik
+Stop radius	Promień postoju
+Learn roads	Ucz się dróg
+Paid into the game: %s	Wpłacono do gry: %s
+Best: %s, driven: %s	Rekord: %s, przejechano: %s
+Ambulance %d, taxi %d, tow %d, failed %d	Karetka %d, taxi %d, laweta %d, nieudane %d
 No jobs yet.	Brak zleceń.
-ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
-Places: %d | road points: %d | road test: %s	Miejsca: %d | punkty dróg: %d | test dróg: %s
-Vehicle: model and condition	Pojazd: model i stan
+Places %d, roads %d, road test: %s	Miejsca %d, drogi %d, test dróg: %s
+Vehicle report	Raport pojazdu
 Is there a road here?	Czy tu jest droga?
 Bank plugin status	Stan wtyczki bankowej
 Test transfer $1	Przelew testowy $1
 [Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] Przelew testowy $1 na %s wysłany do wtyczki.
 Retry failed transfers	Ponów nieudane przelewy
-GPS route test (30 s)	Test trasy GPS (30 s)
-Blip test (30 s)	Test znacznika (30 s)
-Passenger test (gets in and out)	Test pasażera (wsiada i wysiada)
+GPS route test	Test trasy GPS
+Blip test	Test znacznika
+Passenger test	Test pasażera
 Banner and sound test	Test napisu i dźwięku
 [Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[Diagnostyka] Działa stara wtyczka ViceJobsBank (%s): uruchom grę ponownie, żeby wczytać nową.
 On-screen banner test	Test napisu na środku ekranu
@@ -165,15 +214,12 @@ Passenger voice test	Test głosu pasażera
 [Diagnostics] Get into a vehicle with a passenger.	[Diagnostyka] Wsiądź do pojazdu z pasażerem.
 [Diagnostics] The passenger in seat %s should say something.	[Diagnostyka] Pasażer na miejscu %s powinien coś powiedzieć.
 [Diagnostics] No passenger in the vehicle.	[Diagnostyka] Brak pasażera w pojeździe.
-Save a report to ViceHook.log	Zapisz raport do ViceHook.log
+Report to ViceHook.log	Raport do ViceHook.log
 Clear learned roads	Wyczyść zapamiętane drogi
 [Diagnostics] Learned roads cleared.	[Diagnostyka] Zapamiętane drogi wyczyszczone.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: błąd (szczegóły w ViceHook.log): 
 ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs: za dużo błędów, mod wstrzymany. Wyślij ViceHook.log autorowi; Reload Lua mods uruchomi go znowu.
 [Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] Zarobki z ViceJobs 0.1.0 (%s) idą na %s.
-ViceJobs: settings	ViceJobs: ustawienia
-ViceJobs: recent jobs	ViceJobs: ostatnie zlecenia
-ViceJobs: diagnostics	ViceJobs: diagnostyka
 ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s: w karetce lub taksówce zatrąb (%s), aby włączyć zlecenia.
 Road accident, driver with a head injury	Wypadek drogowy, kierowca z urazem głowy
 Pedestrian hit by a car	Potrącenie pieszego
@@ -187,55 +233,6 @@ Asthma attack	Atak astmy
 Cut hand, heavy bleeding	Rozcięta ręka, silne krwawienie
 Sprained ankle, the patient can't walk	Skręcona kostka, pacjent nie może iść
 Fainted in a shop queue	Omdlenie w kolejce do sklepu
-Customer waiting	Klient czeka
-Tourist with a suitcase waiting	Turystka z walizką czeka
-Businessman in a hurry waiting	Spieszący się biznesmen czeka
-Couple after dinner waiting	Para po kolacji czeka
-Customer after a party waiting	Klient po imprezie czeka
-Elderly man with shopping waiting	Starszy pan z zakupami czeka
-BuckMe (phone account)	BuckMe (konto w telefonie)
-yes	tak
-no	nie
-none	brak
-Tow truck	Laweta
-Dispatch: no cars to tow in this area	Centrala: brak aut do odholowania w tej okolicy
-DISPATCH → TOW TRUCK	CENTRALA → LAWETA
-Too late: another tow truck took the car.	Za późno: auto zabrała inna laweta.
-Dispatch: the car is gone.	Centrala: auta już nie ma.
-The car was destroyed.	Auto zostało zniszczone.
-The owner is defending the car!	Właściciel broni auta!
-Car hooked	Auto podczepione
-Tow it to the impound lot: %s (%s)	Odholuj je na parking policyjny: %s (%s)
-Too late: the impound lot has closed the job.	Za późno: parking policyjny zamknął zlecenie.
-The car came off the hook.	Auto odczepiło się od haka.
-Towed car damage: %d%%	Uszkodzenia holowanego auta: %d%%
-CAR IMPOUNDED	AUTO ODHOLOWANE
-car damage: %d%%	uszkodzenia auta: %d%%
-Towed: 	Odholowano: 
-TOW TRUCK JOBS ON	ZLECENIA LAWETY WŁĄCZONE
-[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Zlecenia: karetka, taksówka z szyldem TAXI na dachu (Stanier G2, Minivan) albo laweta.
-driving to the car	jazda do auta
-getting in	wsiadanie
-towing to the impound lot	holowanie na parking policyjny
-[ViceJobs] Get out of the vehicle first.	[ViceJobs] Najpierw wysiądź z pojazdu.
-[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu nie zna tego pojazdu.
-[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Gra nie utworzyła pojazdu (szczegóły w ViceHook.log).
-ViceJobs: taxi	ViceJobs: taksówka
-ViceJobs: tow truck	ViceJobs: laweta
-Tow truck jobs: %d	Zlecenia lawety: %d
-Taxi settings	Ustawienia taksówki
-%g mi	%g mili
-Customer at least	Klient co najmniej
-Customer at most	Klient najwyżej
-Fare at least	Kurs co najmniej
-Fare at most	Kurs najwyżej
-Pay multiplier	Mnożnik zarobku
-Fares in any ordinary car	Kursy w każdym samochodzie osobowym
-Spawn a taxi	Zespawnuj taksówkę
-Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Klient %g-%g mili od ciebie, kurs %g-%g mili (krótsze częściej), zarobek x%g.
-Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Wsiądź do lawety (z hakiem i dźwigiem) i zatrąb: centrala wyśle cię po auto do odholowania.
-Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Podczep je i odholuj na parking policyjny. Do 300 $ za nieuszkodzone, nic przy 80% uszkodzeń.
-Spawn a tow truck	Zespawnuj lawetę
 Shooting: a passer-by with a gunshot wound	Strzelanina: przechodzień z raną postrzałową
 Street fight: a man with a knife wound	Bójka uliczna: mężczyzna z raną kłutą
 Two cars collided at a junction	Zderzenie dwóch aut na skrzyżowaniu
@@ -243,3 +240,14 @@ Repossession: the owner stopped paying for the car	Windykacja: właściciel prze
 Repossession: a leased car was not returned	Windykacja: auto z leasingu nie zostało zwrócone
 Unpaid parking fines: tow the car to the impound lot	Niezapłacone mandaty: odholuj auto na parking policyjny
 Abandoned car reported by the neighbours	Porzucone auto zgłoszone przez sąsiadów
+Customer waiting	Klient czeka
+Tourist with a suitcase waiting	Turystka z walizką czeka
+Businessman in a hurry waiting	Spieszący się biznesmen czeka
+Couple after dinner waiting	Para po kolacji czeka
+Customer after a party waiting	Klient po imprezie czeka
+Elderly man with shopping waiting	Starszy pan z zakupami czeka
+BuckMe (phone account)	BuckMe (konto w telefonie)
+cash	gotówka
+yes	tak
+no	nie
+none	brak

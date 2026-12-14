@@ -214,7 +214,7 @@ int main(int argc, char** argv) {
     if (running != 1) { printf("FAIL: %d passed, %d failed\n", g_pass, g_fail); return 1; }
     auto& m = *h.mods()[0];
     check("manifest name", m.name == "ViceJobs", m.name);
-    check("six pages", m.pages.size() == 6, std::to_string(m.pages.size()));
+    check("seven pages", m.pages.size() == 7, std::to_string(m.pages.size()));
     check("hotkey N", h.bound('N'));
     check("no cancel hotkey (a 3 s horn cancels)", !h.bound(VK_NEXT));
     check("welcome note", noted(w, "to start jobs"));
@@ -304,14 +304,14 @@ int main(int argc, char** argv) {
     w.ents[taxi].parts = {0x11111111u, 0x2E381AF0u, 0x2B262ED7u};
     w.playerVeh = taxi;
     run(w, h, 800);
-    selectItem(h, 0, "ViceJobs", "Stop jobs (like holding the horn 3 s)");
+    selectItem(h, 0, "ViceJobs", "Stop jobs");
     run(w, h, 2500);
     h.hotkey('N');
     run(w, h, 13000);
     check("taxi job", eval(m2, "local j = VICEJOBS.job() return j and j.kind") == "taxi", eval(m2, "local j = VICEJOBS.job() return j and j.kind"));
-    selectItem(h, 0, "ViceJobs: diagnostics", "Vehicle: model and condition");
+    selectItem(h, 0, "ViceJobs: diagnostics", "Vehicle report");
     check("vehicle report: taxi", noted(w, "Taxi: yes (TAXI parts: 2, parts list complete)"));
-    selectItem(h, 0, "ViceJobs", "Stop jobs (like holding the horn 3 s)");
+    selectItem(h, 0, "ViceJobs", "Stop jobs");
     run(w, h, 200);
     check("menu ends the job and the duty", eval(m2, "return VICEJOBS.job() == nil and VICEJOBS.duty() == nil") == "true");
 

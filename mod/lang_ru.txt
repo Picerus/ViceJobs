@@ -2,14 +2,17 @@
 near: 	рядом: 
 nearby street	ближайшая улица
 Ambulance	Скорая
+Tow truck	Эвакуатор
 Taxi	Такси
 Honk to take the next job	Посигнальте, чтобы взять следующий заказ
 JOB CANCELLED	ЗАКАЗ ОТМЕНЁН
 Dispatch: no calls in this area	Диспетчер: в этом районе нет вызовов
 nearest hospital (%s) is %s away	ближайшая больница (%s) в %s отсюда
-Dispatch: no customers in this area	Диспетчер: в этом районе нет клиентов
+Dispatch: no cars to tow in this area	Диспетчер: в этом районе нет машин для эвакуации
 Head back to the city.	Вернитесь в город.
+Dispatch: no customers in this area	Диспетчер: в этом районе нет клиентов
 DISPATCH → AMBULANCE	ДИСПЕТЧЕР → СКОРАЯ
+DISPATCH → TOW TRUCK	ДИСПЕТЧЕР → ЭВАКУАТОР
 DISPATCH → TAXI	ДИСПЕТЧЕР → ТАКСИ
 Location: 	Место: 
 The customer changed their mind: no route to the destination.	Клиент передумал: нет маршрута до цели.
@@ -34,6 +37,18 @@ Fare: 	Поездка:
 Unhappy customer	Недовольный клиент
 fare pay: %d%%	оплата поездки: %d%%
 Patient condition: %d%% → %d%%	Состояние пациента: %d%% → %d%%
+Too late: another tow truck took the car.	Слишком поздно: машину забрал другой эвакуатор.
+Dispatch: the car is gone.	Диспетчер: машины уже нет.
+The car was destroyed.	Машина уничтожена.
+The owner is defending the car!	Владелец защищает машину!
+Car hooked	Машина зацеплена
+Tow it to the impound lot: %s (%s)	Отвезите её на штрафстоянку: %s (%s)
+Too late: the impound lot has closed the job.	Слишком поздно: штрафстоянка закрыла заказ.
+The car came off the hook.	Машина отцепилась от крюка.
+Towed car damage: %d%%	Повреждения эвакуируемой машины: %d%%
+CAR IMPOUNDED	МАШИНА НА ШТРАФСТОЯНКЕ
+car damage: %d%%	повреждения машины: %d%%
+Towed: 	Эвакуирована: 
 You died. The job is lost.	Вы погибли. Заказ потерян.
 Vehicle destroyed.	Машина уничтожена.
 You are wanted. The customer got out and called another taxi.	Вас разыскивают. Клиент вышел и вызвал другое такси.
@@ -50,6 +65,7 @@ You cancelled the job.	Вы отменили заказ.
 JOBS OFF	ЗАКАЗЫ ВЫКЛЮЧЕНЫ
 You ended your shift.	Вы закончили смену.
 AMBULANCE JOBS ON	ЗАКАЗЫ СКОРОЙ ВКЛЮЧЕНЫ
+TOW TRUCK JOBS ON	ЗАКАЗЫ ЭВАКУАТОРА ВКЛЮЧЕНЫ
 TAXI JOBS ON	ЗАКАЗЫ ТАКСИ ВКЛЮЧЕНЫ
 Wait for a call from dispatch.	Ждите вызова от диспетчера.
 Hold the horn for 3 s to stop.	Удерживайте клаксон 3 с, чтобы закончить.
@@ -57,6 +73,7 @@ JOBS UNAVAILABLE	ЗАКАЗЫ НЕДОСТУПНЫ
 while you are wanted by the police	пока вас разыскивает полиция
 [ViceJobs] Get into an ambulance or a taxi as the driver.	[ViceJobs] Сядьте в скорую или такси на место водителя.
 [ViceJobs] This is the civilian version of the car. Fares only in a taxi with a TAXI sign on the roof (Stanier G2, Minivan).	[ViceJobs] Это гражданская версия машины. Поездки только в такси с табличкой TAXI на крыше (Stanier G2, Minivan).
+[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Заказы: скорая, такси с табличкой TAXI на крыше (Stanier G2, Minivan) или эвакуатор.
 Dispatch: no jobs	Диспетчер: нет заказов
 You are wanted by the police.	Вас разыскивает полиция.
 Dispatch is holding calls	Диспетчер приостановил вызовы
@@ -97,21 +114,29 @@ Payouts: plugin inactive (	Выплаты: плагин неактивен (
 Payouts to %s | BuckMe %s, cash %s%s	Выплаты на %s | BuckMe %s, наличные %s%s
 [Bank] The ViceJobsBank.asi plugin is not running (no fresh bank_status.txt). It should be in the mods folder next to ViceMenu.asi.	[Bank] Плагин ViceJobsBank.asi не работает (нет свежего bank_status.txt). Он должен лежать в папке mods рядом с ViceMenu.asi.
 [Bank] Plugin %s: %s%s | BuckMe %s, cash %s, cash payouts: %s	[Bank] Плагин %s: %s%s | BuckMe %s, наличные %s, выплата наличными: %s
+yes	да
+no	нет
 [Bank] Waiting %d (%s), failed %d, paid in total %s.	[Bank] Ждут %d (%s), неудачных %d, всего выплачено %s.
 ViceJobs: key %s does not work in ViceMenu; keeping N	ViceJobs: клавиша %s не работает в ViceMenu; остаётся N
-Status: on shift (%s), waiting for a call	Статус: на смене (%s), ждёте вызова
-Status: free. Honk (%s) in an ambulance or a taxi.	Статус: свободен. Посигнальте (%s) в скорой или такси.
+On duty: %s, waiting	На смене: %s, ждём
+Free: honk in a job vehicle	Свободен: посигнальте
 connecting to dispatch	связь с диспетчером
+driving to the car	едем к машине
 driving to the patient	едем к пострадавшему
 picking up the customer	едем за клиентом
+getting in	посадка
+towing to the impound lot	везём на штрафстоянку
 driving to the hospital	едем в больницу
 driving to the destination	едем к цели
 passenger getting out	пассажир выходит
-Status: 	Статус: 
+[ViceJobs] Get out of the vehicle first.	[ViceJobs] Сначала выйдите из машины.
+[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu не знает эту машину.
+[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Игра не создала машину (подробности в ViceHook.log).
 [ViceJobs] No hospital is closer than 600 m (nearest: %s).	[ViceJobs] Ни одна больница не ближе 600 м (ближайшая: %s).
 [ViceJobs] Drop-off saved: %s (15 m radius).	[ViceJobs] Подъезд сохранён: %s (радиус 15 м).
 [Diagnostics] You are not in a vehicle.	[Диагностика] Вы не в машине.
 [Diagnostics] Model %s (0x%X), type: %s, driver: %s	[Диагностика] Модель %s (0x%X), тип: %s, водитель: %s
+none	нет
 [Diagnostics] Taxi: %s (TAXI parts: %d, parts list %s)	[Диагностика] Такси: %s (детали TAXI: %d, список деталей %s)
 no (civilian version)	нет (гражданская версия)
 complete	полный
@@ -126,38 +151,62 @@ incomplete	неполный
 [Diagnostics] The waypoint did not work (details in ViceHook.log).	[Диагностика] Точка маршрута не сработала (подробности в ViceHook.log).
 not working	не работает
 [Diagnostics] Report saved in ViceHook.log.	[Диагностика] Отчёт сохранён в ViceHook.log.
-Earned: %s | ambulance %d, taxi %d, failed %d	Заработано: %s | скорая %d, такси %d, неудачных %d
-Start jobs (like the horn)	Включить заказы (как клаксон)
-Stop jobs (like holding the horn 3 s)	Закончить заказы (как клаксон 3 с)
+ViceJobs: settings	ViceJobs: настройки
+ViceJobs: ambulance	ViceJobs: скорая
+ViceJobs: taxi	ViceJobs: такси
+ViceJobs: tow truck	ViceJobs: эвакуатор
+ViceJobs: recent jobs	ViceJobs: последние заказы
+ViceJobs: diagnostics	ViceJobs: диагностика
+%g mi	%g мили
+Pay multiplier	Множитель заработка
+Earned: %s	Заработано: %s
+Start jobs	Включить заказы
+Stop jobs	Закончить заказы
 Settings	Настройки
 Recent jobs	Последние заказы
 Diagnostics	Диагностика
-Horn: %s starts jobs, holding it 3 s stops them	Клаксон: %s включает заказы, удержание 3 с выключает
-Automatic (like VODKA)	Автоматически (как в VODKA)
+Horn %s: start, hold 3 s: stop	Клаксон %s: старт, 3 с: стоп
+Scene from	Вызов от
+Scene up to	Вызов до
+Spawn ambulance	Создать скорую
+Save hospital drop-off here	Сохранить подъезд больницы
+Pay $%d-%d, x2 at 100%% condition	Оплата $%d-%d, x2 при 100%%
+Own hospital drop-offs: %d	Свои подъезды: %d
+Customer from	Клиент от
+Customer up to	Клиент до
+Fare from	Поездка от
+Fare up to	Поездка до
+Any ordinary car	Любая обычная машина
+Spawn taxi	Создать такси
+Taxis: Stanier G2, Minivan, Vivanite with a TAXI sign	Такси: Stanier G2, Minivan, Vivanite с табличкой TAXI
+Car from	Машина от
+Car up to	Машина до
+Spawn tow truck	Создать эвакуатор
+Hook the car, tow it to the police impound lot.	Зацепите машину, везите на штрафстоянку.
+Up to $%d undamaged, $0 at 80%% damage	До $%d без повреждений, $0 при 80%%
+Auto (VODKA)	Авто (VODKA)
 Horn key	Клавиша клаксона
-Horn from the pad (L3, experimental)	Клаксон с геймпада (L3, экспериментально)
+Horn on pad (L3)	Клаксон с геймпада (L3)
 Pay to	Выплата на
-GPS route to the target (waypoint)	Маршрут GPS к цели (точка маршрута)
+GPS route	Маршрут GPS
 Passengers as peds	Пассажиры как персонажи
-Extra pink target marker	Дополнительная розовая метка цели
-Stopping radius at the passenger	Радиус остановки у пассажира
-Learn roads while driving	Запоминать дороги во время езды
-Save the nearest hospital's drop-off here	Сохранить здесь подъезд ближайшей больницы
-Hospitals: St. Vitus (Vice Beach), Vice City Hospital, Capri | own drop-offs: 	Больницы: St. Vitus (Vice Beach), Vice City Hospital, Capri | свои подъезды: 
-Taxis: Stanier G2 / Minivan / Vivanite with a TAXI sign on the roof (any colour).	Такси: Stanier G2 / Minivan / Vivanite с табличкой TAXI на крыше (цвет не важен).
-Earned: %s | paid into the game: %s | best: %s | driven: %s	Заработано: %s | выплачено в игру: %s | лучший: %s | проехано: %s
+Pink target marker	Розовая метка
+Stop radius	Радиус остановки
+Learn roads	Запоминать дороги
+Paid into the game: %s	Выплачено в игру: %s
+Best: %s, driven: %s	Лучший: %s, проехано: %s
+Ambulance %d, taxi %d, tow %d, failed %d	Скорая %d, такси %d, эвак. %d, неуд. %d
 No jobs yet.	Заказов пока нет.
-ViceJobs %s, ViceHook %s	ViceJobs %s, ViceHook %s
-Places: %d | road points: %d | road test: %s	Места: %d | точек дорог: %d | проверка дорог: %s
-Vehicle: model and condition	Машина: модель и состояние
+Places %d, roads %d, road test: %s	Места %d, дороги %d, проверка: %s
+Vehicle report	Отчёт о машине
 Is there a road here?	Здесь есть дорога?
 Bank plugin status	Состояние банковского плагина
 Test transfer $1	Тестовый перевод $1
 [Bank] Test transfer of $1 to %s sent to the plugin.	[Bank] Тестовый перевод $1 на %s отправлен плагину.
 Retry failed transfers	Повторить неудачные переводы
-GPS route test (30 s)	Проверка маршрута GPS (30 с)
-Blip test (30 s)	Проверка метки (30 с)
-Passenger test (gets in and out)	Проверка пассажира (садится и выходит)
+GPS route test	Тест маршрута GPS
+Blip test	Тест метки
+Passenger test	Тест пассажира
 Banner and sound test	Проверка надписи и звука
 [Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.	[Диагностика] Работает старый плагин ViceJobsBank (%s): перезапустите игру, чтобы загрузить новый.
 On-screen banner test	Проверка надписи на экране
@@ -165,15 +214,12 @@ Passenger voice test	Проверка голоса пассажира
 [Diagnostics] Get into a vehicle with a passenger.	[Диагностика] Сядьте в машину с пассажиром.
 [Diagnostics] The passenger in seat %s should say something.	[Диагностика] Пассажир на месте %s должен что-то сказать.
 [Diagnostics] No passenger in the vehicle.	[Диагностика] В машине нет пассажира.
-Save a report to ViceHook.log	Сохранить отчёт в ViceHook.log
+Report to ViceHook.log	Отчёт в ViceHook.log
 Clear learned roads	Очистить запомненные дороги
 [Diagnostics] Learned roads cleared.	[Диагностика] Запомненные дороги очищены.
 ViceJobs: error (details in ViceHook.log): 	ViceJobs: ошибка (подробности в ViceHook.log): 
 ViceJobs: too many errors, mod paused. Send ViceHook.log to the author; Reload Lua mods will start it again.	ViceJobs: слишком много ошибок, мод приостановлен. Отправьте ViceHook.log автору; Reload Lua mods запустит его снова.
 [Bank] Earnings from ViceJobs 0.1.0 (%s) go to %s.	[Bank] Заработок из ViceJobs 0.1.0 (%s) идёт на %s.
-ViceJobs: settings	ViceJobs: настройки
-ViceJobs: recent jobs	ViceJobs: последние заказы
-ViceJobs: diagnostics	ViceJobs: диагностика
 ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.	ViceJobs %s: посигнальте (%s) в скорой или такси, чтобы включить заказы.
 Road accident, driver with a head injury	ДТП, водитель с травмой головы
 Pedestrian hit by a car	Сбит пешеход
@@ -187,55 +233,6 @@ Asthma attack	Приступ астмы
 Cut hand, heavy bleeding	Порез руки, сильное кровотечение
 Sprained ankle, the patient can't walk	Растяжение лодыжки, пациент не может идти
 Fainted in a shop queue	Обморок в очереди в магазине
-Customer waiting	Ждёт клиент
-Tourist with a suitcase waiting	Ждёт туристка с чемоданом
-Businessman in a hurry waiting	Ждёт спешащий бизнесмен
-Couple after dinner waiting	Ждёт пара после ужина
-Customer after a party waiting	Ждёт клиент после вечеринки
-Elderly man with shopping waiting	Ждёт пожилой мужчина с покупками
-BuckMe (phone account)	BuckMe (счёт в телефоне)
-yes	да
-no	нет
-none	нет
-Tow truck	Эвакуатор
-Dispatch: no cars to tow in this area	Диспетчер: в этом районе нет машин для эвакуации
-DISPATCH → TOW TRUCK	ДИСПЕТЧЕР → ЭВАКУАТОР
-Too late: another tow truck took the car.	Слишком поздно: машину забрал другой эвакуатор.
-Dispatch: the car is gone.	Диспетчер: машины уже нет.
-The car was destroyed.	Машина уничтожена.
-The owner is defending the car!	Владелец защищает машину!
-Car hooked	Машина зацеплена
-Tow it to the impound lot: %s (%s)	Отвезите её на штрафстоянку: %s (%s)
-Too late: the impound lot has closed the job.	Слишком поздно: штрафстоянка закрыла заказ.
-The car came off the hook.	Машина отцепилась от крюка.
-Towed car damage: %d%%	Повреждения эвакуируемой машины: %d%%
-CAR IMPOUNDED	МАШИНА НА ШТРАФСТОЯНКЕ
-car damage: %d%%	повреждения машины: %d%%
-Towed: 	Эвакуирована: 
-TOW TRUCK JOBS ON	ЗАКАЗЫ ЭВАКУАТОРА ВКЛЮЧЕНЫ
-[ViceJobs] Jobs: an ambulance, a taxi with a TAXI sign on the roof (Stanier G2, Minivan) or a tow truck.	[ViceJobs] Заказы: скорая, такси с табличкой TAXI на крыше (Stanier G2, Minivan) или эвакуатор.
-driving to the car	едем к машине
-getting in	посадка
-towing to the impound lot	везём на штрафстоянку
-[ViceJobs] Get out of the vehicle first.	[ViceJobs] Сначала выйдите из машины.
-[ViceJobs] ViceMenu does not know this vehicle.	[ViceJobs] ViceMenu не знает эту машину.
-[ViceJobs] The game did not create the vehicle (details in ViceHook.log).	[ViceJobs] Игра не создала машину (подробности в ViceHook.log).
-ViceJobs: taxi	ViceJobs: такси
-ViceJobs: tow truck	ViceJobs: эвакуатор
-Tow truck jobs: %d	Заказы эвакуатора: %d
-Taxi settings	Настройки такси
-%g mi	%g мили
-Customer at least	Клиент не ближе
-Customer at most	Клиент не дальше
-Fare at least	Поездка не короче
-Fare at most	Поездка не длиннее
-Pay multiplier	Множитель заработка
-Fares in any ordinary car	Поездки в любой обычной машине
-Spawn a taxi	Создать такси
-Customer %g-%g mi away, fare %g-%g mi (short ones more often), pay x%g.	Клиент в %g-%g милях, поездка %g-%g миль (короткие чаще), заработок x%g.
-Get into a tow truck (with a hook and crane) and honk: dispatch sends you to a car to repossess.	Сядьте в эвакуатор (с крюком и краном) и посигнальте: диспетчер отправит вас за машиной.
-Hook it up and tow it to the police impound lot. Up to $300 undamaged, nothing at 80 % damage.	Зацепите её и отвезите на штрафстоянку. До $300 без повреждений, ничего при 80 % повреждений.
-Spawn a tow truck	Создать эвакуатор
 Shooting: a passer-by with a gunshot wound	Стрельба: прохожий с огнестрельным ранением
 Street fight: a man with a knife wound	Уличная драка: мужчина с ножевым ранением
 Two cars collided at a junction	Две машины столкнулись на перекрёстке
@@ -243,3 +240,14 @@ Repossession: the owner stopped paying for the car	Изъятие: владел�
 Repossession: a leased car was not returned	Изъятие: машину из лизинга не вернули
 Unpaid parking fines: tow the car to the impound lot	Неоплаченные штрафы: отвезите машину на штрафстоянку
 Abandoned car reported by the neighbours	Брошенная машина, о которой сообщили соседи
+Customer waiting	Ждёт клиент
+Tourist with a suitcase waiting	Ждёт туристка с чемоданом
+Businessman in a hurry waiting	Ждёт спешащий бизнесмен
+Couple after dinner waiting	Ждёт пара после ужина
+Customer after a party waiting	Ждёт клиент после вечеринки
+Elderly man with shopping waiting	Ждёт пожилой мужчина с покупками
+BuckMe (phone account)	BuckMe (счёт в телефоне)
+cash	наличные
+yes	да
+no	нет
+none	нет
