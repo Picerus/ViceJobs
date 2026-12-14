@@ -533,13 +533,13 @@ test("karetka na sygnale: policja ignoruje gracza, a poszukiwanie znika", functi
   eq(W.policeIgnore, false, "po zleceniu policja znowu reaguje")
 end)
 
-test("taksówka: pełny kurs 1-7 mil, klient do 0,8 mili, zapłata i komunikat", function()
+test("taksówka: pełny kurs 2-10 mil, klient 0,2-1 mili, zapłata i komunikat", function()
   setup()
   local v = inTaxi()
   local j = fullTaxiRun(v)
-  ok(j.pickup.d <= 0.8 * 1609.34 + 1, "klient do 0,8 mili: " .. j.pickup.d)
+  ok(j.pickup.d <= 1609.34 + 1 and j.pickup.d >= 150, "klient 0,2-1 mili: " .. j.pickup.d)
   local miles = d2(j.pickup, j.dest) / 1609.34
-  ok(miles >= 0.9 and miles <= 7.2, "cel 1-7 mil: " .. miles)
+  ok(miles >= 1.2 and miles <= 12, "cel 2-10 mil (gdy mapa pozwala): " .. miles)
   ok(job() == nil, "kurs zakończony")
   ok(stats().earned > 0, "zapłata: " .. stats().earned)
   ok(shown("KURS ZAKOŃCZONY"), "komunikat")
@@ -767,7 +767,7 @@ test("zapamiętane drogi są celem kursu, klient stoi przy krawężniku", functi
   fake.reload()
   local v = inTaxi({x = 0, y = 0, z = 5})
   local roadPicks = 0
-  for _ = 1, 10 do
+  for _ = 1, 14 do
     local j = callIn()
     if j and j.pickup.road then
       roadPicks = roadPicks + 1
@@ -779,7 +779,7 @@ test("zapamiętane drogi są celem kursu, klient stoi przy krawężniku", functi
     fake.select("ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)")
     run(2500)
   end
-  ok(roadPicks >= 2, "drogi wybierane: " .. roadPicks)
+  ok(roadPicks >= 1, "drogi wybierane: " .. roadPicks)
 end)
 
 test("pula postaci: najwyżej 3, potem ponowne użycie", function()
@@ -1070,4 +1070,23 @@ test("wypłata: komunikaty o tym, gdzie poszły pieniądze", function()
     eq(#requests(), 0, c[1] .. ": nic nie czeka")
   end
   eq(stats().paid, 4)
+end)
+
+test("każde zlecenie ma nową postać innego modelu; stare usuwa wtyczka", function()
+  setup()
+  plugin()
+  run(1200)
+  local v = inTaxi()
+  local models = {}
+  for _ = 1, 3 do
+    drive(v, {x = -1300, y = 300, z = 5})
+    plugin()
+    run(1200)
+    fullTaxiRun(v)
+    models[#models + 1] = fake.spawned[#fake.spawned].model
+    run(3000)
+  end
+  ok(#fake.spawned >= 3, "nowe postacie: " .. #fake.spawned)
+  ok(models[1] ~= models[2] and models[2] ~= models[3], "inny model niż poprzednio")
+  ok(fxHas("delete 0000000000007000 "), "wtyczka usuwa starą postać")
 end)

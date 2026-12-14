@@ -6,6 +6,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <cstdio>
 #include <map>
 #include <string>
 #include <vector>
@@ -80,7 +81,8 @@ bool writeText(const std::wstring& path, const std::string& text) {
 
 constexpr uint64_t kPlayerPedId = 0x6471F11FF69D8A77ull, kVehiclePedIsUsing = 0xE5D157829F6B52FEull,
                    kPedInSeat = 0x8F49AC9944BF22DDull, kPlaySpeech = 0xD72BDB9D71FB0122ull,
-                   kPlayingContext = 0x56C92433B5671DD7ull, kDoesEntityExist = 0xD1F0E9882BD42914ull;
+                   kPlayingContext = 0x56C92433B5671DD7ull, kDoesEntityExist = 0xD1F0E9882BD42914ull,
+                   kDeleteEntity = 0x42E65B68B32C7387ull;
 
 struct Ent { uint64_t a = 0, b = 0; bool valid() const { return (a | b) != 0; } };
 
@@ -119,6 +121,15 @@ bool exists(Ent e) {
     return r && (r[0] & 0xFFFFFFFFull) != 0;
 }
 
+// DELETE_ENTITY takes a pointer to the 16-byte entity (ViceMenu deletes its peds the same way).
+void deleteEntity(Ent e) {
+    if (!exists(e)) return;
+    alignas(16) Ent copy = e;
+    nativeInit(kDeleteEntity);
+    nativePush64(reinterpret_cast<uint64_t>(&copy));
+    nativeCall();
+}
+
 // PLAY_PED_AMBIENT_SPEECH_NATIVE with the request as the game's scripts fill it (VISE, ambient-speech-1.0.2.1.md,
 // section 2): context at +0x10, variation -1 and params 0xA7D938A5 at +0x18, 4 and 2 at +0x24/+0x28, the flags cell
 // at +0x40, nobody spoken to.
@@ -154,6 +165,7 @@ struct Speech {
     bool active = false;
 };
 Speech g_speech;
+std::vector<Ent> g_deletes;  // run from the frame loop when in game
 std::map<std::string, std::string> g_spoke;  // mood -> context that played (tried first next time)
 
 void startSpeech(int seat, const std::string& mood, uint64_t now) {
@@ -267,6 +279,11 @@ void run(const vjfx::Cmd& c, uint64_t now) {
         if (b.style == "fail") g_flashStart = now, g_flashColor = 0xE0303000;
     } else if (c.verb == "sound") {
         play(c.args);
+    } else if (c.verb == "delete") {  // "<a hex> <b hex>": a ped ViceJobs no longer needs, far from the player
+        Ent e;
+        if (std::sscanf(c.args.c_str(), "%llx %llx", reinterpret_cast<unsigned long long*>(&e.a),
+                        reinterpret_cast<unsigned long long*>(&e.b)) == 2)
+            g_deletes.push_back(e);
     } else if (c.verb == "speak") {
         size_t sp = c.args.find(' ');
         if (sp == std::string::npos) return;
@@ -313,10 +330,31 @@ uint32_t titleColor(const std::string& style) {
     return 0x5EE0C8FF;
 }
 
-void drawBanner(const Shown& s, float y, float titleSize, uint64_t now) {
+// "Job done", as a finished mission looks: a dark band across the whole screen, a big gold title sliding in, the pay
+// in green under it, gold lines above and below.
+void drawDone(const Shown& s, uint64_t now) {
     float a = fade(s, now);
     if (a <= 0) return;
-    const bool done = s.b.style == "done";
+    const float t = float(now - s.start) / 1000.f;
+    const float slide = t < 0.35f ? (1.f - t / 0.35f) * 0.08f : 0.f;
+    const float y = 0.30f, h = 0.22f;
+    drawRect(0, y, 1, h, withAlpha(0x000000FF, 0.62f * a));
+    drawRect(0, y, 1, 0.003f, withAlpha(0xFFD24AFF, a));
+    drawRect(0, y + h - 0.003f, 1, 0.003f, withAlpha(0xFFD24AFF, a));
+    drawText(s.b.title.c_str(), 0.5f + slide, y + 0.025f, 0.075f, withAlpha(0xFFD24AFF, a), 1);
+    float ly = y + 0.115f;
+    for (size_t i = 0; i < s.b.lines.size(); ++i) {
+        float size = i == 0 ? 0.050f : 0.026f;
+        drawText(s.b.lines[i].c_str(), 0.5f - slide, ly, size, withAlpha(i == 0 ? 0x6CF08AFF : 0xF2F2F2FF, a), 1);
+        ly += size * 1.25f;
+    }
+}
+
+void drawBanner(const Shown& s, float y, float titleSize, uint64_t now) {
+    if (s.b.style == "done") return drawDone(s, now);
+    float a = fade(s, now);
+    if (a <= 0) return;
+    const bool done = false;
     const float lineSize = done ? 0.040f : 0.026f;
     const float h = titleSize * 1.35f + lineSize * 1.3f * float(s.b.lines.size()) + 0.02f;
     drawRect(0.27f, y, 0.46f, h, withAlpha(0x0A0E14FF, 0.72f * a));
@@ -357,9 +395,9 @@ void drawStatus(const Shown& s, uint64_t now) {
 }
 
 void draw(uint64_t now) {
-    if (g_flashStart && now - g_flashStart < 900) {  // a soft full-screen flash, then fading edges
-        float t = float(now - g_flashStart) / 900.f;
-        float a = (1.f - t) * 0.30f;
+    if (g_flashStart && now - g_flashStart < 1200) {  // a soft full-screen flash
+        float t = float(now - g_flashStart) / 1200.f;
+        float a = (1.f - t) * 0.40f;
         drawRect(0, 0, 1, 1, withAlpha(g_flashColor | 0xFF, a));
     }
     drawRadio(g_radio, now);
@@ -381,7 +419,11 @@ void fxStop() { keyboardHandlerUnregister(onKey); }
 
 void fxFrame(uint64_t now, bool inGame) {
     poll(now);
-    if (inGame) tickSpeech(now);
+    if (inGame) {
+        tickSpeech(now);
+        for (const Ent& e : g_deletes) deleteEntity(e);
+        g_deletes.clear();
+    }
     tickHorn(now);
     draw(now);
 }

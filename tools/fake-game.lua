@@ -33,7 +33,7 @@ for i = 1, 9 do DEVICES["com" .. i], DEVICES["lpt" .. i] = 1, 1 end
 
 local Entity = {}
 Entity.__index = Entity
-Entity.__tostring = function(e) return "entity " .. e.id end
+Entity.__tostring = function(e) return string.format("entity %016X:%016X", 0x7000, e.id) end  -- jak w ViceHooku: dwie komórki
 local nextId = 0
 local function entity(t)
   nextId = nextId + 1

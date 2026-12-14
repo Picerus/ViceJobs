@@ -6,7 +6,8 @@
 //   banner <ms> <style> <title>|<line>|<line>   centre-screen message; style info, radio, done, fail, status
 //   sound <name>                                start, radio, done, fail, status
 //   speak <seat> <mood>                         the ped in that seat of the player's vehicle says a line
-//                                                (mood scared, angry, pain)
+//                                                (mood scared, angry, thanks, greet)
+//   delete <a> <b>                              deletes a ped ViceJobs no longer needs (its two cells, hex)
 // input.txt, written by the plugin: "horn=<0|1> since=<ticks> key=<name> pad=<0|1>" whenever the horn goes down or up.
 #pragma once
 #include <cmath>

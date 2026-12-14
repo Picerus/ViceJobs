@@ -1,5 +1,12 @@
 # Zmiany
 
+## 0.3.2 (2026-12-14)
+
+- Każde zlecenie ma nową postać losowego modelu (inny niż poprzednio); stare, daleko od gracza, usuwa wtyczka.
+- Taksówka: klient 0,2-1 mili od taksówki; kurs 2-10 mil, krótsze częściej (10 mil najrzadziej).
+- Dźwięk także, gdy klient wsiada; po zleceniu efekt jak po ukończeniu misji (pas przez cały ekran, złoty tytuł,
+  kwota, błysk).
+
 ## 0.3.1 (2026-12-14)
 
 - Postacie były niewidoczne: gra tworzy je ukryte (IS_ENTITY_VISIBLE: false). Mod je teraz pokazuje

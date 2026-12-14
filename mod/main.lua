@@ -1,4 +1,4 @@
--- ViceJobs 0.3.1: zlecenia dla kierowcy karetki i taksówki w GTA VI (tryb fabularny), jako mod Lua dla ViceMenu
+-- ViceJobs 0.3.2: zlecenia dla kierowcy karetki i taksówki w GTA VI (tryb fabularny), jako mod Lua dla ViceMenu
 -- (ViceHook 0.9.0+, pod VODKA / larp / VIctory). Używa tylko publicznego API Lua ViceHooka (docs/lua-api.md).
 --
 -- Jak grać: wsiądź do karetki albo taksówki (żółty Stanier G2 lub Minivan z kogutem TAXI) jako kierowca i zatrąb
@@ -12,7 +12,7 @@
 -- Zapłata trafia na konto BuckMe albo do gotówki postaci przez wtyczkę ViceJobsBank.asi (pliki bank_*.txt w folderze
 -- moda): API Lua nie sięga pieniędzy w grze.
 
-local VERSION = "0.3.1"
+local VERSION = "0.3.2"
 local SAVE_FILE, ROADS_FILE, BLIP_FILE, PLACES_FILE = "save.txt", "roads.txt", "blip.txt", "places.txt"
 local BANK_FILES = {requests = "bank_requests.txt", results = "bank_results.txt", status = "bank_status.txt"}
 local FX_FILE, INPUT_FILE = "fx.txt", "input.txt"   -- polecenia dla wtyczki (napisy, dźwięki, głos) i klakson od niej
@@ -108,7 +108,8 @@ local TAXI_CALLS = {
 local AMB_PAY = {base = 200, speed = 110, dist = 90, care = 100, heavy = 0.25, distFull = 7000}
 local TAXI_PAY = {flag = 10, perMile = 22, tip = 0.30, perDamage = 3.0, floor = 0.30}
 local MILE = 1609.34
-local TAXI_PICKUP_MAX = 0.8 * MILE   -- klient najwyżej 0,8 mili od taksówki
+local TAXI_PICKUP = {0.2 * MILE, 1.0 * MILE}   -- klient 0,2-1 mili od taksówki
+local TAXI_TRIP = {2 * MILE, 10 * MILE}        -- kurs 2-10 mil (dłuższe rzadziej)
 local FAST_ROAD = 24                 -- m/s (86 km/h): punkt drogi nauczony szybciej to autostrada
 local HOLD_CANCEL_MS = 3000          -- przytrzymanie klaksonu kończy zlecenie i dyżur
 
@@ -627,10 +628,28 @@ local function setupPed(ped)
   try("PED::SET_PED_KEEP_TASK", ped, true)
 end
 
+-- Wolne postacie daleko od gracza (poza zasięgiem wzroku) usuwa wtyczka (DELETE_ENTITY bierze wskaźnik): każde
+-- zlecenie dostaje nową postać losowego modelu. Bez wtyczki postać jest używana ponownie.
+local function deleteIdlePeds(playerPos)
+  if not fxReady() then return end
+  for i = #pool, 1, -1 do
+    local e = pool[i]
+    if not e.busy and dist2(posOf(e.ped), playerPos) > 120 then
+      local a, b = tostring(e.ped):match("(%x+):(%x+)")
+      if a then
+        fxSend("delete " .. a .. " " .. b)
+        table.remove(pool, i)
+      end
+    end
+  end
+end
+
+local lastPedKey = nil
 local function acquirePed(at, heading, playerPos)
   for i = #pool, 1, -1 do
     if not alive(pool[i].ped) then table.remove(pool, i) end
   end
+  deleteIdlePeds(playerPos)
   for _, e in ipairs(pool) do
     if not e.busy and dist2(posOf(e.ped), playerPos) > 120 then
       native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", e.ped, false, false)
@@ -644,10 +663,12 @@ local function acquirePed(at, heading, playerPos)
   end
   if #pool >= POOL_MAX then vh.log("ViceJobs: pula postaci pełna i zajęta") return nil end
   local keys = shuffle({table.unpack(pedKeys)})
+  if #keys > 1 and keys[1] == lastPedKey then keys[1], keys[2] = keys[2], keys[1] end   -- inny model niż poprzednio
   for i = 1, math.min(3, #keys) do
     local ped = vh.spawn_ped(keys[i], at, heading or 0.0)
     if ped then
       setupPed(ped)
+      lastPedKey = keys[i]
       pool[#pool + 1] = {ped = ped, busy = true}
       vh.log(string.format("ViceJobs: postać %s (%s) w %.1f %.1f %.1f, widoczna: %s", tostring(ped),
         vh.model_name(keys[i]) or string.format("0x%X", keys[i]), at.x, at.y, at.z,
@@ -800,7 +821,7 @@ end
 
 -- Klient taksówki: najwyżej TAXI_PICKUP_MAX (0,8 mili) od taksówki, nigdy przy autostradzie.
 local function chooseFare(from)
-  for _, r in ipairs({{250, TAXI_PICKUP_MAX}, {120, TAXI_PICKUP_MAX}}) do
+  for _, r in ipairs({{TAXI_PICKUP[1], TAXI_PICKUP[2] - 60}, {150, TAXI_PICKUP[2] - 60}}) do  -- 60 m zapasu na dojście do drogi
     local roads, places = ring(from, r[1], r[2], true)
     local t = choose(roads, places, nil, 0.5)
     if t then return t end
@@ -808,11 +829,14 @@ local function chooseFare(from)
   return nil
 end
 
--- Cel kursu: 1-7 mil od miejsca odbioru, zwykle budynek z mapy (podjazd pod niego), nigdy przy autostradzie.
+-- Cel kursu: 2-10 mil od miejsca odbioru (krótsze częściej: 10 mil najrzadziej), zwykle budynek z mapy (podjazd pod
+-- niego), nigdy przy autostradzie. Gdy mapa nie ma tak dalekiego celu, najbliższy dostępny.
 local function chooseDestination(from)
-  for _, r in ipairs({{MILE, 7 * MILE}, {1200, 9 * MILE}}) do
+  local r0 = math.random()
+  local wantMiles = 2 + 8 * r0 * r0
+  for _, r in ipairs({{TAXI_TRIP[1], TAXI_TRIP[2]}, {1.2 * MILE, 12 * MILE}}) do
     local roads, places = ring(from, r[1], r[2], true)
-    local want = r[1] + math.random() * (r[2] - r[1])
+    local want = wantMiles * MILE
     local best, bd = nil, math.huge
     local function scan(list, n)
       for i = 1, math.min(#list, n) do
@@ -1044,6 +1068,7 @@ local function boarded(j, now)
     show("info", "Klient wsiadł", string.format("Kurs do: %s (%s)", describe(dest),
       (string.format("%.1f mili", j.tripStraight / MILE):gsub("%.", ","))), nil, 5000)
     speak(j.seat, "greet")
+    sound("start")
   else
     j.deadline = nil
     j.decayAfter = now + (j.estDrop * 1.6 + 30) * 1000
@@ -1803,7 +1828,9 @@ build = function()
   UI.diag:action("Test znacznika (30 s)", UI.blipTest)
   UI.diag:action("Test pasażera (wsiada i wysiada)", Test.start)
   UI.diag:action("Test napisu i dźwięku", function()
-    if not fxReady() then say("[Diagnostyka] Wtyczka ViceJobsBank.asi 0.3+ nie działa: napisy idą jako powiadomienia.") end
+    if not fxReady() then
+      say("[Diagnostyka] Działa stara wtyczka ViceJobsBank (" .. tostring(Bank.version) .. "): uruchom grę ponownie, żeby wczytać 0.3.")
+    end
     show("done", "ZLECENIE WYKONANE", "+" .. money(480), "Test napisu na środku ekranu", 6000)
     sound("done")
   end)
