@@ -675,9 +675,10 @@ test("tow truck: horn, a parked car to repossess, hook it, tow it to the impound
   eq(j.phase, "to_drop", "hooked")
   ok(shown("Car hooked"), "message")
   local lot = j.dest
-  local best = math.huge
-  for _, l in ipairs(fake.env.VICEJOBS.impounds) do best = math.min(best, d2(l, j.car.pos)) end
-  ok(math.abs(d2(lot, j.car.pos) - best) < 1, "the nearest impound lot")
+  local best, bn = math.huge, nil
+  for _, l in ipairs(fake.env.VICEJOBS.impounds) do if d2(l, j.car.pos) < best then best, bn = d2(l, j.car.pos), l.name end end
+  eq(lot.name, bn, "the nearest impound lot")
+  ok(lot.radius <= 25, "a precise drop-off: " .. lot.radius)
   -- tow it: the car follows the truck
   for k = 1, 10 do
     local at = {x = j.car.pos.x + (lot.x - j.car.pos.x) * k / 10, y = j.car.pos.y + (lot.y - j.car.pos.y) * k / 10}

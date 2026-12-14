@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.4
+## 0.5.5
 
 - **New job: tow truck (repossession).** Honk in a tow truck: dispatch sends you to a parked car up to 5 miles away
   (roadside, car parks, petrol stations, shops, driveways), a random ordinary car. Hook it up and tow it to the nearest
@@ -29,6 +29,9 @@
   the lane). Tow truck versions without the plain truck and repeats. Taxi versions applied once the car is loaded.
 - Car owners: a chance that the owner has a gun, the same for every owner, set on the Tow truck page (8 % in the
   day by default), twice as high at night and 1.5x for an expensive car.
+- Versions keep the body: a version takes off the parts it does not list (the body too, so the Stanier taxi was
+  only wheels); the mod puts them back and then the version's own parts again.
+- Impound drop-off on the curb in front of the police station, 12 m radius.
 - Taxi customer 0.1-0.6 miles by default. Menu lines stay one line each (cut to fit).
 - All new text in the 13 languages.
 

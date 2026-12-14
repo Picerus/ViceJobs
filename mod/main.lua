@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.5.4"
+local VERSION = "0.5.5"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -1782,7 +1782,10 @@ function Tow.update(j, p, v, now, here)
     if Tow.hooked(j, v, now) then
       local lot, d = Tow.impound(posOf(j.car))
       j.phase, j.loadAt, j.towed, j.lastCar = "to_drop", now, 0, posOf(j.car)
-      j.dest = {x = lot.x, y = lot.y, name = lot.name, area = "", radius = 45}
+      local r = nearestRoad(lot.x, lot.y, 120)
+      local dx, dy = lot.x, lot.y
+      if r then dx, dy = r.cx, r.cy end   -- the curb in front of the station
+      j.dest = {x = dx, y = dy, name = lot.name, area = "", radius = r and 12 or 25}
       j.estDrop = est(d)
       j.deadline = now + (j.estDrop * 3 + 120) * 1000
       j.shownCar = round(Tow.carDamage(j) * 100)
@@ -2315,16 +2318,41 @@ local function statusLines()
 end
 
 -- Spawn a taxi (a Stanier G2 with its taxi kit) or a tow truck in front of the player and put them behind the wheel.
+-- A version (preset) takes off every part it does not list, and in GTA VI the body is a part too (Kerosene
+-- src/vehpresets.cpp: some versions leave only the wheels, as the Stanier taxi did). So: the parts before, the preset,
+-- and a second later the parts it took off go back on, then the parts it brought go on again (they win their slots).
 function UI.look(v, what)
   local l = DATA.looks[what][S.look[what]]
-  if l and l[2] then
-    if what == "taxi" then UI.pendingLook = {v = v, id = l[2], at = vh.ticks() + 500}   -- once the car is streamed in
-    else try("_UNNAMED::_0x6641A3E95C5A9BCF", v, l[2]) end
-  end
-  if what == "taxi" and l and not l[2] then   -- the Vivanite has no taxi version: its taxi parts
+  if not l then return end
+  if not l[2] then   -- the Vivanite has no taxi version: its taxi parts
     local m = TAXI_MODELS[vh.model_key(v)]
     for _, id in ipairs(m and m.parts or {}) do vh.add_part(v, id) end
+    return
   end
+  local ok, before = pcall(vh.vehicle_parts, v)
+  UI.pendingLook = {v = v, id = l[2], before = ok and before or {}, at = vh.ticks() + 400, step = 1}
+end
+
+function UI.lookStep(now)
+  local pl = UI.pendingLook
+  if not pl or now < pl.at then return end
+  if not exists(pl.v) then UI.pendingLook = nil return end
+  if pl.step == 1 then   -- once the car is streamed in
+    try("_UNNAMED::_0x6641A3E95C5A9BCF", pl.v, pl.id)
+    pl.step, pl.at = 2, now + 1000
+    return
+  end
+  UI.pendingLook = nil
+  local ok, after = pcall(vh.vehicle_parts, pl.v)
+  if not ok or #pl.before == 0 then return end
+  local had, has = {}, {}
+  for _, id in ipairs(pl.before) do had[id] = true end
+  for _, id in ipairs(after) do has[id] = true end
+  local back, again = 0, 0
+  for _, id in ipairs(pl.before) do if not has[id] and vh.add_part(pl.v, id) then back = back + 1 end end
+  for _, id in ipairs(after) do if not had[id] and vh.add_part(pl.v, id) then again = again + 1 end end
+  vh.log(string.format("ViceJobs: version 0x%08X: %d parts before, %d after, %d put back, %d of its own again",
+    pl.id, #pl.before, #after, back, again))
 end
 
 function UI.spawn(what)
@@ -2636,11 +2664,7 @@ local function frame(now)
   if duty and not job then updateDuty(now, p, v, isDriver) end
   updatePolice(p)
   updateWantedNotice(now, p, v, isDriver)
-  if UI.pendingLook and now >= UI.pendingLook.at then
-    local pl = UI.pendingLook
-    UI.pendingLook = nil
-    if exists(pl.v) and not vh.add_part(pl.v, pl.id) then try("_UNNAMED::_0x6641A3E95C5A9BCF", pl.v, pl.id) end
-  end
+  UI.lookStep(now)
   Scene.cleanup(now, posOf(v or p))
   FX.fuel(now, v, isDriver)
   updateLeaving(now)
