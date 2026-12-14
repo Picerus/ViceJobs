@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -185,6 +186,42 @@ struct Synth {
         return out;
     }
 };
+
+// "safe <id> <x> <y> <z>": ViceJobs asks for the nearest pavement around a point (where the passenger will stand).
+struct SafeReq {
+    int id = 0;
+    float x = 0, y = 0, z = 0;
+};
+inline bool parseSafe(const std::string& args, SafeReq* r) {
+    char tail = 0;
+    return std::sscanf(args.c_str(), "%d %f %f %f %c", &r->id, &r->x, &r->y, &r->z, &tail) == 4;
+}
+// One answer per line in safe.txt: "<id> 1 <x> <y> <z>" (pavement found) or "<id> 0".
+inline std::string formatSafe(int id, bool ok, float x, float y, float z) {
+    char buf[96];
+    if (ok) std::snprintf(buf, sizeof buf, "%d 1 %.2f %.2f %.2f\n", id, x, y, z);
+    else std::snprintf(buf, sizeof buf, "%d 0\n", id);
+    return buf;
+}
+
+// "fuel <a hex> <b hex> <factor>": while ViceJobs is on duty in that vehicle (sent every 2 s; the plugin stops after
+// 6 s without one), the tank empties at factor x the game's rate.
+struct FuelReq {
+    uint64_t a = 0, b = 0;
+    float factor = 1.f;
+};
+inline bool parseFuel(const std::string& args, FuelReq* r) {
+    unsigned long long a = 0, b = 0;
+    float f = 0;
+    if (std::sscanf(args.c_str(), "%llx %llx %f", &a, &b, &f) != 3 || f < 0.f || f > 1.f) return false;
+    r->a = a, r->b = b, r->factor = f;
+    return true;
+}
+// New level after the game burnt (last - level): only factor of it is kept. A higher level (refuelled) stays.
+inline float fuelKeep(float last, float level, float factor) {
+    if (level >= last) return level;
+    return last - (last - level) * factor;
+}
 
 inline std::vector<uint8_t> makeSound(const std::string& name) {
     Synth y;

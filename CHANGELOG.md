@@ -1,5 +1,19 @@
 # Zmiany
 
+## 0.3.4
+
+- Klient staje na chodniku: wtyczka pyta grę o najbliższy chodnik (GET_SAFE_COORD_FOR_PED, tylko chodnik); bez
+  odpowiedzi postać staje 1,5 m dalej od krawężnika niż wcześniej.
+- Napis po zleceniu o 20% mniejszy i wyżej na ekranie.
+- Na dyżurze paliwo schodzi 5 razy wolniej (wtyczka, natywne funkcje paliwa jak w Kerosene).
+- Taksówka: klient 0,1-0,8 mili, kurs 1-7 mil (krótkie dużo częściej).
+- Po zakończeniu zlecenia kolejne dopiero po ponownym klaksonie.
+
+## 0.3.3
+
+- Nowy dźwięk włączenia zleceń (radio).
+- Poszukiwany za kierownicą taksówki: stały napis, że zlecenia nie działają.
+
 ## 0.3.2 (2026-12-14)
 
 - Każde zlecenie ma nową postać losowego modelu (inny niż poprzednio); stare, daleko od gracza, usuwa wtyczka.

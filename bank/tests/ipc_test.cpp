@@ -1,3 +1,4 @@
+#include <cmath>
 // The file protocol between ViceJobs (Lua) and ViceJobsBank, natively on Linux: g++ -std=c++17 tests/ipc_test.cpp
 #include <cstdio>
 #include <string>
@@ -73,6 +74,19 @@ int main() {
     check("status one line why", st.find("why=line1 line2\n") != std::string::npos);
     check("status fields", st.find("ticks=123456\n") != std::string::npos && st.find("bank=15000\n") != std::string::npos &&
                                st.find("credit=1\n") != std::string::npos);
+
+    // pavement and fuel commands
+    vjfx::SafeReq sq;
+    check("safe parse", vjfx::parseSafe("7 300.00 294.50 5.30", &sq) && sq.id == 7 && sq.y > 294.4f && sq.y < 294.6f);
+    check("safe broken", !vjfx::parseSafe("7 300 294", &sq) && !vjfx::parseSafe("7 1 2 3 x", &sq));
+    check("safe answer", vjfx::formatSafe(7, true, 1.f, 2.5f, 3.f) == "7 1 1.00 2.50 3.00\n" &&
+                             vjfx::formatSafe(8, false, 0, 0, 0) == "8 0\n");
+    vjfx::FuelReq fq;
+    check("fuel parse", vjfx::parseFuel("078C0D0ED308CA52 0002008E6B1FCB6C 0.2", &fq) && fq.a == 0x078C0D0ED308CA52ull &&
+                            fq.b == 0x0002008E6B1FCB6Cull && fq.factor > 0.19f && fq.factor < 0.21f);
+    check("fuel bad factor", !vjfx::parseFuel("1 2 5", &fq) && !vjfx::parseFuel("1 2", &fq));
+    check("fuel keeps a fifth of the burn", std::fabs(vjfx::fuelKeep(40.f, 39.f, 0.2f) - 39.8f) < 1e-4f);
+    check("fuel refuel stays", vjfx::fuelKeep(20.f, 50.f, 0.2f) == 50.f);
 
     printf("%s: %d passed, %d failed\n", g_fail ? "FAIL" : "PASS", g_pass, g_fail);
     return g_fail ? 1 : 0;

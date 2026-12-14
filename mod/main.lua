@@ -12,7 +12,7 @@
 -- Zapłata trafia na konto BuckMe albo do gotówki postaci przez wtyczkę ViceJobsBank.asi (pliki bank_*.txt w folderze
 -- moda): API Lua nie sięga pieniędzy w grze.
 
-local VERSION = "0.3.3"
+local VERSION = "0.3.4"
 local SAVE_FILE, ROADS_FILE, BLIP_FILE, PLACES_FILE = "save.txt", "roads.txt", "blip.txt", "places.txt"
 local BANK_FILES = {requests = "bank_requests.txt", results = "bank_results.txt", status = "bank_status.txt"}
 local FX_FILE, INPUT_FILE = "fx.txt", "input.txt"   -- polecenia dla wtyczki (napisy, dźwięki, głos) i klakson od niej
@@ -108,8 +108,8 @@ local TAXI_CALLS = {
 local AMB_PAY = {base = 200, speed = 110, dist = 90, care = 100, heavy = 0.25, distFull = 7000}
 local TAXI_PAY = {flag = 10, perMile = 22, tip = 0.30, perDamage = 3.0, floor = 0.30}
 local MILE = 1609.34
-local TAXI_PICKUP = {0.2 * MILE, 1.0 * MILE}   -- klient 0,2-1 mili od taksówki
-local TAXI_TRIP = {2 * MILE, 10 * MILE}        -- kurs 2-10 mil (dłuższe rzadziej)
+local TAXI_PICKUP = {0.1 * MILE, 0.8 * MILE}   -- klient 0,1-0,8 mili od taksówki
+local TAXI_TRIP = {1 * MILE, 7 * MILE}         -- kurs 1-7 mil (krótkie dużo częściej)
 local FAST_ROAD = 24                 -- m/s (86 km/h): punkt drogi nauczony szybciej to autostrada
 local HOLD_CANCEL_MS = 3000          -- przytrzymanie klaksonu kończy zlecenie i dyżur
 
@@ -819,7 +819,7 @@ local function chooseScene(from)
   return nil
 end
 
--- Klient taksówki: najwyżej TAXI_PICKUP_MAX (0,8 mili) od taksówki, nigdy przy autostradzie.
+-- Klient taksówki: 0,1-0,8 mili od taksówki, nigdy przy autostradzie.
 local function chooseFare(from)
   for _, r in ipairs({{TAXI_PICKUP[1], TAXI_PICKUP[2] - 60}, {150, TAXI_PICKUP[2] - 60}}) do  -- 60 m zapasu na dojście do drogi
     local roads, places = ring(from, r[1], r[2], true)
@@ -829,12 +829,12 @@ local function chooseFare(from)
   return nil
 end
 
--- Cel kursu: 2-10 mil od miejsca odbioru (krótsze częściej: 10 mil najrzadziej), zwykle budynek z mapy (podjazd pod
+-- Cel kursu: 1-7 mil od miejsca odbioru (krótkie dużo częściej: połowa kursów do ~1,75 mili, 7 mil najrzadziej), zwykle budynek z mapy (podjazd pod
 -- niego), nigdy przy autostradzie. Gdy mapa nie ma tak dalekiego celu, najbliższy dostępny.
 local function chooseDestination(from)
   local r0 = math.random()
-  local wantMiles = 2 + 8 * r0 * r0
-  for _, r in ipairs({{TAXI_TRIP[1], TAXI_TRIP[2]}, {1.2 * MILE, 12 * MILE}}) do
+  local wantMiles = 1 + 6 * r0 * r0 * r0
+  for _, r in ipairs({{TAXI_TRIP[1], TAXI_TRIP[2]}, {0.8 * MILE, 8.5 * MILE}}) do
     local roads, places = ring(from, r[1], r[2], true)
     local want = wantMiles * MILE
     local best, bd = nil, math.huge
@@ -864,7 +864,7 @@ local function sidewalkSpot(t, z)
   local n = math.sqrt(dx * dx + dy * dy)
   if n < 0.1 then return vec(bx, by, z) end
   dx, dy = dx / n, dy / n
-  local p = vec(bx, by, z)
+  local p = vec(bx + dx * 1.5, by + dy * 1.5, z)   -- krawężnik + 1,5 m (gdy gra nie poda chodnika)
   if t.snapped then p = vec(bx + dx * 3, by + dy * 3, z) end
   if roadCheck.state == "works" then
     for _ = 1, 6 do
@@ -979,13 +979,14 @@ local function finish(ok, text, pay, now, endDuty)
   end
   stats.driven = stats.driven + j.driven
   addHistory(j.kind, pay, text)
-  if endDuty then duty = nil else nextCallIn(now, false) end
+  duty = nil   -- kolejne zlecenie dopiero po ponownym klaksonie
+  if not endDuty then show("status", "Zatrąb, aby przyjąć kolejne zlecenie", nil, nil, 7000) end
   save()
   if build then build() end
 end
 
 local function fail(text, now, endDuty)
-  show("fail", "ZLECENIE ANULOWANE", text, endDuty and "Zlecenia wyłączone." or nil, 6000)
+  show("fail", "ZLECENIE ANULOWANE", text, nil, 6000)
   sound("fail")
   finish(false, text, 0, now, endDuty)
 end
@@ -1030,15 +1031,55 @@ local function startJob(kind, v, now)
   return true
 end
 
--- Postać na miejscu odbioru, gdy gracz jest blisko (świat wczytany): staje przy drodze, a waypoint idzie na nią.
+-- Paliwo na dyżurze: wtyczka zostawia z tego, co spaliła gra, tylko FX.fuelFactor (5 razy mniejsze zużycie).
+-- Polecenie co 2 s; bez niego wtyczka po 6 s wraca do zwykłego zużycia.
+FX.fuelFactor = 0.2
+function FX.fuel(now, v, isDriver)
+  if not (duty and v and v == duty.veh and isDriver and fxReady()) or now < (FX.fuelAt or 0) then return end
+  FX.fuelAt = now + 2000
+  local a, b = tostring(v):match("(%x+):(%x+)")
+  if a then fxSend(string.format("fuel %s %s %.2f", a, b, FX.fuelFactor)) end
+end
+
+-- Chodnik od gry: wtyczka pyta GET_SAFE_COORD_FOR_PED (tylko chodnik), gdy gracz jest ~280 m od klienta;
+-- odpowiedź w safe.txt: "<id> 1 x y z" albo "<id> 0".
+function FX.askPavement(j, v)
+  if j.safeId or j.ped or j.virtual or not S.realPeds or not fxReady() then return end
+  local vp = posOf(v)
+  snapTarget(j.pickup, vp.z)
+  if not (j.pickup.road or j.pickup.snapped) then return end
+  local spot = sidewalkSpot(j.pickup, (j.pickup.z or vp.z) + 0.3)
+  FX.safeSeq = (FX.safeSeq or 0) + 1
+  j.safeId, j.safeAt = FX.safeSeq, vh.ticks()
+  fxSend(string.format("safe %d %.2f %.2f %.2f", j.safeId, spot.x, spot.y, spot.z))
+end
+function FX.pavement(j)
+  for line in (vh.read_file("safe.txt") or ""):gmatch("[^\n]+") do
+    local id, ok, x, y, z = line:match("^(%d+) (%d)%s*(%S*)%s*(%S*)%s*(%S*)")
+    if tonumber(id) == j.safeId then
+      if ok ~= "1" then return false end
+      local q = vec(tonumber(x) or 0, tonumber(y) or 0, (tonumber(z) or 0) + 0.3)
+      local far = dist2(q, j.pickup) > 30 or math.abs(q.z - (j.pickup.z or q.z)) > 8
+      if far then return false end
+      return q
+    end
+  end
+  return nil
+end
+
+-- Postać na miejscu odbioru, gdy gracz jest blisko (świat wczytany): staje na chodniku, a waypoint idzie na nią.
 local function preparePassenger(j, v)
   if j.ped or j.virtual or j.pedTried then return end
+  local paved = j.safeId and FX.pavement(j)
+  if paved == nil and j.safeId and vh.ticks() - j.safeAt < 1500 then return end   -- czeka chwilę na wtyczkę
   j.pedTried = true
   local vp = posOf(v)
   snapTarget(j.pickup, vp.z)
   if not S.realPeds then j.virtual = true return end
   if not (j.pickup.road or j.pickup.snapped) then j.sideSpawn = true return end  -- nie wiadomo, gdzie chodnik: przy aucie
-  local spot = sidewalkSpot(j.pickup, (j.pickup.z or vp.z) + 0.3)
+  local spot = paved or sidewalkSpot(j.pickup, (j.pickup.z or vp.z) + 0.3)
+  vh.log(string.format("ViceJobs: miejsce klienta %.1f %.1f %.1f (%s)", spot.x, spot.y, spot.z,
+    paved and "chodnik od gry" or "obok drogi"))
   j.pickSpot = {x = spot.x, y = spot.y, z = spot.z}
   routeTo(j.pickSpot, vp.z)
   local heading = math.atan(j.pickup.y - spot.y, j.pickup.x - spot.x) - math.pi / 2  -- twarzą do jezdni
@@ -1275,10 +1316,11 @@ local function updateJob(now, p, v, isDriver)
 
   if j.phase == "to_pickup" then
     local d = dist2(here, j.pickup)
+    if d < 280 then FX.askPavement(j, v) end
     if d < 200 then preparePassenger(j, v) end
     if stopped(v) then
       local nearPed = j.ped and alive(j.ped) and dist2(here, posOf(j.ped)) <= S.stop + 3
-      if nearPed or (not j.ped and dist2(here, currentTarget()) <= j.pickup.radius) then
+      if nearPed or (not j.ped and j.pedTried and dist2(here, currentTarget()) <= j.pickup.radius) then
         j.phase, j.boardAt, j.boardPos = "boarding", now, here
       end
     end
@@ -1898,6 +1940,7 @@ local function frame(now)
   if duty and not job then updateDuty(now, p, v, isDriver) end
   updatePolice(p)
   updateWantedNotice(now, p, v, isDriver)
+  FX.fuel(now, v, isDriver)
   updateLeaving(now)
   if test then Test.update(now) end
   if UI.testBlipUntil and now > UI.testBlipUntil then

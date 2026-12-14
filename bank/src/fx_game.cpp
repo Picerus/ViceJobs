@@ -3,6 +3,7 @@
 // and the horn key held down (ViceJobs cancels on a 3 s hold) read with ViceHook's keyboard handler and pad state.
 #include <windows.h>
 
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -27,6 +28,14 @@ volatile bool g_keyDown = false;
 bool g_padDown = false, g_hornDown = false, g_inputDirty = true;
 uint64_t g_hornSince = 0;
 std::map<std::string, std::vector<uint8_t>> g_sounds;
+std::vector<vjfx::SafeReq> g_safeReqs;  // pavement queries, run from the frame loop when in game
+std::vector<std::string> g_safeAnswers;
+struct Fuel {
+    bool on = false, have = false;
+    uint64_t a = 0, b = 0, until = 0, next = 0;
+    float factor = 1.f, last = 0.f;
+};
+Fuel g_fuel;
 
 struct Shown {
     vjfx::Banner b;
@@ -82,7 +91,10 @@ bool writeText(const std::wstring& path, const std::string& text) {
 constexpr uint64_t kPlayerPedId = 0x6471F11FF69D8A77ull, kVehiclePedIsUsing = 0xE5D157829F6B52FEull,
                    kPedInSeat = 0x8F49AC9944BF22DDull, kPlaySpeech = 0xD72BDB9D71FB0122ull,
                    kPlayingContext = 0x56C92433B5671DD7ull, kDoesEntityExist = 0xD1F0E9882BD42914ull,
-                   kDeleteEntity = 0x42E65B68B32C7387ull;
+                   kDeleteEntity = 0x42E65B68B32C7387ull,
+                   kSafeCoord = 0x75BE663549E37178ull,
+                   kSetPetrol = 0x27AF2B2CB362AC7Bull,   // _SET_PETROL_LEVEL_FRACTION (vehicle, 0..1), Kerosene fuel.cpp
+                   kReadPetrol = 0x9D3825FF88C2ACF0ull;  // _GET_VEHICLE_PETROL_CAPACITY_AND_LEVEL (vehicle, float*, float*)  // PATHFIND::GET_SAFE_COORD_FOR_PED (V, b, out*, i)
 
 struct Ent { uint64_t a = 0, b = 0; bool valid() const { return (a | b) != 0; } };
 
@@ -128,6 +140,90 @@ void deleteEntity(Ent e) {
     nativeInit(kDeleteEntity);
     nativePush64(reinterpret_cast<uint64_t>(&copy));
     nativeCall();
+}
+
+// Nearest pavement around a point, as the game finds it for its own pedestrians. Flags: only pavement (1),
+// not in an interior (4), not in water (8). The vector goes in as two cells (x, y, z, pad), the answer comes back
+// through a pointer to the same 16-byte vector.
+bool safeCoord(const vjfx::SafeReq& q, float out[3]) {
+    alignas(16) float in[4] = {q.x, q.y, q.z, 0.f};
+    alignas(16) float res[8] = {};
+    uint64_t cells[2];
+    std::memcpy(cells, in, 16);
+    nativeInit(kSafeCoord);
+    nativePush64(cells[0]);
+    nativePush64(cells[1]);
+    nativePush64(1);
+    nativePush64(reinterpret_cast<uint64_t>(&res[0]));
+    nativePush64(1 | 4 | 8);
+    const uint64_t* r = nativeCall();
+    if (!r || (r[0] & 0xFF) == 0) return false;
+    if (res[0] == 0.f && res[1] == 0.f) return false;
+    out[0] = res[0], out[1] = res[1], out[2] = res[2];
+    return true;
+}
+
+void runSafe() {
+    if (g_safeReqs.empty()) return;
+    for (const vjfx::SafeReq& q : g_safeReqs) {
+        float o[3] = {};
+        bool ok = safeCoord(q, o);
+        float dx = o[0] - q.x, dy = o[1] - q.y;
+        log("pavement %d near %.1f %.1f %.1f: %s %.1f %.1f %.1f (%.1f m)", q.id, q.x, q.y, q.z, ok ? "found" : "none",
+            o[0], o[1], o[2], ok ? std::sqrt(dx * dx + dy * dy) : 0.f);
+        g_safeAnswers.push_back(vjfx::formatSafe(q.id, ok, o[0], o[1], o[2]));
+    }
+    g_safeReqs.clear();
+    while (g_safeAnswers.size() > 6) g_safeAnswers.erase(g_safeAnswers.begin());
+    std::string text;
+    for (const std::string& a : g_safeAnswers) text += a;
+    writeText(g_dir + L"safe.txt", text);
+}
+
+// Fuel while on duty: once a second, the tank is read and only factor of what the game burnt since is kept.
+bool readPetrol(Ent v, float* cap, float* lvl) {
+    alignas(16) float c[4] = {}, l[4] = {};
+    nativeInit(kReadPetrol);
+    nativePush64(v.a);
+    nativePush64(v.b);
+    nativePush64(reinterpret_cast<uint64_t>(&c[0]));
+    nativePush64(reinterpret_cast<uint64_t>(&l[0]));
+    nativeCall();
+    *cap = c[0], *lvl = l[0];
+    return c[0] > 0.f && l[0] >= 0.f && l[0] <= c[0] * 1.01f;
+}
+
+void setPetrol(Ent v, float fraction) {
+    uint32_t bits;
+    std::memcpy(&bits, &fraction, 4);
+    nativeInit(kSetPetrol);
+    nativePush64(v.a);
+    nativePush64(v.b);
+    nativePush64(bits);
+    nativeCall();
+}
+
+void tickFuel(uint64_t now) {
+    Fuel& f = g_fuel;
+    if (!f.on || now < f.next) return;
+    f.next = now + 1000;
+    Ent v;
+    v.a = f.a, v.b = f.b;
+    if (now > f.until || !exists(v)) {
+        f.on = f.have = false;
+        log("fuel: back to normal");
+        return;
+    }
+    float cap = 0, lvl = 0;
+    if (!readPetrol(v, &cap, &lvl)) return;
+    if (!f.have) {
+        f.have = true, f.last = lvl;
+        log("fuel: x%.2f while on duty (tank %.1f / %.1f)", f.factor, lvl, cap);
+        return;
+    }
+    float keep = vjfx::fuelKeep(f.last, lvl, f.factor);
+    if (keep > lvl + 0.0005f) setPetrol(v, keep / cap);
+    f.last = keep;
 }
 
 // PLAY_PED_AMBIENT_SPEECH_NATIVE with the request as the game's scripts fill it (VISE, ambient-speech-1.0.2.1.md,
@@ -291,6 +387,14 @@ void run(const vjfx::Cmd& c, uint64_t now) {
         if (std::sscanf(c.args.c_str(), "%llx %llx", reinterpret_cast<unsigned long long*>(&e.a),
                         reinterpret_cast<unsigned long long*>(&e.b)) == 2)
             g_deletes.push_back(e);
+    } else if (c.verb == "fuel") {
+        vjfx::FuelReq q;
+        if (!vjfx::parseFuel(c.args, &q)) return;
+        if (!g_fuel.on || g_fuel.a != q.a || g_fuel.b != q.b) g_fuel = Fuel(), g_fuel.a = q.a, g_fuel.b = q.b;
+        g_fuel.on = true, g_fuel.factor = q.factor, g_fuel.until = now + 6000;
+    } else if (c.verb == "safe") {
+        vjfx::SafeReq q;
+        if (vjfx::parseSafe(c.args, &q) && g_safeReqs.size() < 8) g_safeReqs.push_back(q);
     } else if (c.verb == "speak") {
         size_t sp = c.args.find(' ');
         if (sp == std::string::npos) return;
@@ -343,15 +447,15 @@ void drawDone(const Shown& s, uint64_t now) {
     float a = fade(s, now);
     if (a <= 0) return;
     const float t = float(now - s.start) / 1000.f;
-    const float slide = t < 0.35f ? (1.f - t / 0.35f) * 0.08f : 0.f;
-    const float y = 0.30f, h = 0.22f;
+    const float slide = t < 0.35f ? (1.f - t / 0.35f) * 0.064f : 0.f;
+    const float y = 0.20f, h = 0.176f;  // 80% of the first size, higher on screen
     drawRect(0, y, 1, h, withAlpha(0x000000FF, 0.62f * a));
     drawRect(0, y, 1, 0.003f, withAlpha(0xFFD24AFF, a));
     drawRect(0, y + h - 0.003f, 1, 0.003f, withAlpha(0xFFD24AFF, a));
-    drawText(s.b.title.c_str(), 0.5f + slide, y + 0.025f, 0.075f, withAlpha(0xFFD24AFF, a), 1);
-    float ly = y + 0.115f;
+    drawText(s.b.title.c_str(), 0.5f + slide, y + 0.02f, 0.060f, withAlpha(0xFFD24AFF, a), 1);
+    float ly = y + 0.092f;
     for (size_t i = 0; i < s.b.lines.size(); ++i) {
-        float size = i == 0 ? 0.050f : 0.026f;
+        float size = i == 0 ? 0.040f : 0.021f;
         drawText(s.b.lines[i].c_str(), 0.5f - slide, ly, size, withAlpha(i == 0 ? 0x6CF08AFF : 0xF2F2F2FF, a), 1);
         ly += size * 1.25f;
     }
@@ -430,6 +534,8 @@ void fxFrame(uint64_t now, bool inGame) {
         tickSpeech(now);
         for (const Ent& e : g_deletes) deleteEntity(e);
         g_deletes.clear();
+        runSafe();
+        tickFuel(now);
     }
     tickHorn(now);
     draw(now);
