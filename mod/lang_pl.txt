@@ -255,3 +255,50 @@ no	nie
 none	brak
 The owner pulled a gun!	Właściciel wyciągnął broń!
 Armed owner (day)	Uzbrojony właściciel (dzień)
+Truck	Ciężarówka
+DISPATCH → TRUCK	CENTRALA → CIĘŻARÓWKA
+TRUCK JOBS ON	ZLECENIA CIĘŻARÓWKI WŁĄCZONE
+Dispatch: no freight in this area	Centrala: brak ładunków w okolicy
+Head to an industrial area.	Jedź w stronę terenów przemysłowych.
+boxed goods	towary w kartonach
+chilled food	mrożona żywność
+fuel	paliwo
+heavy equipment	ciężki sprzęt
+aggregate	kruszywo
+new cars	nowe auta
+livestock	zwierzęta
+Load %s at %s, deliver to %s	Załaduj %s: %s, dostawa: %s
+hook up the trailer	podepnij naczepę
+driving to the loading point	jazda na załadunek
+delivering	dostawa:
+Too late: the cargo went with another driver.	Za późno: ładunek pojechał z innym kierowcą.
+Dispatch: the trailer is gone.	Centrala: naczepy już nie ma.
+The trailer was destroyed.	Naczepa zniszczona.
+Trailer hooked	Naczepa podpięta
+Deliver to: %s (%s)	Dostawa: %s (%s)
+Too late: the customer cancelled the delivery.	Za późno: klient anulował dostawę.
+The trailer came off! Back up to it again.	Naczepa się odpięła! Podjedź do niej tyłem.
+Trailer damage: %d%%	Uszkodzenia naczepy: %d%%
+trailer damage: %d%%	uszkodzenia naczepy: %d%%
+, freshness %d%%	, świeżość %d%%
+CARGO DELIVERED	ŁADUNEK DOSTARCZONY
+Freight: 	Ładunek: 
+ViceJobs: truck	ViceJobs: ciężarówka
+Truck (preview)	Ciężarówka (wstępna)
+Save impound drop-off here	Zapisz parking policyjny tu
+Own impound drop-offs: %d (3 m)	Własne parkingi: %d (3 m)
+Loading from	Załadunek od
+Loading up to	Załadunek do
+Tractor	Ciągnik
+Spawn tractor	Spawn ciągnika
+Trailer	Naczepa
+Spawn trailer behind	Spawn naczepy z tyłu
+Hook up the trailer	Podepnij naczepę
+Unhook the trailer	Odepnij naczepę
+[ViceJobs] No trailer within 18 m.	[ViceJobs] Brak naczepy w promieniu 18 m.
+[ViceJobs] No trailer to unhook.	[ViceJobs] Brak naczepy do odpięcia.
+Freight points: %d	Punkty ładunków: %d
+Honk in the tractor for cargo	Klakson w ciągniku: zlecenie
+[ViceJobs] No impound lot is closer than 600 m (nearest: %s).	[ViceJobs] Brak parkingu policyjnego bliżej niż 600 m (najbliższy: %s).
+[ViceJobs] Impound drop-off saved: %s (3 m radius).	[ViceJobs] Zapisano miejsce odstawienia: %s (promień 3 m).
+Truck deliveries: %d	Dostawy ciężarówką: %d

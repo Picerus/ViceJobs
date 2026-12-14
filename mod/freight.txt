@@ -1,0 +1,94 @@
+# ViceJobs: truck loading and delivery points. One a line: x y|types|name|area (types: tools/make_freight.py).
+# Positions: "GTA VI Landmarks Data" (CC BY 4.0) by gtadb.org and contributors, as collected in Kerosene's
+# data/locations.txt (MIT). Approximate: the mod parks the trailer at the nearest known curb. Add your own lines.
+-1009.1 1347.9|shop|Tropical Thrift|Vice City
+-1010.8 1355.7|super,shop|Prince Mini Market|Vice City
+-1012.5 1421.7|shop|Aline's Thrift Store|Vice City
+-1014.4 2946.4|warehouse|Paper Boys Paper Company Warehouse|Belville
+-1060.4 1382.6|shop|Keekah's Furniture Store|Vice City
+-1060.8 1420.9|super,shop|Lokal Market|Vice City
+-1066.4 1354.1|super,shop|Restaurant Anel & Farah Market|Vice City
+-1077.3 1239.7|super,shop|Meli Melo Mini Market|Vice City
+-1097.6 1202.8|super,shop|Blessed Food Market|Vice City
+-1112.2 1176.9|shop|Vice City 99c Store|Vice City
+-1122.0 6446.1|super,shop|Groceries Lotto Beer|Millport
+-1124.5 6474.9|super,shop|Trotman's Super Market|Millport
+-1237.9 601.9|dealer|VCA Motorsports|Vice City
+-1264.1 1172.9|warehouse|Leon's Wholesale Shoes-???-Keziah's Beauty Salon-Darnell's-Chez Lovelie Restaurant|Vice City
+-1275.2 1052.0|super,shop|Dannel Bakery & Cafe-Lisette's Food Store|Vice City
+-129.1 4242.1|heavy,build|Thundergolf (under construction)|Waning Sands
+-1305.1 993.9|gas|Xero Gas Station|Vice City
+-135.8 2201.8|shop|Kanu Kanu Furniture|Vice City
+-1356.8 784.5|shop|Cipher Mall|Vice City
+-1391.3 2726.9|warehouse|Goode & Wilde Wine Warehouse|Belville
+-1420.4 589.7|warehouse,port|Vanaro Shipping Terminal|Vice City
+-1490.0 -1325.3|shop|Coconut Thrift Store|Vice City
+-155.7 2347.3|shop|Süperfluous Store|Vice City
+-1558.4 -65.3|gas|Xero Gas Station|Vice City
+-1662.5 -2085.6|shop|Strip Mall|Vice City
+-1685.2 -2099.9|super,shop|Mami's Grocery Market|Vice City
+-1837.4 -2876.1|quarry|Apollo Aggregates|Peregrine Bay
+-1923.0 730.3|port|Docks|Vice City
+-1937.0 5604.7|warehouse|Containers|Leonida
+-1987.5 -2339.1|dealer|Vapid Dealership|Vice City
+-199.4 6840.5|port|Millport Basin|Lummox County
+-1992.7 -5344.9|super,shop|24/7 Supermarket|Key Lento
+-2151.5 -5219.0|gas|Arrow Gas Station|Key Lento
+-2206.4 668.1|warehouse|Railyard|Vice City
+-246.2 2228.7|build|Têtes à Claques|Vice City
+-249.9 2265.9|build|Ushero|Vice City
+-2525.6 610.2|dealer|Buddy's Auto Scrap|Vice City
+-2568.2 -3616.9|gas|LTD Gas Station|Hamlet
+-2594.0 -3152.5|super,shop|Al's Food Store|Hamlet
+-2698.4 4179.4|gas|Xero Gas Station|Ambrosia
+-2740.7 4271.9|food|W. Blanco's Cuban Foods|Ambrosia
+-284.1 158.7|super,shop|Shoreline Market|Vice City
+-3016.5 3346.7|farm,food|Sugar Mill|Ambrosia
+-303.9 4201.5|gas|Arrow Gas Station|Waning Sands
+-3106.4 -6519.8|shop|Strip Mall|Key Lento
+-3144.0 6979.9|gas|Redshaw's Gas Station|Lummox County
+-3162.4 6973.1|gas|Redshaw's Gas & General Store|Lummox County
+-320.0 2169.0|super,shop|Creative Market|Vice City
+-333.5 4052.1|shop|Evergreen Mall|Waning Sands
+-347.3 2584.2|farm,food|August Hill Farm|Leonard County
+-3611.0 8026.8|shop|Grady's Store|Lummox County
+-3634.4 746.3|gas|Xero Gas Station|Buckskin
+-3712.8 6971.0|shop|Woodlands Store|Lummox County
+-3728.2 2393.4|farm,food|Emerald Springs Ranch|Emerald Springs
+-3733.3 -968.6|fuelsrc|Goliath|Mariana County
+-3760.0 2952.4|super,shop|Tucker's Farmshop|Kelly County
+-3984.8 4023.8|farm,food|McKittrick Farm|Kelly County
+-3997.5 2123.7|shop|Emerald Springs Country Store|Emerald Springs
+-428.4 1636.1|super,shop|247 Supermarket|Vice City
+-462.4 4790.1|shop|Galaxy Mall|Waning Sands
+-468.9 1709.6|warehouse|Marco Wholesale Footwear|Vice City
+-4807.6 -3453.8|shop|Seabreeze Building Supplies & Hardware|Watson Bay
+-4831.6 -1396.4|heavy|Leonida Industrial Services|Mariana County
+-4835.9 -3388.8|gas|Randy's Big Gas Mart|Watson Bay
+-4930.0 -3429.9|super,shop|Poppers Convenience Store|Watson Bay
+-4989.9 -3435.8|super,shop|Ol' Smokey's Seafood Market|Watson Bay
+-5070.2 -3343.7|shop|Hardware Store|Watson Bay
+-5213.0 -3124.9|super,shop|Bassrivers Seafood Market|Watson Bay
+-561.9 1467.3|dealer|Status Auto Imports|Vice City
+-568.9 -174.8|shop|Bartons Department Store|Vice City
+-5755.9 6618.1|gas|Huck's Pump & Go|Grayson
+-5831.1 5269.0|farm,food|Red Apple Orchard|Kelly County
+-616.7 1916.3|super,shop|Ruth & Tamar's Market-Ewo A Botanica|Vice City
+-6202.6 4451.6|heavy,build|Schlott Construction|Port Gellhorn
+-6234.5 -763.0|gas|Xero Gas Station|Capri
+-6320.0 275.8|dealer|Fontana Motorsports|Capri
+-649.1 -111.8|shop|Sun International Mall|Vice City
+-670.3 1347.1|warehouse|Kirkwood Distribution|Vice City
+-671.1 1372.1|warehouse|Kirkwood Distribution|Vice City
+-763.8 6511.7|heavy|Rushwood Logging|Millport
+-7751.0 4659.1|port|Dry Dock|Port Gellhorn
+-879.2 1678.7|warehouse|Junior's Storage & Shipping|Vice City
+-912.9 -247.6|heavy,build|Excavator Parking Lot|Vice City
+1597.6 604.9|super,shop|Holden Food Store|Vice Beach
+1626.7 62.9|food,build|Palometa Seafood Restaurant|Vice Beach
+1628.0 130.2|gas|LTD Gas Station|Vice Beach
+1690.3 473.1|super,shop|Quick Stop Convenience Store|Vice Beach
+171.2 4020.9|gas|Xero Gas Station|Waning Sands
+1730.5 956.2|super,shop|Ocean Beach Convenience Store|Vice Beach
+1761.3 1216.8|super,shop|City Picnic Market|Vice Beach
+1780.9 658.1|super,shop|Cart Blanche 24 Hour Convenience|Vice Beach

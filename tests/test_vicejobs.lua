@@ -32,6 +32,7 @@ local function setup(opts)
     noEnter = opts.noEnter, waypoint = nil, waypointsSet = 0, money = {cash = 120, bank = 5000}}
   fake.files["places.txt"] = readFile("mod/places.txt")
   fake.files["nogo.txt"] = readFile("mod/nogo.txt")
+  fake.files["freight.txt"] = readFile("mod/freight.txt")
   fake.files["lang.txt"] = opts.lang or "launcher=en\nwindows=en-US\n"
   for _, c in ipairs({"pl", "de", "es", "fr", "it", "pt-BR", "ru", "tr", "ar", "ko", "zh-CN", "zh-TW"}) do
     fake.files["lang_" .. c .. ".txt"] = readFile("mod/lang_" .. c .. ".txt")
@@ -1438,4 +1439,24 @@ test("every job has a new ped of another model; the plugin deletes the old ones"
   ok(#fake.spawned >= 3, "new peds: " .. #fake.spawned)
   ok(models[1] ~= models[2] and models[2] ~= models[3], "a different model from last time")
   ok(fxHas("delete 0000000000007000 "), "the plugin deletes the old ped")
+end)
+
+test("truck: freight points, a cargo with a loading point and a sensible delivery", function()
+  setup()
+  local V = fake.env.VICEJOBS
+  for _, n in ipairs({"trailerbox", "trailerfuel"}) do V.models.trailer[n] = V.models.trailer[n] or 0x1234 end
+  local T = V.truck
+  ok(#T.POINTS > 50, "points: " .. #T.POINTS)
+  local n = 0
+  for _ = 1, 20 do
+    local c, from, to = T.plan({x = -1000, y = 500, z = 5})
+    if c then
+      n = n + 1
+      local fromOk, toOk = false, false
+      for w in c.from:gmatch("%w+") do if from.types[w] then fromOk = true end end
+      for w in c.to:gmatch("%w+") do if to.types[w] then toOk = true end end
+      ok(fromOk and toOk, "types match: " .. c.name .. " " .. from.name .. " -> " .. to.name)
+    end
+  end
+  print("    truck plans found: " .. n .. "/20 (needs trailer models known)")
 end)
