@@ -598,7 +598,7 @@ local function speak(seat, mood) if fxReady() and seat then fxSend("speak " .. s
 -- Lua nie usunie postaci (DELETE_PED bierze wskaźnik), więc mod trzyma najwyżej POOL_MAX postaci i używa ich
 -- ponownie: po kursie postać odchodzi, a przy kolejnym zleceniu (gdy jest daleko od gracza) staje w nowym miejscu.
 
-local POOL_MAX = 3
+local POOL_MAX = 5
 local pool = {}               -- {ped, busy}
 local leaving = {}            -- postacie wysiadające: {ped, veh, seat, t0, step, to}
 local pedKeys = {}            -- modele przechodniów (init: z listy ViceMenu po nazwie)
@@ -650,8 +650,8 @@ local function acquirePed(at, heading, playerPos)
     if not alive(pool[i].ped) then table.remove(pool, i) end
   end
   deleteIdlePeds(playerPos)
-  for _, e in ipairs(pool) do
-    if not e.busy and dist2(posOf(e.ped), playerPos) > 120 then
+  for _, e in ipairs(pool) do   -- z wtyczką: ponownie tylko, gdy pula jest pełna (inaczej nowa postać, nowy model)
+    if not e.busy and dist2(posOf(e.ped), playerPos) > 120 and (not fxReady() or #pool >= POOL_MAX) then
       native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", e.ped, false, false)
       native("ENTITY::SET_ENTITY_COORDS", e.ped, at, false, false, false, false, -1.0)
       try("ENTITY::SET_ENTITY_HEADING", e.ped, heading or 0.0)

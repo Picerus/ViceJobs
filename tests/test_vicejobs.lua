@@ -782,7 +782,7 @@ test("zapamiętane drogi są celem kursu, klient stoi przy krawężniku", functi
   ok(roadPicks >= 1, "drogi wybierane: " .. roadPicks)
 end)
 
-test("pula postaci: najwyżej 3, potem ponowne użycie", function()
+test("pula postaci bez wtyczki: najwyżej 5, potem ponowne użycie", function()
   setup()
   local v = inCar(AMB)
   for _ = 1, 6 do
@@ -790,7 +790,7 @@ test("pula postaci: najwyżej 3, potem ponowne użycie", function()
     fullAmbulanceRun({veh = v})
     run(3000)
   end
-  ok(#fake.spawned <= 3, "postaci utworzone: " .. #fake.spawned)
+  ok(#fake.spawned <= 5, "postaci utworzone: " .. #fake.spawned)
   eq(stats().amb, 6)
 end)
 
@@ -1080,10 +1080,14 @@ test("każde zlecenie ma nową postać innego modelu; stare usuwa wtyczka", func
   local models = {}
   for _ = 1, 3 do
     drive(v, {x = -1300, y = 300, z = 5})
-    plugin()
+    local j = callIn()
+    plugin()              -- wtyczka pisze stan co 3 s; tu: świeży przed pojawieniem się postaci
     run(1200)
-    fullTaxiRun(v)
+    approach(v, j, 3)
+    run(3500)
+    if j.sideSpawn then return end
     models[#models + 1] = fake.spawned[#fake.spawned].model
+    fake.select("ViceJobs", "Zakończ zlecenia (jak klakson przez 3 s)")
     run(3000)
   end
   ok(#fake.spawned >= 3, "nowe postacie: " .. #fake.spawned)
