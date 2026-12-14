@@ -180,7 +180,7 @@ struct Synth {
         u32(40, uint32_t(s.size() * 2));
         for (size_t i = 0; i < s.size(); ++i) {
             float v = std::max(-1.f, std::min(1.f, s[i]));
-            int16_t q = int16_t(std::lround(v * 32000));
+            int16_t q = int16_t(std::lround(v * 16000));  // half of full scale: quieter next to the game
             std::memcpy(&out[44 + i * 2], &q, 2);
         }
         return out;

@@ -17,7 +17,7 @@
 
 namespace {
 
-constexpr const char* kVersion = "0.3.4";
+constexpr const char* kVersion = "0.3.5";
 constexpr uint64_t kPlayerPedId = 0x6471F11FF69D8A77ull;  // PLAYER::PLAYER_PED_ID (verified-medium in ViceHook's NativeDB)
 
 HMODULE g_module;
