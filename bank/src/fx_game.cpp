@@ -273,6 +273,13 @@ void run(const vjfx::Cmd& c, uint64_t now) {
         vjfx::Banner b;
         if (!vjfx::parseBanner(c.args, &b)) return;
         Shown& s = b.style == "radio" ? g_radio : b.style == "status" ? g_status : g_main;
+        // The same banner again while it is still up (a standing notice, re-sent every second):
+        // keep it on screen without replaying the fade-in.
+        if (s.start && now - s.start + 300 < s.b.ms && s.b.style == b.style && s.b.title == b.title &&
+            s.b.lines == b.lines) {
+            s.b.ms = uint32_t(now - s.start) + b.ms;
+            return;
+        }
         s.b = b;
         s.start = now;
         if (b.style == "done") g_flashStart = now, g_flashColor = 0xFFD24A00;

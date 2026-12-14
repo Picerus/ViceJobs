@@ -188,9 +188,14 @@ struct Synth {
 
 inline std::vector<uint8_t> makeSound(const std::string& name) {
     Synth y;
-    if (name == "start") {  // two rising beeps: on duty
-        y.tone(0.00, 0.10, 880, 0.35f, 0, true);
-        y.tone(0.16, 0.14, 1320, 0.35f, 0, true);
+    if (name == "start") {  // radio key-up: click, short static, soft three-note "talk permit" chirp, release
+        y.tone(0.00, 0.02, 2200, 0.22f, 0.006, true);
+        y.hiss(0.01, 0.14, 0.22f);
+        y.tone(0.16, 0.075, 783.99, 0.30f, 0.06);
+        y.tone(0.24, 0.075, 987.77, 0.30f, 0.06);
+        y.tone(0.32, 0.16, 1174.66, 0.30f, 0.10);
+        y.hiss(0.50, 0.10, 0.12f);
+        y.tone(0.60, 0.02, 1800, 0.16f, 0.006, true);
     } else if (name == "radio") {  // squelch, three alert tones, hiss, closing click
         y.hiss(0.00, 0.18, 0.45f);
         for (int i = 0; i < 3; ++i) y.tone(0.20 + i * 0.13, 0.09, 1050, 0.33f, 0, true);

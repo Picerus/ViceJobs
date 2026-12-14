@@ -12,7 +12,7 @@
 -- Zapłata trafia na konto BuckMe albo do gotówki postaci przez wtyczkę ViceJobsBank.asi (pliki bank_*.txt w folderze
 -- moda): API Lua nie sięga pieniędzy w grze.
 
-local VERSION = "0.3.2"
+local VERSION = "0.3.3"
 local SAVE_FILE, ROADS_FILE, BLIP_FILE, PLACES_FILE = "save.txt", "roads.txt", "blip.txt", "places.txt"
 local BANK_FILES = {requests = "bank_requests.txt", results = "bank_results.txt", status = "bank_status.txt"}
 local FX_FILE, INPUT_FILE = "fx.txt", "input.txt"   -- polecenia dla wtyczki (napisy, dźwięki, głos) i klakson od niej
@@ -583,7 +583,7 @@ end
 local function show(style, title, line1, line2, ms)
   local text = title .. (line1 and ("|" .. line1) or "") .. (line2 and ("|" .. line2) or "")
   text = (text:gsub("[\r\n]", " "))
-  FX.shown[#FX.shown + 1] = style .. ": " .. text
+  if FX.shown[#FX.shown] ~= style .. ": " .. text then FX.shown[#FX.shown + 1] = style .. ": " .. text end
   while #FX.shown > 40 do table.remove(FX.shown, 1) end
   if fxReady() then
     fxSend(string.format("banner %d %s %s", ms or 5000, style, text))
@@ -1345,6 +1345,18 @@ local function startDuty(kind, v, now)
   if build then build() end
 end
 
+-- Za kierownicą taksówki z listem gończym: napis stoi na ekranie przez cały czas (wtyczka przedłuża ten sam
+-- baner bez ponownego wjazdu). Bez wtyczki: powiadomienie co 10 s.
+local function updateWantedNotice(now, p, v, isDriver)
+  local on = v ~= nil and isDriver and not (job and job.kind == "amb") and wanted(p)
+  if on and hold.kindVeh ~= v then hold.kindVeh, hold.kindVal = v, jobVehicleKind(v) end
+  on = on and hold.kindVal == "taxi"
+  if not on then hold.wantedAt = nil return end
+  if hold.wantedAt and now < hold.wantedAt then return end
+  hold.wantedAt = now + (fxReady() and 1000 or 10000)
+  show("status", "ZLECENIA NIE DZIAŁAJĄ", "gdy jesteś poszukiwany przez policję", nil, fxReady() and 2500 or 5000)
+end
+
 local function handleHorn(now, p, v, isDriver)
   local source = hold.pending
   hold.pending = false
@@ -1367,7 +1379,8 @@ local function handleHorn(now, p, v, isDriver)
     return
   end
   if wanted(p) then
-    show("fail", "Centrala: brak zleceń", "Jesteś poszukiwany przez policję.", nil, 5000)
+    if kind ~= "taxi" then show("fail", "Centrala: brak zleceń", "Jesteś poszukiwany przez policję.", nil, 5000) end
+    sound("fail")
     return
   end
   if native("ENTITY::IS_ENTITY_DEAD", v) then return end
@@ -1402,7 +1415,7 @@ local function updateDuty(now, p, v, isDriver)
   d.outAt = nil
   if job then return end
   if wanted(p) then
-    if not d.wantedShown then
+    if not d.wantedShown and d.kind ~= "taxi" then
       d.wantedShown = true
       show("status", "Centrala wstrzymuje zgłoszenia", "jesteś poszukiwany", nil, 4000)
     end
@@ -1884,6 +1897,7 @@ local function frame(now)
   if job then updateJob(now, p, v, isDriver) end
   if duty and not job then updateDuty(now, p, v, isDriver) end
   updatePolice(p)
+  updateWantedNotice(now, p, v, isDriver)
   updateLeaving(now)
   if test then Test.update(now) end
   if UI.testBlipUntil and now > UI.testBlipUntil then

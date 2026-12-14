@@ -533,6 +533,35 @@ test("karetka na sygnale: policja ignoruje gracza, a poszukiwanie znika", functi
   eq(W.policeIgnore, false, "po zleceniu policja znowu reaguje")
 end)
 
+test("poszukiwany za kierownicą taksówki: napis stale na ekranie, znika po ucieczce", function()
+  setup()
+  plugin()
+  run(1200)
+  local v = inTaxi()
+  W.wanted = 1
+  local function count()
+    local n = 0
+    for _, c in ipairs(fxCommands()) do if c:find("ZLECENIA NIE DZIAŁAJĄ", 1, true) then n = n + 1 end end
+    return n
+  end
+  run(1500)
+  local a = count()
+  ok(a >= 1, "napis od razu")
+  run(5000)
+  ok(count() >= a + 3, "napis odnawiany co sekundę: " .. count())
+  fake.press("N")
+  run(400)
+  ok(fake.env.VICEJOBS.duty() == nil, "klakson nie włącza zleceń")
+  W.wanted = 0
+  run(1000)
+  local b = count()
+  run(4000)
+  eq(count(), b, "po ucieczce napis nie wraca")
+  fake.press("N")
+  run(400)
+  ok(fake.env.VICEJOBS.duty() ~= nil, "bez poszukiwania klakson działa")
+end)
+
 test("taksówka: pełny kurs 2-10 mil, klient 0,2-1 mili, zapłata i komunikat", function()
   setup()
   local v = inTaxi()
