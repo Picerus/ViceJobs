@@ -1,4 +1,4 @@
--- ViceJobs 0.2.0: zlecenia dla kierowcy karetki i taksówki w GTA VI (tryb fabularny), jako mod Lua dla ViceMenu
+-- ViceJobs 0.2.1: zlecenia dla kierowcy karetki i taksówki w GTA VI (tryb fabularny), jako mod Lua dla ViceMenu
 -- (ViceHook 0.9.0+, pod VODKA / larp / VIctory). Używa tylko publicznego API Lua ViceHooka (docs/lua-api.md).
 --
 -- Jak grać: wsiądź do karetki albo taksówki (żółty Stanier G2 lub Minivan z kogutem TAXI) jako kierowca i zatrąb
@@ -12,7 +12,7 @@
 -- Zapłata trafia na konto BuckMe albo do gotówki postaci przez wtyczkę ViceJobsBank.asi (pliki bank_*.txt w folderze
 -- moda): API Lua nie sięga pieniędzy w grze.
 
-local VERSION = "0.2.0"
+local VERSION = "0.2.1"
 local SAVE_FILE, ROADS_FILE, BLIP_FILE, PLACES_FILE = "save.txt", "roads.txt", "blip.txt", "places.txt"
 local BANK_FILES = {requests = "bank_requests.txt", results = "bank_results.txt", status = "bank_status.txt"}
 local SAVE_FORMAT = 1
@@ -1423,6 +1423,7 @@ do
     local pending, sum, failed = Bank.pending()
     local tail = (pending > 0 and (" | czeka " .. money(sum)) or "") .. (failed > 0 and (" | nieudane: " .. failed) or "")
     if not Bank.alive then return "Wypłaty na " .. Bank.targetName(S.payTo) .. ": wtyczka ViceJobsBank nie działa" .. tail end
+    if Bank.state == "waiting" then return "Wypłaty na " .. Bank.targetName(S.payTo) .. ": wtyczka czeka, aż postać będzie w grze" .. tail end
     if Bank.state ~= "ready" then return "Wypłaty: wtyczka nieaktywna (" .. (Bank.why ~= "" and Bank.why or Bank.state) .. ")" .. tail end
     return string.format("Wypłaty na %s | BuckMe %s, gotówka %s%s", Bank.targetName(S.payTo),
       Bank.bank >= 0 and money(Bank.bank) or "?", Bank.cash >= 0 and money(Bank.cash) or "?", tail)

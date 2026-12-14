@@ -1,5 +1,11 @@
 # Zmiany
 
+## 0.2.1 (2026-12-14)
+
+- Wtyczka ViceJobsBank nie dotyka kodu gry podczas startu i wczytywania: czeka, aż postać jest w świecie (bez
+  wygaszonego ekranu i przełączania postaci) przez 20 s bez przerwy. Salda czyta co 15 s zamiast co 3 s. Wersja 0.2.0
+  czytała saldo od pierwszych sekund startu, co mogło wywołać crash gry (0x80000003) przy wczytywaniu.
+
 ## 0.2.0 (2026-12-13)
 
 - **Zarobki trafiają do gry:** na BuckMe (aplikacja bankowa w telefonie) albo do gotówki, do wyboru w ustawieniach.

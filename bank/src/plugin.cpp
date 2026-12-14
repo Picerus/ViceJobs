@@ -16,7 +16,7 @@
 
 namespace {
 
-constexpr const char* kVersion = "0.2.0";
+constexpr const char* kVersion = "0.2.1";
 constexpr uint64_t kPlayerPedId = 0x6471F11FF69D8A77ull;  // PLAYER::PLAYER_PED_ID (verified-medium in ViceHook's NativeDB)
 
 HMODULE g_module;
@@ -88,6 +88,31 @@ void playerRef(uint64_t ref[2]) {
     const uint64_t* r = nativeCall();
     ref[0] = r ? r[0] : 0;
     ref[1] = r ? r[1] : 0;
+}
+
+bool nativeBool(uint64_t id, const uint64_t* args, int n) {
+    nativeInit(id);
+    for (int i = 0; i < n; ++i) nativePush64(args[i]);
+    const uint64_t* r = nativeCall();
+    return r && (r[0] & 0xFFFFFFFFull) != 0;
+}
+
+// In the world: the player's ped exists and is alive, no loading or faded screen, no character switch. Only natives
+// (the same ones every script uses) are called here; the game's own functions are called only once this has held
+// for kSettleMs without a break, so nothing is touched while the game is starting or loading.
+constexpr uint64_t kDoesEntityExist = 0xD1F0E9882BD42914ull, kIsEntityDead = 0x18AFB44582A4E077ull,
+                   kIsScreenFadedOut = 0x20D007B80AB8D37Full, kIsSwitchInProgress = 0xAD6886E212DF34E0ull;
+constexpr uint64_t kSettleMs = 20000;
+uint64_t g_inWorldSince = 0;
+
+bool settled(uint64_t now) {
+    uint64_t ref[2];
+    playerRef(ref);
+    const bool in = (ref[0] | ref[1]) != 0 && nativeBool(kDoesEntityExist, ref, 2) && !nativeBool(kIsEntityDead, ref, 2) &&
+                    !nativeBool(kIsScreenFadedOut, nullptr, 0) && !nativeBool(kIsSwitchInProgress, nullptr, 0);
+    if (!in) { g_inWorldSince = 0; return false; }
+    if (g_inWorldSince == 0) g_inWorldSince = now;
+    return now - g_inWorldSince >= kSettleMs;
 }
 
 const char* codeName(int r) {
@@ -189,10 +214,13 @@ void scriptMain() {
     if (readAll(g_dir + L"bank_results.txt", &text)) results = vjb::parseResults(text);
     struct Wait { std::string id; uint64_t until; };
     std::vector<Wait> backoff;
-    uint64_t nextRequests = 0, nextStatus = 0;
+    uint64_t nextRequests = 0, nextStatus = 0, nextBalances = 0;
+    int64_t bal[4] = {-1, -1, -1, -1};
     for (;;) {
         const uint64_t now = GetTickCount64();
-        if (now >= nextRequests) {
+        const bool inGame = settled(now);
+        if (!inGame) bal[0] = bal[1] = -1;
+        if (inGame && now >= nextRequests) {
             nextRequests = now + 1000;
             if (readAll(g_dir + L"bank_requests.txt", &text)) {
                 const std::vector<vjb::Request> requests = vjb::parseRequests(text);
@@ -228,10 +256,13 @@ void scriptMain() {
         }
         if (now >= nextStatus) {
             nextStatus = now + 3000;
-            int64_t bal[4] = {-1, -1, -1, -1};
             const bool ok = vjb_check(reinterpret_cast<uint64_t>(getGameBase()), &why) != 0;
-            if (!ok || vjb_balances(bal) != VJB_OK) bal[0] = bal[1] = -1;
-            const char* state = ok ? "ready" : (std::string(why).find("fault") != std::string::npos ? "faulted" : "unsupported");
+            if (ok && inGame && now >= nextBalances) {  // balances for the menu: in the world, every 15 s
+                nextBalances = now + 15000;
+                if (vjb_balances(bal) != VJB_OK) bal[0] = bal[1] = -1;
+            }
+            const char* state = !ok ? (std::string(why).find("fault") != std::string::npos ? "faulted" : "unsupported")
+                                    : (inGame ? "ready" : "waiting");
             writeAll(g_dir + L"bank_status.txt",
                      vjb::formatStatus(kVersion, now, state, why, bal[0], bal[1], ok && vjb_credit_supported()));
         }
