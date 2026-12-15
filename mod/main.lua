@@ -172,7 +172,7 @@ DATA.impounds = {
   {x = -2838.8, y = 4266.2, name = "Ambrosia Police Department"}, {x = 144.2, y = 4109.0, name = "Waning Sands Police Department"},
   {x = -4989.0, y = -3375.9, name = "Watson Bay City Hall & Police"},
 }
-DATA.trucking = false   -- truck and car-trailer jobs: not in the official release yet (set true to try them)
+DATA.trucking = true   -- truck and car-trailer jobs: not in the official release yet (set true to try them)
 DATA.impoundFix = {}   -- [impound index] = {x, y, z}: drop-off saved by the player (Tow truck page), 3 m radius
 -- Tow hitch parts (Kerosene vehicle_parts.txt, "Tow Hitch" / "Ball Tow Hitch"): a car with one can pull a trailer.
 DATA.hitch = {}
