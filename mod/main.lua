@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.6.2"
+local VERSION = "0.6.3"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2350,7 +2350,8 @@ end
 
 -- An ambulance on a job drives "with sirens": the police ignore it (like "Police ignore you" in ViceMenu).
 local function updatePolice(p)
-  local on = job ~= nil and (job.kind == "amb" or job.kind == "tow")
+  local v = vehicleOf(p)
+  local on = (job ~= nil and (job.kind == "amb" or job.kind == "tow")) or (v and jobVehicleKind(v) == "amb")   -- always in an ambulance
   if on then
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, true)
     if wanted(p) then try("PLAYER::CLEAR_PLAYER_WANTED_LEVEL", p) end
