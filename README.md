@@ -36,7 +36,7 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 - The police ignore you during the job. The Tow truck page can spawn a tow truck.
 
 **For all jobs**
-- The game's own GPS route (waypoint) leads you to every target. You get no text directions.
+- The game's own GPS route (waypoint) leads you to every target.
 - A centre-screen banner, dispatch radio sound, start and end sounds, and a "mission passed" style screen when a job is done.
 - **Fuel burns 5× slower** while you are on a job.
 - One job per horn press: honk again for the next one. Hold the horn for 3 s to cancel.
