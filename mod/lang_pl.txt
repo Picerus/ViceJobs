@@ -302,3 +302,10 @@ Honk in the tractor for cargo	Klakson w ciągniku: zlecenie
 [ViceJobs] No impound lot is closer than 600 m (nearest: %s).	[ViceJobs] Brak parkingu policyjnego bliżej niż 600 m (najbliższy: %s).
 [ViceJobs] Impound drop-off saved: %s (3 m radius).	[ViceJobs] Zapisano miejsce odstawienia: %s (promień 3 m).
 Truck deliveries: %d	Dostawy ciężarówką: %d
+general cargo	drobnicę
+a container	kontener
+a food stand	przyczepę gastronomiczną
+gravel	żwir
+a car	auto
+a motorbike	motocykl
+Trailers for cars with a hitch	Przyczepy: auta z hakiem

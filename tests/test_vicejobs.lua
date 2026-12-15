@@ -523,7 +523,7 @@ test("ambulance: hits lower the patient's condition, a message on change, the pa
   ok(#fake.called("AUDIO::PLAY_PAIN") >= 1, "pain sound")
   drive(v, {x = j.dest.x + 10, y = j.dest.y})
   run(3200)
-  ok(stats().earned >= 80 and stats().earned <= 250, "no x2 bonus: " .. stats().earned)
+  ok(stats().earned >= 80 and stats().earned <= 250 * (j.ped2In and 1.5 or 1), "no x2 bonus: " .. stats().earned)
   ok(not shown("x2 bonus"), "no bonus")
 end)
 
@@ -1061,8 +1061,9 @@ test("with the plugin the customer stands on the sidewalk the game gives", funct
     plugin()
     run(1200)     -- callIn jumps the clock; the plugin in game writes its status every 3 s
     if j and j.pickup.road then
-      drive(v, {x = j.pickup.x, y = j.pickup.y + 250})
+      drive(v, {x = j.pickup.x, y = j.pickup.y + 320})
       run(400)
+      plugin()
       drive(v, {x = j.pickup.x, y = j.pickup.y + 150})
       run(800)
       local pp = pedPos(j.ped)
@@ -1090,8 +1091,9 @@ test("sidewalk from the game too far from the road: ped beside the road", functi
     plugin()
     run(1200)     -- callIn jumps the clock; the plugin in game writes its status every 3 s
     if j and j.pickup.road then
-      drive(v, {x = j.pickup.x, y = j.pickup.y + 250})
+      drive(v, {x = j.pickup.x, y = j.pickup.y + 320})
       run(400)
+      plugin()
       drive(v, {x = j.pickup.x, y = j.pickup.y + 150})
       run(800)
       ok(math.abs(pedPos(j.ped).y - 294.0) < 0.05, "ped beside the road: " .. pedPos(j.ped).y)
@@ -1427,6 +1429,12 @@ test("every job has a new ped of another model; the plugin deletes the old ones"
   for _ = 1, 3 do
     drive(v, {x = -1300, y = 300, z = 5})
     local j = callIn()
+    for _ = 1, 6 do         -- a customer close enough to be prepared at once may be a passer-by: call again
+      if not j or j.pickup.d > 300 then break end
+      fake.select("ViceJobs", "Stop jobs")
+      run(3000)
+      j = callIn()
+    end
     plugin()                -- the plugin writes its status every 3 s; here: fresh before the ped appears
     run(1200)
     approach(v, j, 3)
