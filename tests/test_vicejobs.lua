@@ -568,7 +568,7 @@ test("ambulance with sirens: police ignore the player and the wanted level goes"
   ok(job() == j, "job goes on")
   fake.select("ViceJobs", "Stop jobs")
   run(400)
-  eq(W.policeIgnore, false, "after the job the police react again")
+  eq(W.policeIgnore, true, "in an ambulance the police ignore the player even after the job")
 end)
 
 test("wanted behind the wheel of a taxi: the notice stays on screen, goes after escaping", function()
