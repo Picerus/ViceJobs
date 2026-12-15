@@ -111,6 +111,7 @@
 -6454.3 214.9|Wilma White Center|Capri
 -6759.7 -94.4|Woodhatch Gunsmith|Capri
 -6234.5 -763.0|Xero Gas Station|Capri
+22.8 1198.5|Redwood Suites|Catalan Island
 -428.4 1636.1|247 Supermarket|Crosstown
 -391.4 1622.1|Al Dentes|Crosstown
 -446.7 1604.0|Allure Resort Services|Crosstown
@@ -387,8 +388,8 @@
 1763.5 -155.9|Adelphila? Jewelry|Ocean Beach
 1645.7 194.9|Al Dente's Cucina italiana|Ocean Beach
 1713.8 -148.6|Alpha|Ocean Beach
-1813.8 1305.5|Alpha Sports|Ocean Beach
 1720.7 1181.1|Alpha Sports|Ocean Beach
+1813.8 1305.5|Alpha Sports|Ocean Beach
 1681.2 485.7|Amber's Beauty Salon|Ocean Beach
 1845.3 -245.4|Annabelle Hotel|Ocean Beach
 1752.0 -199.9|Annabelle Tower|Ocean Beach
@@ -503,8 +504,8 @@
 1929.6 -269.7|Janus|Ocean Beach
 1836.7 1169.7|JiffiRent|Ocean Beach
 1748.5 661.4|Jollies|Ocean Beach
-1775.2 997.7|Josefina|Ocean Beach
 1641.1 957.8|Josefina|Ocean Beach
+1775.2 997.7|Josefina|Ocean Beach
 1556.3 1279.8|Juxta Gallery|Ocean Beach
 1708.4 1219.0|Kaimana Surf & Skate Shop|Ocean Beach
 1954.4 972.4|Kimberley|Ocean Beach
@@ -611,8 +612,8 @@
 1666.9 1346.2|Slinger|Ocean Beach
 1688.2 434.2|Smoker's Paradise|Ocean Beach
 1837.2 1209.1|Sneaker Vault|Ocean Beach
-1736.4 443.7|Steal the Style|Ocean Beach
 1833.9 1223.5|Steal the Style|Ocean Beach
+1736.4 443.7|Steal the Style|Ocean Beach
 1926.1 413.5|Sunlite Motel|Ocean Beach
 1803.7 1393.4|Sunsetters|Ocean Beach
 1554.8 507.4|Sunshine Coffee|Ocean Beach
@@ -672,15 +673,31 @@
 1722.7 836.1|Zoom Burger|Ocean Beach
 1878.2 163.0|Zun Zún|Ocean Beach
 1689.0 -148.7|Üder Milkén|Ocean Beach
+1439.1 1662.3|Grand View|Oldby Island
+1659.7 1832.6|Hotel Sapphire|Oldby Island
+1420.2 1766.1|Ajax Gym|Other
 -1705.4 -816.8|Banner Hotel & Spa|Other
+1446.2 1765.9|Catalyst Realty|Other
+1511.3 1759.3|Diamond Dawgs|Other
 1929.9 1147.2|Doigt d'Or|Other
+1477.1 2099.8|Expanse Building|Other
+1494.7 1761.7|Eye & Dry|Other
+1698.8 1672.9|Firefly Plaza|Other
+1506.0 1812.0|Fleeca|Other
+1473.0 1807.5|Glazin' Glory|Other
+1463.0 1764.4|Hobbs Milford|Other
 1795.9 1613.4|Hotel Valetta|Other
+1647.6 1713.6|Injury Attorney|Other
 1629.8 36.8|Lombank|Other
+1432.2 1766.4|Lulu|Other
+1495.2 1743.6|Papasco's|Other
 1816.6 1562.5|Paradiso|Other
 -1325.4 712.8|Parlor Apartments Rockridge|Other
+1653.3 1704.9|Piesces Fish Restaurant|Other
 -284.1 158.7|Shoreline Market|Other
 1036.6 2105.6|St. Vitus Medical Center|Other
 -1216.5 82.4|Vape & Smoke Shop|Other
+1408.3 1764.9|Washington Beach Welcome Mural|Other
 -1193.9 -1742.1|Au Courant Unisex Hair Salon|Peacock Bay
 -1102.0 -1600.0|Bayview Apartments|Peacock Bay
 -844.1 -2069.7|Bull & Buck Steakhouse|Peacock Bay
@@ -879,8 +896,11 @@
 -129.1 4242.1|Thundergolf (under construction)|Waning Sands
 144.2 4109.0|Waning Sands Police Department|Waning Sands
 171.2 4020.9|Xero Gas Station|Waning Sands
+1821.0 1746.3|101 Atlantic Ave|Washington Beach
+1842.3 1763.8|201 Atlantic Ave|Washington Beach
 1491.6 2633.3|Aichi|Washington Beach
 1964.6 1815.0|Albany Hotel|Washington Beach
+1881.5 1752.9|Amphitrite Apartments|Washington Beach
 1884.6 1351.5|Bean Machine|Washington Beach
 1541.9 2562.9|Brandy Carmine|Washington Beach
 1828.4 1477.0|Crayshaw Park|Washington Beach
@@ -890,6 +910,8 @@
 1883.2 1372.2|Endzone|Washington Beach
 1964.6 1865.1|High Tide Hotel|Washington Beach
 1888.2 1281.9|In Bread|Washington Beach
+1763.6 2161.1|Jiā|Washington Beach
+1879.0 1935.6|La Vilette|Washington Beach
 1979.5 1926.5|Lampedusa|Washington Beach
 1673.9 2402.8|Maison Estaque|Washington Beach
 1529.3 2361.2|Palus Apartments|Washington Beach
@@ -899,11 +921,16 @@
 1887.8 1265.7|Shoreside Chic|Washington Beach
 1801.2 2120.8|The Azure|Washington Beach
 1956.4 1223.5|The Edwardian|Washington Beach
+1871.2 1804.4|The Egret Hotel|Washington Beach
+1722.0 2186.0|The Wash Haus|Washington Beach
 1850.6 2053.8|The Zaffre|Washington Beach
 1383.1 2579.0|Vice Beach Police|Washington Beach
 1792.0 1474.0|Vice Museum of Art|Washington Beach
 1409.4 2803.2|Vice Regal Hotel|Washington Beach
 1958.1 1590.8|Y Vice City|Washington Beach
+1535.9 2085.7|Caliber Watches & Jewelry|Washington Island
+1540.9 2088.7|Dr. John Shunk M.D. Cosmetic Surgeon|Washington Island
+1530.7 2082.7|Void Gallery|Washington Island
 -4913.3 -3389.0|Angel Wings Emporium-Deshay's Classic Cutz|Watson Bay
 -4960.1 -3396.3|Antiques|Watson Bay
 -4898.4 -3398.0|Antiqui-Tease|Watson Bay

@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.6.5"
+local VERSION = "0.6.6"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -498,13 +498,25 @@ local NOGO = {}
 function NOGO.load()
   for line in (vh.read_file("nogo.txt") or ""):gmatch("[^\r\n]+") do
     local x, y, r = line:match("^%s*(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+([%d%.]+)")
-    if x and not line:find("^%s*#") then NOGO[#NOGO + 1] = {x = tonumber(x), y = tonumber(y), r = tonumber(r)} end
+    if x and not line:find("^%s*#") then
+      NOGO[#NOGO + 1] = {x = tonumber(x), y = tonumber(y), r = tonumber(r), island = line:find("|island%s*$") ~= nil}
+    end
   end
+end
+-- An island zone is open once a road the mod learnt (driven by the player) lies on it: a key on the highway.
+function NOGO.reach(z)
+  if z.reachN == #ROADS then return z.reach end
+  z.reachN, z.reach = #ROADS, false
+  for _, r in ipairs(ROADS) do
+    local dx, dy = r.x - z.x, r.y - z.y
+    if dx * dx + dy * dy < z.r * z.r then z.reach = true break end
+  end
+  return z.reach
 end
 function NOGO.has(x, y)
   for _, z in ipairs(NOGO) do
     local dx, dy = x - z.x, y - z.y
-    if dx * dx + dy * dy < z.r * z.r then return true end
+    if dx * dx + dy * dy < z.r * z.r and not (z.island and NOGO.reach(z)) then return true end
   end
   return false
 end

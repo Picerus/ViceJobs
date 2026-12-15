@@ -143,24 +143,26 @@ def main(locations, spawnlist=None):
         lname, fx, fy = name.lower(), float(x), float(y)
         if "police" in lname or "sheriff" in lname:
             police.append((fx, fy, name, district))
-        radius = max([r for w, r in NOGO_WORDS.items() if w in lname + " "] + [NOGO_DISTRICTS.get(district, 0)] +
-                     [ISLAND_RADIUS if region == "Keys & Islands" or " Island" in district or district.endswith(" Key")
-                      or " Islands" in district else 0])
+        island = region == "Keys & Islands" or " Island" in district or district.endswith(" Key") or " Islands" in district
+        other = max([r for w, r in NOGO_WORDS.items() if w in lname + " "] + [NOGO_DISTRICTS.get(district, 0)])
+        radius = max(other, ISLAND_RADIUS if island else 0)
+        island = island and not other   # an airport on a key stays a no-go zone
         if radius and "bridge" not in lname and not flags & {"unconfirmed", "may-not-exist", "demolished"}:
-            nogo.append((fx, fy, radius, name, district))
+            nogo.append((fx, fy, radius, name, district, "island" if island else ""))
         if region not in REGIONS or category not in CATEGORIES or flags & BAD_FLAGS:
             continue
         place = district if district and "unspecified" not in district else region
         rows.append(f"{float(x):.1f} {float(y):.1f}|{name.replace('|', '/')}|{place}")
     def blocked(r):
         px, py = map(float, r.split("|")[0].split())
-        return any((px - z[0]) ** 2 + (py - z[1]) ** 2 < z[2] ** 2 for z in nogo)
+        return any((px - z[0]) ** 2 + (py - z[1]) ** 2 < z[2] ** 2 for z in nogo if not z[5])
     rows = sorted({r for r in rows if not blocked(r)}, key=lambda r: (r.split("|")[2], r.split("|")[1]))
     with open("mod/nogo.txt", "w", encoding="utf-8", newline="\n") as out:
         out.write("# ViceJobs: no-go zones (islands, keys, airports, airfields, military sites, prisons): no job starts\n"
-                  "# or ends within the radius. One zone a line: x y radius|name|area. Made by tools/make_places.py from\n"
+                  "# or ends within the radius. One zone a line: x y radius|name|area|island. An island zone counts only while\n"
+                  "# no road the mod learnt leads onto it (keys on the highway are fine). Made by tools/make_places.py from\n"
                   "# the same data as places.txt; add your own in the same format.\n")
-        out.write("\n".join(f"{z[0]:.1f} {z[1]:.1f} {z[2]}|{z[3]}|{z[4]}" for z in nogo) + "\n")
+        out.write("\n".join(f"{z[0]:.1f} {z[1]:.1f} {z[2]}|{z[3]}|{z[4]}" + (f"|{z[5]}" if z[5] else "") for z in nogo) + "\n")
     print(f"mod/nogo.txt: {len(nogo)} zones")
     print("police (impound lots for repossession):")
     for q in police:

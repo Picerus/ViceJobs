@@ -1476,3 +1476,16 @@ test("far from everything (an island): the tow truck and the truck still get a j
   local far = {x = -9000, y = -9000, z = 5}
   ok(V.truck.plan(far) ~= nil, "truck: a cargo")
 end)
+
+test("islands: a key with a learned road is open, one with no road stays closed", function()
+  setup()
+  local V = fake.env.VICEJOBS
+  local z
+  for _, q in ipairs(V.nogo) do if q.island then z = q break end end
+  ok(z ~= nil, "an island zone")
+  ok(V.nogo.has(z.x, z.y), "closed without a road")
+  fake.files["roads.txt"] = string.format("# test\n%.1f %.1f 5.0 %.1f %.1f\n", z.x + 10, z.y, z.x + 10, z.y - 4)
+  fake.reload()
+  V = fake.env.VICEJOBS
+  ok(not V.nogo.has(z.x, z.y), "open once a road leads onto it")
+end)

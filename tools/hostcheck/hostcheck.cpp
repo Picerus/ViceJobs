@@ -218,7 +218,7 @@ int main(int argc, char** argv) {
     check("hotkey N", h.bound('N'));
     check("no cancel hotkey (a 3 s horn cancels)", !h.bound(VK_NEXT));
     check("welcome note", noted(w, "to start jobs"));
-    check("places loaded", eval(m, "return #VICEJOBS.places") == "936", eval(m, "return #VICEJOBS.places"));
+    check("places loaded", eval(m, "return #VICEJOBS.places") == "963", eval(m, "return #VICEJOBS.places"));
 
     // Ambulance job.
     uint64_t amb = w.add(1, -1300, 300, 5, AMB);

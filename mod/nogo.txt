@@ -1,5 +1,6 @@
 # ViceJobs: no-go zones (islands, keys, airports, airfields, military sites, prisons): no job starts
-# or ends within the radius. One zone a line: x y radius|name|area. Made by tools/make_places.py from
+# or ends within the radius. One zone a line: x y radius|name|area|island. An island zone counts only while
+# no road the mod learnt leads onto it (keys on the highway are fine). Made by tools/make_places.py from
 # the same data as places.txt; add your own in the same format.
 -4257.0 5549.9 400|Airfield|Kelly County
 -6761.8 835.4 400|Fort Acid|Kelly County
@@ -9,31 +10,31 @@
 -6981.8 -6593.9 400|Control Tower|Mariana County
 -6630.1 -6611.9 350|Radar Tower|Mariana County
 -6711.0 -6292.2 350|Weather Radar|Mariana County
--4904.5 -7184.4 250|Boat Ramp|Abismo Key
--6408.3 -2478.5 250|Cove|Bobcat Key
--309.2 -1865.8 250|Courtland Park Tennis Complex|Catalan Key
-0.3 -1754.0 250|Vice City Oceanarium|Catalan Key
--7318.6 4847.1 250|Train Station|Draper Island
-409.1 -1962.3 250|Mojito Mae's|Gloriana Key
-629.6 -2078.8 250|Public Restrooms|Gloriana Key
+-4904.5 -7184.4 250|Boat Ramp|Abismo Key|island
+-6408.3 -2478.5 250|Cove|Bobcat Key|island
+-309.2 -1865.8 250|Courtland Park Tennis Complex|Catalan Key|island
+0.3 -1754.0 250|Vice City Oceanarium|Catalan Key|island
+-7318.6 4847.1 250|Train Station|Draper Island|island
+409.1 -1962.3 250|Mojito Mae's|Gloriana Key|island
+629.6 -2078.8 250|Public Restrooms|Gloriana Key|island
 -6956.5 -6402.9 600|Mile Zero Air Station|Goose Key
--4427.0 -6810.3 250|Thicc Herbie|Maroon Key
--5909.9 -6169.3 250|Beach Party Site|Permit Keys
--5965.1 -6243.7 250|Fingerpost|Permit Keys
-116.0 1140.3 250|Vice Pass|Rialto Islands
-906.3 661.1 250|Vercetti Estate|Starfish Island
+-4427.0 -6810.3 250|Thicc Herbie|Maroon Key|island
+-5909.9 -6169.3 250|Beach Party Site|Permit Keys|island
+-5965.1 -6243.7 250|Fingerpost|Permit Keys|island
+116.0 1140.3 250|Vice Pass|Rialto Islands|island
+906.3 661.1 250|Vercetti Estate|Starfish Island|island
 -2976.0 -2860.5 450|Main Prison Building|Hamlet
 -7335.1 3252.5 400|Wild Hog Airfield|Port Gellhorn
 -7514.5 3241.3 350|Wild Hog Point Radar Base|Port Gellhorn
 -817.3 4359.7 400|Sundown Private Airfield|Waning Sands
 -5905.5 -2468.1 700|Henry J Edwards Airport|Watson Bay
 -7238.2 3412.5 400|Wild Hog Airfield ATC Tower|Wild Hog Point
-22.8 1198.5 250|Redwood Suites|Catalan Island
-1439.1 1662.3 250|Grand View|Oldby Island
-1659.7 1832.6 250|Hotel Sapphire|Oldby Island
-1535.9 2085.7 250|Caliber Watches & Jewelry|Washington Island
-1540.9 2088.7 250|Dr. John Shunk M.D. Cosmetic Surgeon|Washington Island
-1530.7 2082.7 250|Void Gallery|Washington Island
+22.8 1198.5 250|Redwood Suites|Catalan Island|island
+1439.1 1662.3 250|Grand View|Oldby Island|island
+1659.7 1832.6 250|Hotel Sapphire|Oldby Island|island
+1535.9 2085.7 250|Caliber Watches & Jewelry|Washington Island|island
+1540.9 2088.7 250|Dr. John Shunk M.D. Cosmetic Surgeon|Washington Island|island
+1530.7 2082.7 250|Void Gallery|Washington Island|island
 -2147.0 -475.7 450|Allied Air Hangar|Airport
 -2682.1 -83.9 450|Autograph|Airport
 -2426.1 -111.4 450|Autograph Flight Support Building|Airport
