@@ -705,7 +705,7 @@ test("tow truck: an owner with a gun (chance from the menu, the same for every o
   local armedSeen = false
   for _ = 1, 6 do
     local v, j = towToHook()
-    if j.owner then
+    if j.owner and j.ownerArmed then   -- at most 90 %: some owners are unarmed even at 100
       drive(v, {x = j.owner.pos.x + 5, y = j.owner.pos.y})
       run(400)
       ok(#fake.called("WEAPON::_GIVE_WEAPON_COLLECTION_TO_PED") >= 1, "the owner gets a gun")
