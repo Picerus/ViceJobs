@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0
+
+- **Ambulance:** one or two injured people per call; with two, both limp to the ambulance, ride in the back and get
+  out at the hospital (1.5x pay), and both get out when the job is cancelled. Only the back door opens (door 3).
+  No idle witnesses. Calls never start inside a building: the road next to the place must be known.
+- **Invisible to the police in an ambulance:** no wanted stars at all while you sit in one; normal again when you
+  get out.
+- **Medical points:** "Save drop-off here" away from the hospitals adds your own medical point (a clinic), where
+  patients can be taken.
+- **Tow truck:** save your own impound drop-off (3 m radius) at a police station. Versions fixed: the crane stays
+  on every version. Armed owners: the same chance for every owner (menu), doubled at night, higher for expensive cars.
+- **Jobs anywhere:** far from everything (an island, the countryside) dispatch sends you to the nearest job instead
+  of "no calls". Islands and keys a road leads to (ones you have driven onto) are open for jobs; airports, military
+  sites, prisons and islands with no road stay closed.
+- Ambulance spawn: two liveries (the repeats and the fire rescue one are gone). Taxi spawn: Minivan and Vivanite
+  (the game has no working taxi body for the Stanier); real Stanier taxis in the city still count.
+- Peds and scenes appear farther away, before you can see them.
+
 ## 0.5.5
 
 - **New job: tow truck (repossession).** Honk in a tow truck: dispatch sends you to a parked car up to 5 miles away

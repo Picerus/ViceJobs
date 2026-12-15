@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.6.6"
+local VERSION = "0.7.0"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -172,6 +172,7 @@ DATA.impounds = {
   {x = -2838.8, y = 4266.2, name = "Ambrosia Police Department"}, {x = 144.2, y = 4109.0, name = "Waning Sands Police Department"},
   {x = -4989.0, y = -3375.9, name = "Watson Bay City Hall & Police"},
 }
+DATA.trucking = false   -- truck and car-trailer jobs: not in the official release yet (set true to try them)
 DATA.impoundFix = {}   -- [impound index] = {x, y, z}: drop-off saved by the player (Tow truck page), 3 m radius
 -- Tow hitch parts (Kerosene vehicle_parts.txt, "Tow Hitch" / "Ball Tow Hitch"): a car with one can pull a trailer.
 DATA.hitch = {}
@@ -1306,8 +1307,8 @@ local function jobVehicleKind(v)
   local name = vh.model_name(key)
   if name and name:lower():find("ambul") then return "amb" end
   if MODELS.tow[key] then return "tow" end
-  if MODELS.truck[key] then return "truck" end
-  if S.hitchJobs and not MODELS.tow[key] and Truck.hasHitch(v) then return "truck" end
+  if DATA.trucking and MODELS.truck[key] then return "truck" end
+  if DATA.trucking and S.hitchJobs and not MODELS.tow[key] and Truck.hasHitch(v) then return "truck" end
   if (taxiInfo(v)) then return "taxi" end
   if S.anyCar and MODELS.car[key] then return "taxi" end
   return nil
@@ -2991,8 +2992,10 @@ build = function()
   UI.main:link(L"Ambulance", UI.amb)
   UI.main:link(L"Taxi", UI.taxi)
   UI.main:link(L"Tow truck", UI.tow)
-  UI.main:link(L"Truck (preview)", UI.truck)
-  UI.main:link(L"Car trailers", UI.trail)
+  if DATA.trucking then
+    UI.main:link(L"Truck (preview)", UI.truck)
+    UI.main:link(L"Car trailers", UI.trail)
+  end
   UI.main:link(L"Settings", UI.set)
   UI.main:link(L"Recent jobs", UI.hist)
   UI.main:link(L"Diagnostics", UI.diag)
@@ -3031,6 +3034,7 @@ build = function()
   UI.tow:info(string.format(L"Own impound drop-offs: %d (3 m)", fixed))
   UI.tow:info(L"Tow cars to the police impound")
 
+  if DATA.trucking then
   UI.truck:clear()
   range(UI.truck, L"Loading from", L"Loading up to", DATA.truckOpt, "truckMin", "truckMax")
   mult(UI.truck, "truckMult")
@@ -3059,6 +3063,7 @@ build = function()
     local ok, parts = pcall(vh.vehicle_parts, v)
     say(string.format(L"[ViceJobs] Hitch: %s (%d parts read)", Truck.hasHitch(v) and L"yes" or L"no", ok and type(parts) == "table" and #parts or 0))
   end)
+  end
   UI.tow:info(string.format(L"Up to $%d, $0 at 80%% damage", round(300 * S.towMult)))
 
   UI.set:clear()
@@ -3256,8 +3261,10 @@ local function init()
   UI.taxi = guard(vh.page(L"ViceJobs: taxi"))
   UI.tow = guard(vh.page(L"ViceJobs: tow truck"))
   UI.diag = guard(vh.page(L"ViceJobs: diagnostics"))
-  UI.truck = guard(vh.page(L"ViceJobs: truck"))
-  UI.trail = guard(vh.page(L"ViceJobs: car trailers"))
+  if DATA.trucking then
+    UI.truck = guard(vh.page(L"ViceJobs: truck"))
+    UI.trail = guard(vh.page(L"ViceJobs: car trailers"))
+  end
   setHornKey(S.hornKey)
   for _, name in ipairs(PED_NAMES) do
     local ok, key, kind = pcall(vh.find_model, name)

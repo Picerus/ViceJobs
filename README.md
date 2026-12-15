@@ -13,15 +13,16 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 **Ambulance**
 - Get any ambulance, sit behind the wheel and honk. Calls come only when you are not wanted.
 - Dispatch sends you to a random scene within about 5 minutes of driving (road accident, shooting, street fight, collapse, fall, asthma attack and more).
+- One or two injured people per call; with two, both get into the ambulance (1.5× pay).
 - Every call has a scene. Road accidents happen on the road itself: the cars are really crashed and wrecked, the patient waits by the wreck and the other driver sits in their car. Other calls: wrecked cars after a crash, the car that hit a pedestrian, a fallen motorbike, frightened witnesses after a shooting, or the passer-by who called.
 - The patient, a random passer-by (never a story character), limps to the ambulance, and climbs in through the open rear doors.
 - Drive to the nearest hospital. At the hospital the patient gets out and walks inside.
 - Every hit lowers the patient's condition. You see a short message on each change (100% → 85%), and the patient reacts with scared or angry lines.
-- Police ignore you while you carry a patient.
+- In an ambulance you are invisible to the police: no wanted stars at all.
 - Pay is $80–250, based on speed, distance and care. You get a **2× bonus** if the patient arrives at 100%. There is no pay if the ambulance is badly damaged (25% or more).
 
 **Taxi**
-- Only real taxis count: a Stanier G2, Minivan or Vivanite with a TAXI sign on the roof, in any colour. The Taxi settings page can allow any ordinary car, and spawns a taxi for you.
+- Only real taxis count: a Stanier G2, Minivan or Vivanite with a TAXI sign on the roof, in any colour. The Taxi settings page can allow any ordinary car, and spawns a taxi for you (Minivan or Vivanite).
 - The customer waits on the sidewalk 0.1–0.8 miles away, never on a highway. Every fare has a different random passer-by.
 - The trip is 1–7 miles, and short trips are much more common. Both ranges and a pay multiplier (0.1×–10×) can be changed on the Taxi settings page. The destination is a roadside spot or a building, never a highway.
 - The customer gets in and out with the game's animations and says a greeting.
@@ -32,7 +33,8 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 - Get into a tow truck with a hook and crane (the '80 Interstate Yankee in its tow version) and honk. Dispatch sends you to a parked car up to 5 miles away: by the roadside, in a car park, at a petrol station, a shop or a driveway. It is a random ordinary car (no taxis, ambulances or police cars).
 - Hook it up and tow it to the nearest police impound lot.
 - Pay depends on the distance towed and the car's damage: up to $300 for an undamaged car, nothing at 80% damage.
-- Sometimes the owner is next to the car and fights for it.
+- Sometimes the owner is next to the car and fights for it. Sometimes they have a gun: the chance is the same for every owner, set on the Tow truck page, doubled at night and higher for expensive cars.
+- The drop-off is the curb in front of the police station; you can save your own spot there (3 m radius).
 - The police ignore you during the job. The Tow truck page can spawn a tow truck.
 
 **For all jobs**
@@ -40,7 +42,7 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 - A centre-screen banner, dispatch radio sound, start and end sounds, and a "mission passed" style screen when a job is done.
 - **Fuel burns 5× slower** while you are on a job.
 - One job per horn press: honk again for the next one. Hold the horn for 3 s to cancel.
-- No job starts or ends on islands and keys, at airports and airfields, at military sites or prisons.
+- No job starts or ends at airports and airfields, at military sites or prisons, or on islands no road leads to (keys you have driven onto count as land). Far from everything, dispatch sends you to the nearest job.
 - **13 languages**, the same as VODKA: English, Polski (Polish), Deutsch, Español, Français, Italiano, Português (Brasil), Русский, Türkçe, العربية, 한국어, 简体中文, 繁體中文. The language follows the VODKA launcher (otherwise Windows), and you can change it in the mod's settings.
 
 ## Requirements
@@ -108,13 +110,13 @@ ViceMenu → Lua mods → ViceJobs → Settings:
 - **GPS route to the target**, **passengers as peds**, **extra pink target marker**.
 - **Stopping radius at the passenger:** 5, 7 or 10 m.
 - **Learn roads while driving:** see below.
-- **Save the nearest hospital's drop-off here:** marks your own hospital entrance (15 m radius).
+- **Save the nearest hospital's drop-off here:** marks your own hospital entrance (15 m radius); away from the hospitals it adds a new medical point (a clinic) with its own drop-off.
 
 Each job has its own page in ViceMenu → Lua mods → ViceJobs:
 
-- **Ambulance:** scene distance (from / up to), pay multiplier, spawn an ambulance, save your own hospital drop-off.
+- **Ambulance:** scene distance (from / up to), pay multiplier, spawn an ambulance (two liveries), save your own hospital drop-off.
 - **Taxi:** customer distance and fare length (from / up to), pay multiplier, fares in any ordinary car, spawn a taxi with its TAXI sign.
-- **Tow truck:** car distance (from / up to), pay multiplier, spawn a tow truck (the '80 Interstate Yankee with its hook and crane).
+- **Tow truck:** car distance (from / up to), pay multiplier, armed-owner chance, spawn a tow truck (the '80 Interstate Yankee with its hook and crane), save your own impound drop-off.
 
 ## How it finds roads and sidewalks
 

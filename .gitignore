@@ -4,3 +4,4 @@ notes.md
 bank/build/
 bank/.toolchain/
 __pycache__/
+mod/freight.txt
