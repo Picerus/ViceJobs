@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.6.1"
+local VERSION = "0.6.2"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2355,9 +2355,12 @@ local function updatePolice(p)
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, true)
     if wanted(p) then try("PLAYER::CLEAR_PLAYER_WANTED_LEVEL", p) end
     policeIgnored = true
-  elseif policeIgnored then
+  elseif policeIgnored or vh.ticks() > (FX.policeAt or 0) then
+    -- off the job: the police see the player again (every 2 s, in case the game or an old job left it on)
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, false)
+    try("PLAYER::SET_EVERYONE_IGNORE_PLAYER", p, false)
     policeIgnored = false
+    FX.policeAt = vh.ticks() + 2000
   end
 end
 
