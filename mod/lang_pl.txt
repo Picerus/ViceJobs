@@ -309,3 +309,24 @@ gravel	żwir
 a car	auto
 a motorbike	motocykl
 Trailers for cars with a hitch	Przyczepy: auta z hakiem
+Trailer body	Zabudowa naczepy
+Spawn semi-trailer behind	Spawn naczepy z tyłu
+Save trailer behind as this body	Zapisz naczepę jako tę zabudowę
+Dry van	Furgon (dry van)
+Reefer	Chłodnia
+Tanker	Cysterna
+Container	Kontener
+Flatbed	Platforma
+Car carrier	Autolaweta
+Lowboy	Niskopodwoziowa
+Logging	Do drewna
+ViceJobs: car trailers	ViceJobs: przyczepy
+Car trailers	Przyczepy do aut
+Jobs for cars with a hitch	Zlecenia dla aut z hakiem
+Does this car have a hitch?	Czy to auto ma hak?
+[ViceJobs] Get into the car first.	[ViceJobs] Najpierw wsiądź do auta.
+[ViceJobs] Hitch: %s (%d parts read)	[ViceJobs] Hak: %s (odczytano części: %d)
+[ViceJobs] Spawn a semi-trailer first (or hook one up).	[ViceJobs] Najpierw zespawnuj naczepę.
+[ViceJobs] The game gives no parts for this trailer.	[ViceJobs] Gra nie podaje części tej naczepy.
+[ViceJobs] Saved: this trailer is a %s (%d parts).	[ViceJobs] Zapisano: ta naczepa to %s (części: %d).
+[ViceJobs] New medical point saved: %s (15 m radius).	[ViceJobs] Zapisano nowy punkt medyczny: %s (promień 15 m).

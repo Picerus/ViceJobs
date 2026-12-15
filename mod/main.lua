@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.6.3"
+local VERSION = "0.6.4"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -84,7 +84,7 @@ local S = {
   truckMin = 0.5, truckMax = 6,   -- truck: the loading point, miles away (the delivery is 1-8 miles further)
   truckMult = 1,
   hitchJobs = true,               -- cars with a tow hitch get small-trailer freight
-  tractor = 1, trailer = 1,       -- Truck page: the tractor and trailer each spawn makes
+  tractor = 1, trailer = 1, body = 1,       -- Truck page: the tractor and trailer each spawn makes
   anyCar = false,                 -- taxi fares in any ordinary car      -- language: "auto" (like VODKA, else Windows) or a code from LANG.codes
 }
 
@@ -120,6 +120,7 @@ local HOSPITALS = {
   {name = "Capri Medical Center", area = "Capri", points = {{x = -6876.5, y = -123.4}}, approx = true},
 }
 local HOSPITAL_RADIUS = {game = 35, approx = 45, own = 15}
+local MEDPOINTS = {}         -- own medical points (clinics etc.) the player saved away from the hospitals
 local HOSPITAL_MAX_DISTANCE = 9000   -- dispatch takes no calls farther than this from every hospital
 
 -- Taxis: in GTA VI these are not separate models but the Stanier G2 or Minivan in their "Taxi" version (game part kits:
@@ -203,7 +204,7 @@ DATA.looks = {
     {"towtruck", 0x0BC580F5}, {"towtruck", 0x61F6022A}, {"towtruck", 0xACB622E5}, {"towtruck", 0x938581E5},   -- plain
     {"towtruck", 0xA2D2ECC9}, {"towtruck", 0xFFBA5E01}, {"towtruck", 0x471963A4}},   -- truck and two repeats left out
   -- Stanier: its taxi versions take a body that is not in the game (grey, then only wheels): taxi parts instead
-  taxi = {{"stanierg2", nil}, {"minivan", 0x1E3584FF}, {"vivanite", nil}},
+  taxi = {{"minivan", 0x1E3584FF}, {"vivanite", nil}},   -- Stanier: no taxi body or paint in this game version
 }
 
 -- Taxi settings (Taxi page): customer distance, fare length (miles) and the pay multiplier.
@@ -361,7 +362,7 @@ local function save()
   out[#out + 1] = string.format("looks=%d %d %d", S.look.amb, S.look.tow, S.look.taxi)
   out[#out + 1] = string.format("tow_opts=%g %g %g", S.towMin, S.towMax, S.towMult)
   out[#out + 1] = "armed=" .. S.armed
-  out[#out + 1] = string.format("truck_opts=%g %g %g %d %d", S.truckMin, S.truckMax, S.truckMult, S.tractor, S.trailer)
+  out[#out + 1] = string.format("truck_opts=%g %g %g %d %d %d", S.truckMin, S.truckMax, S.truckMult, S.tractor, S.trailer, S.body)
   for _, i in ipairs(sortedKeys(DATA.impoundFix)) do
     local q = DATA.impoundFix[i]
     out[#out + 1] = string.format("impound=%d %.1f %.1f %.1f", i, q.x, q.y, q.z)
@@ -372,6 +373,7 @@ local function save()
   for _, t in ipairs(Bank.list) do
     out[#out + 1] = string.format("transfer=%s %d %s %s %s", t.id, t.amount, t.target, t.state, t.info or "-")
   end
+  for _, q in ipairs(MEDPOINTS) do out[#out + 1] = string.format("medpoint=%.1f %.1f %.1f", q.x, q.y, q.z) end
   for _, i in ipairs(sortedKeys(hospFix)) do
     local p = hospFix[i]
     out[#out + 1] = string.format("hosp=%d %.1f %.1f %.1f", i, p.x, p.y, p.z)
@@ -426,7 +428,8 @@ local function load()
         S.pickMin, S.pickMax, S.tripMin, S.tripMax, S.taxiMult = a, b, c, d, m
       end
     elseif k == "truck_opts" then
-      local a, b, m, t, r = v:match("^(%S+) (%S+) (%S+) (%d+) (%d+)$")
+      local a, b, m, t, r, bd = v:match("^(%S+) (%S+) (%S+) (%d+) (%d+) ?(%d*)$")
+      S.body = math.tointeger(tonumber(bd)) or 1
       a, b, m = tonumber(a), tonumber(b), tonumber(m)
       if a and b and m and a < b and m > 0 then
         S.truckMin, S.truckMax, S.truckMult = a, b, m
@@ -454,6 +457,13 @@ local function load()
       x, y, z = tonumber(x), tonumber(y), tonumber(z)
       local i = x and y and z and hospitalNear(x, y, 600)
       if i then hospFix[i] = vec(x, y, z) end
+    elseif k == "medpoint" then
+      local x, y, z = v:match("^(%S+) (%S+) (%S+)$")
+      x, y, z = tonumber(x), tonumber(y), tonumber(z)
+      if x and y and z then
+        MEDPOINTS[#MEDPOINTS + 1] = vec(x, y, z)
+        HOSPITALS[#HOSPITALS + 1] = {name = "Medical point " .. #MEDPOINTS, area = "", own = true, points = {vec(x, y, z)}}
+      end
     elseif k == "hist" then history[#history + 1] = v
     else keep[#keep + 1] = line end
   end
@@ -576,7 +586,7 @@ local function nearestHospital(p)
   local best, bd = nil, math.huge
   for i, h in ipairs(HOSPITALS) do
     local pts = {}
-    for _, q in ipairs(h.points) do pts[#pts + 1] = {x = q.x, y = q.y, z = q.z, radius = HOSPITAL_RADIUS[h.approx and "approx" or "game"]} end
+    for _, q in ipairs(h.points) do pts[#pts + 1] = {x = q.x, y = q.y, z = q.z, radius = HOSPITAL_RADIUS[h.own and "own" or (h.approx and "approx" or "game")]} end
     if hospFix[i] then pts[#pts + 1] = {x = hospFix[i].x, y = hospFix[i].y, z = hospFix[i].z, radius = HOSPITAL_RADIUS.own} end
     for _, q in ipairs(pts) do
       local d = dist2(q, p)
@@ -1239,7 +1249,7 @@ function Scene.rearDoors(v, open)
     else try("VEHICLE::SET_VEHICLE_DOOR_SHUT", v, d, false) end
   end
 end
-Scene.REAR = {2, 3}   -- the ambulance's back doors (Diagnostics > Door test shows which door is which)
+Scene.REAR = {3}   -- tested in game: 3 is the back door   -- the ambulance's back doors (Diagnostics > Door test shows which door is which)
 function Scene.rearPoint(v) return offset(v, 0.0, -4.4, 0.0) end
 
 
@@ -1285,7 +1295,7 @@ local function jobVehicleKind(v)
   if name and name:lower():find("ambul") then return "amb" end
   if MODELS.tow[key] then return "tow" end
   if MODELS.truck[key] then return "truck" end
-  if S.hitchJobs and MODELS.car[key] and Truck.hasHitch(v) then return "truck" end
+  if S.hitchJobs and not MODELS.tow[key] and Truck.hasHitch(v) then return "truck" end
   if (taxiInfo(v)) then return "taxi" end
   if S.anyCar and MODELS.car[key] then return "taxi" end
   return nil
@@ -1326,6 +1336,9 @@ local function finish(ok, text, pay, now, endDuty)
   Scene.release(j)
   blipHide()
   gps.clear()
+  if j.ped2 and j.ped2In and not j.left and alive(j.ped2) then   -- the second patient gets out too
+    if seatedIn(j.ped2, j.veh, j.ped2In) then startLeaving(j.ped2, j.veh, j.ped2In, now, nil) else wanderOff(j.ped2) end
+  end
   if j.ped and not j.left then
     if seatedIn(j.ped, j.veh, j.seat) then startLeaving(j.ped, j.veh, j.seat, now, nil)
     else wanderOff(j.ped) end
@@ -1906,11 +1919,13 @@ end
 -- Semi-trailers (tractor units): "trailers" is the big trailer; the game picks its body (box, reefer, container...).
 -- Small trailers: cars with a tow hitch.
 DATA.cargo = {
-  {name = "general cargo", trailers = {"trailers"}, from = "warehouse,port", to = "shop,super", rate = 1.0},
-  {name = "chilled food", trailers = {"trailers"}, from = "food,farm,port", to = "super", rate = 1.2, fresh = true},
-  {name = "a container", trailers = {"trailers"}, from = "port", to = "warehouse", rate = 1.1},
-  {name = "heavy equipment", trailers = {"trailergooseneck"}, from = "heavy,port", to = "build", rate = 1.6,
-    load = {"bulldozer", "telehandler", "forklift"}},
+  {name = "general cargo", trailers = {"trailers"}, body = "Dry van", from = "warehouse,port", to = "shop,super", rate = 1.0},
+  {name = "chilled food", trailers = {"trailers"}, body = "Reefer", from = "food,farm,port", to = "super", rate = 1.2, fresh = true},
+  {name = "a container", trailers = {"trailers"}, body = "Container", from = "port", to = "warehouse", rate = 1.1},
+  {name = "fuel", trailers = {"trailers"}, body = "Tanker", need = true, from = "fuelsrc,port", to = "gas", rate = 1.3},
+  {name = "heavy equipment", trailers = {"trailers"}, body = "Flatbed", need = true, from = "heavy,port", to = "build",
+    rate = 1.6, load = {"bulldozer", "telehandler", "forklift"}},
+  {name = "new cars", trailers = {"trailers"}, body = "Car carrier", need = true, from = "port", to = "dealer", rate = 1.4},
   {light = true, name = "boxed goods", trailers = {"trailerbox"}, from = "warehouse,shop", to = "shop", rate = 0.6},
   {light = true, name = "a food stand", trailers = {"trailerfood"}, from = "food,super", to = "shop,super", rate = 0.6},
   {light = true, name = "fuel", trailers = {"trailerfuel"}, from = "fuelsrc,gas", to = "farm,build", rate = 0.8},
@@ -1920,8 +1935,12 @@ DATA.cargo = {
   {light = true, name = "a motorbike", trailers = {"trailermotorbike"}, from = "dealer", to = "dealer,shop", rate = 0.5},
 }
 DATA.tractors = {"hauler", "packer", "phantom3"}
-DATA.trailers = {"trailers", "trailergooseneck", "trailerbox", "trailerfood", "trailerfuel", "trailerjetfuel",
-  "trailertip", "trailercar", "trailerlivestock", "trailermotorbike", "trailersmall", "trailerboats1"}
+DATA.trailers = {"trailerbox", "trailerfood", "trailerfuel", "trailerjetfuel", "trailertip", "trailercar",
+  "trailerlivestock", "trailermotorbike", "trailersmall", "trailerboats1", "trailergooseneck"}   -- small: hitch
+-- US semi-trailer types. The game's one semi-trailer ("trailers") gets a random body; the player saves which part
+-- list is which body (Truck page), and the mod respawns the trailer out of sight until it has the wanted one.
+DATA.bodies = {"Dry van", "Reefer", "Tanker", "Container", "Flatbed", "Car carrier", "Lowboy", "Logging"}
+Truck.BODY = {}
 DATA.truckPay = {base = 150, perMile = 60, max = 1500, wreck = 0.80}
 DATA.truckOpt = {0.2, 0.5, 1, 2, 3, 4, 6, 8, 10, 15}
 Truck.POINTS = {}
@@ -1935,6 +1954,68 @@ function Truck.load()
       Truck.POINTS[#Truck.POINTS + 1] = {x = tonumber(x), y = tonumber(y), types = t, name = name, area = area or ""}
     end
   end
+end
+
+function Truck.loadBodies()
+  for line in (vh.read_file("trailer_bodies.txt") or ""):gmatch("[^\r\n]+") do
+    local name, list = line:match("^([^|#]+)|(.+)$")
+    if name then
+      local t = {}
+      for h in list:gmatch("%x+") do t[#t + 1] = tonumber(h, 16) end
+      if #t > 0 then Truck.BODY[name] = t end
+    end
+  end
+end
+
+function Truck.saveBodies()
+  local out = {"# ViceJobs: semi-trailer bodies saved in game (Truck page). name|part hashes"}
+  for _, name in ipairs(DATA.bodies) do
+    local t = Truck.BODY[name]
+    if t then
+      local hx = {}
+      for i, id in ipairs(t) do hx[i] = string.format("%08X", id) end
+      out[#out + 1] = name .. "|" .. table.concat(hx, ",")
+    end
+  end
+  vh.write_file("trailer_bodies.txt", table.concat(out, "\n") .. "\n")
+end
+
+function Truck.matches(t, want)
+  local ok, parts = pcall(vh.vehicle_parts, t)
+  if not ok or type(parts) ~= "table" or #parts == 0 then return nil end   -- not streamed yet
+  local has, hit = {}, 0
+  for _, id in ipairs(parts) do has[id] = true end
+  for _, id in ipairs(want) do if has[id] then hit = hit + 1 end end
+  return hit >= #want * 0.85
+end
+
+-- Respawn the trailer (out of sight) until it has the wanted body; after 12 tries the parts are added instead.
+-- F = {e, key, at, heading, want, tries, next, job, done(e)}.
+Truck.fixing = nil
+function Truck.tick(now)
+  local f = Truck.fixing
+  if not f or now < f.next then return end
+  local m = exists(f.e) and Truck.matches(f.e, f.want)
+  if m == nil and exists(f.e) and f.waits < 6 then f.waits = f.waits + 1 f.next = now + 300 return end
+  if m or f.tries >= 12 or not fxReady() then
+    if not m and exists(f.e) then for _, id in ipairs(f.want) do vh.add_part(f.e, id) end end
+    vh.log(string.format("ViceJobs: trailer body %s after %d respawns%s", f.name, f.tries, m and "" or " (parts added)"))
+    Truck.fixing = nil
+    if f.done then f.done(f.e) end
+    return
+  end
+  if exists(f.e) then Scene.drop(f.e) end
+  f.tries, f.waits, f.next = f.tries + 1, 0, now + 500
+  f.e = vh.spawn_vehicle(f.key, f.at, f.heading)
+  if f.e then try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", f.e, false, 0, false) end
+  if f.job then f.job.trailer = f.e end
+end
+
+function Truck.withBody(e, key, at, heading, name, job, done)
+  local want = name and Truck.BODY[name]
+  if not want then if done then done(e) end return end
+  Truck.fixing = {e = e, key = key, at = at, heading = heading, want = want, name = name, tries = 0, waits = 0,
+    next = vh.ticks() + 500, job = job, done = done}
 end
 
 local function hasType(pt, list)
@@ -1952,7 +2033,7 @@ function Truck.plan(p, light)
   local cargo = shuffle({table.unpack(DATA.cargo)})
   for _, widen in ipairs({1, 1.6, 3}) do
     for _, c in ipairs(cargo) do
-      if Truck.trailerKey(c) and (c.light or false) == (light or false) then
+      if Truck.trailerKey(c) and (c.light or false) == (light or false) and not (c.need and not Truck.BODY[c.body]) then
         local src = {}
         for _, pt in ipairs(Truck.POINTS) do
           local d = dist2(pt, p)
@@ -2009,16 +2090,25 @@ function Truck.spawnTrailer(j, here)
   local at, heading = Truck.curb(j.pickup.x, j.pickup.y, here.z + 1.0, j.light and 0.5 or 1.5)
   local t = Scene.vehicle({key}, at, heading)
   if not t then return false end
-  Scene.keep(j, t)
   j.trailer, j.trailerH0, j.groundUntil = t, healthOf(t), vh.ticks() + 8000
-  if j.cargo.load then   -- a machine strapped to the low-loader
-    local m = Scene.vehicle(j.cargo.load, vec(at.x, at.y, at.z + 3.0), heading)
-    if m then
-      Scene.keep(j, m)
-      try("ENTITY::ATTACH_ENTITY_TO_ENTITY", m, t, 0, vec(0.0, -1.5, 1.4), vec(0.0, 0.0, 0.0), false, false, true, false, 2)
-      j.machine = m
+  j.bodyPending = true
+  Truck.withBody(t, key, at, heading, j.cargo.body, j, function(e)
+    j.bodyPending = nil
+    if not e then return end
+    Scene.keep(j, e)
+    j.trailer, j.trailerH0, j.groundUntil = e, healthOf(e), vh.ticks() + 8000
+    j.pickSpot = posOf(e)
+    if j.cargo.load then   -- a machine strapped to the flatbed
+      local keys = {}
+      for _, n in ipairs(j.cargo.load) do keys[#keys + 1] = vh.find_model(n) end
+      local m = #keys > 0 and Scene.vehicle(keys, vec(at.x, at.y, at.z + 3.0), heading)
+      if m then
+        Scene.keep(j, m)
+        try("ENTITY::ATTACH_ENTITY_TO_ENTITY", m, e, 0, vec(0.0, -1.5, 1.4), vec(0.0, 0.0, 0.0), false, false, true, false, 2)
+        j.machine = m
+      end
     end
-  end
+  end)
   j.pickSpot = posOf(t)
   routeTo(j.pickSpot, here.z)
   vh.log(string.format("ViceJobs: trailer %s at %.1f %.1f for %s", vh.model_name(key) or "?", at.x, at.y, j.cargo.name))
@@ -2079,6 +2169,7 @@ function Truck.update(j, p, v, now, here)
       if dist2(here, j.pickup) < 230 and not Truck.spawnTrailer(j, here) then fail(L"Dispatch: the trailer is gone.", now) end
       return
     end
+    if j.bodyPending then return end
     if not exists(j.trailer) then fail(L"The trailer was destroyed.", now) return end
     if j.groundUntil and now < j.groundUntil and dist2(here, posOf(j.trailer)) < 150 and now > (j.groundAt or 0) then
       j.groundAt = now + 700   -- the ground is loaded only near the player: put the trailer on its wheels again
@@ -2354,12 +2445,15 @@ local function updatePolice(p)
   local on = (job ~= nil and (job.kind == "amb" or job.kind == "tow")) or (v and jobVehicleKind(v) == "amb")   -- always in an ambulance
   if on then
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, true)
+    try("PLAYER::SET_EVERYONE_IGNORE_PLAYER", p, true)
+    try("PLAYER::SET_MAX_WANTED_LEVEL", 0)          -- no stars at all: the player is an on-duty medic
     if wanted(p) then try("PLAYER::CLEAR_PLAYER_WANTED_LEVEL", p) end
     policeIgnored = true
   elseif policeIgnored or vh.ticks() > (FX.policeAt or 0) then
     -- off the job: the police see the player again (every 2 s, in case the game or an old job left it on)
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, false)
     try("PLAYER::SET_EVERYONE_IGNORE_PLAYER", p, false)
+    if policeIgnored then try("PLAYER::SET_MAX_WANTED_LEVEL", 5) end
     policeIgnored = false
     FX.policeAt = vh.ticks() + 2000
   end
@@ -2694,7 +2788,13 @@ function UI.fixHospital()
   if not p then return end
   local here = posOf(vehicleOf(p) or p)
   local h, d = nearestHospital(here)
-  if d > 600 then say(string.format(L"[ViceJobs] No hospital is closer than 600 m (nearest: %s).", h.name)) return end
+  if d > 600 then   -- a clinic or another medical point: a new drop-off of its own
+    MEDPOINTS[#MEDPOINTS + 1] = vec(here.x, here.y, here.z)
+    HOSPITALS[#HOSPITALS + 1] = {name = "Medical point " .. #MEDPOINTS, area = "", own = true, points = {vec(here.x, here.y, here.z)}}
+    save()
+    say(string.format(L"[ViceJobs] New medical point saved: %s (15 m radius).", "Medical point " .. #MEDPOINTS))
+    return
+  end
   hospFix[h.index] = vec(here.x, here.y, here.z)
   save()
   say(string.format(L"[ViceJobs] Drop-off saved: %s (15 m radius).", h.name))
@@ -2715,21 +2815,48 @@ function UI.fixImpound()
 end
 
 -- Truck page: a tractor in front of the player (and into it), or a trailer 11 m behind the player's vehicle.
-function UI.spawnTruck(trailer)
+function UI.spawnTruck(what)
   local p = me()
   if not p then return end
   local v = vehicleOf(p)
-  local name = trailer and DATA.trailers[S.trailer] or DATA.tractors[S.tractor]
-  local key = name and (trailer and MODELS.trailer[name] or vh.find_model(name))
+  local name = (what == "small" and DATA.trailers[S.trailer]) or (what == "semi" and "trailers") or DATA.tractors[S.tractor]
+  local key = name and (MODELS.trailer[name] or vh.find_model(name))
   if not key then say(L"[ViceJobs] ViceMenu does not know this vehicle.") return end
-  if not trailer and v then say(L"[ViceJobs] Get out of the vehicle first.") return end
+  if what == "tractor" and v then say(L"[ViceJobs] Get out of the vehicle first.") return end
   local heading = (try("ENTITY::GET_ENTITY_HEADING", v or p) or 0.0) * math.pi / 180
-  local at = trailer and offset(v or p, 0.0, v and -11.0 or 8.0, 0.8) or offset(p, 0.0, 6.0, 0.5)
+  local back = what == "semi" and -13.0 or -8.0
+  local at = what ~= "tractor" and offset(v or p, 0.0, v and back or 8.0, 0.8) or offset(p, 0.0, 6.0, 0.5)
   local e = vh.spawn_vehicle(key, at, heading)
   if not e then say(L"[ViceJobs] The game did not create the vehicle (details in ViceHook.log).") return end
   try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", e, false, 0, false)
-  if trailer then Truck.lastTrailer = e else try("PED::SET_PED_INTO_VEHICLE", p, e, -1) end
+  if what == "tractor" then try("PED::SET_PED_INTO_VEHICLE", p, e, -1) else Truck.lastTrailer = e end
+  if what == "semi" then
+    Truck.withBody(e, key, at, heading, DATA.bodies[S.body], nil, function(t) Truck.lastTrailer = t end)
+  end
   vh.log(string.format("ViceJobs: spawned %s", name))
+end
+
+function UI.saveBody()
+  local t = Truck.lastTrailer
+  local name = DATA.bodies[S.body]
+  if not (t and exists(t)) then say(L"[ViceJobs] Spawn a semi-trailer first (or hook one up).") return end
+  local ok, parts = pcall(vh.vehicle_parts, t)
+  if not ok or type(parts) ~= "table" or #parts == 0 then say(L"[ViceJobs] The game gives no parts for this trailer.") return end
+  Truck.BODY[name] = parts
+  Truck.saveBodies()
+  vh.log(string.format("ViceJobs: trailer body %s saved, %d parts", name, #parts))
+  say(string.format(L"[ViceJobs] Saved: this trailer is a %s (%d parts).", L(name), #parts))
+  if build then build() end
+end
+
+function UI.hook()
+  local p = me()
+  if not Truck.hookNearest(p and vehicleOf(p)) then say(L"[ViceJobs] No trailer within 18 m.") end
+end
+
+function UI.unhook()
+  local p = me()
+  if not Truck.unhook(p and vehicleOf(p)) then say(L"[ViceJobs] No trailer to unhook.") end
 end
 
 function UI.vehicleReport()
@@ -2840,6 +2967,7 @@ build = function()
   UI.main:link(L"Taxi", UI.taxi)
   UI.main:link(L"Tow truck", UI.tow)
   UI.main:link(L"Truck (preview)", UI.truck)
+  UI.main:link(L"Car trailers", UI.trail)
   UI.main:link(L"Settings", UI.set)
   UI.main:link(L"Recent jobs", UI.hist)
   UI.main:link(L"Diagnostics", UI.diag)
@@ -2882,20 +3010,30 @@ build = function()
   range(UI.truck, L"Loading from", L"Loading up to", DATA.truckOpt, "truckMin", "truckMax")
   mult(UI.truck, "truckMult")
   UI.truck:choice(L"Tractor", DATA.tractors, math.min(S.tractor, #DATA.tractors), function(i) S.tractor = i save() end)
-  UI.truck:action(L"Spawn tractor", function() UI.spawnTruck(false) end)
-  UI.truck:choice(L"Trailer", DATA.trailers, math.min(S.trailer, #DATA.trailers), function(i) S.trailer = i save() end)
-  UI.truck:action(L"Spawn trailer behind", function() UI.spawnTruck(true) end)
-  UI.truck:action(L"Hook up the trailer", function()
-    local p = me()
-    if not Truck.hookNearest(p and vehicleOf(p)) then say(L"[ViceJobs] No trailer within 18 m.") end
-  end)
-  UI.truck:action(L"Unhook the trailer", function()
-    local p = me()
-    if not Truck.unhook(p and vehicleOf(p)) then say(L"[ViceJobs] No trailer to unhook.") end
-  end)
-  UI.truck:toggle(L"Trailers for cars with a hitch", S.hitchJobs, function(on) S.hitchJobs = on save() end)
+  UI.truck:action(L"Spawn tractor", function() UI.spawnTruck("tractor") end)
+  local bodies = {}
+  for i, n in ipairs(DATA.bodies) do bodies[i] = L(n) .. (Truck.BODY[n] and " ✓" or "") end
+  UI.truck:choice(L"Trailer body", bodies, math.min(S.body, #bodies), function(i) S.body = i save() end)
+  UI.truck:action(L"Spawn semi-trailer behind", function() UI.spawnTruck("semi") end)
+  UI.truck:action(L"Save trailer behind as this body", UI.saveBody)
+  UI.truck:action(L"Hook up the trailer", UI.hook)
+  UI.truck:action(L"Unhook the trailer", UI.unhook)
   UI.truck:info(string.format(L"Freight points: %d", #Truck.POINTS))
   UI.truck:info(L"Honk in the tractor for cargo")
+
+  UI.trail:clear()
+  UI.trail:toggle(L"Jobs for cars with a hitch", S.hitchJobs, function(on) S.hitchJobs = on hold.kindVeh = nil save() end)
+  UI.trail:choice(L"Trailer", DATA.trailers, math.min(S.trailer, #DATA.trailers), function(i) S.trailer = i save() end)
+  UI.trail:action(L"Spawn trailer behind", function() UI.spawnTruck("small") end)
+  UI.trail:action(L"Hook up the trailer", UI.hook)
+  UI.trail:action(L"Unhook the trailer", UI.unhook)
+  UI.trail:action(L"Does this car have a hitch?", function()
+    local p = me()
+    local v = p and vehicleOf(p)
+    if not v then say(L"[ViceJobs] Get into the car first.") return end
+    local ok, parts = pcall(vh.vehicle_parts, v)
+    say(string.format(L"[ViceJobs] Hitch: %s (%d parts read)", Truck.hasHitch(v) and L"yes" or L"no", ok and type(parts) == "table" and #parts or 0))
+  end)
   UI.tow:info(string.format(L"Up to $%d, $0 at 80%% damage", round(300 * S.towMult)))
 
   UI.set:clear()
@@ -3027,6 +3165,7 @@ local function frame(now)
   updatePolice(p)
   updateWantedNotice(now, p, v, isDriver)
   UI.lookStep(now)
+  Truck.tick(now)
   Scene.cleanup(now, posOf(v or p))
   FX.fuel(now, v, isDriver)
   updateLeaving(now)
@@ -3077,6 +3216,7 @@ local function init()
   loadPlaces()
   NOGO.load()
   Truck.load()
+  Truck.loadBodies()
   loadRoads()
   blipRestore()
   if Bank.legacy then
@@ -3092,6 +3232,7 @@ local function init()
   UI.tow = guard(vh.page(L"ViceJobs: tow truck"))
   UI.diag = guard(vh.page(L"ViceJobs: diagnostics"))
   UI.truck = guard(vh.page(L"ViceJobs: truck"))
+  UI.trail = guard(vh.page(L"ViceJobs: car trailers"))
   setHornKey(S.hornKey)
   for _, name in ipairs(PED_NAMES) do
     local ok, key, kind = pcall(vh.find_model, name)
