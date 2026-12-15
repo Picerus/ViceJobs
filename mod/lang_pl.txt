@@ -330,3 +330,4 @@ Does this car have a hitch?	Czy to auto ma hak?
 [ViceJobs] The game gives no parts for this trailer.	[ViceJobs] Gra nie podaje części tej naczepy.
 [ViceJobs] Saved: this trailer is a %s (%d parts).	[ViceJobs] Zapisano: ta naczepa to %s (części: %d).
 [ViceJobs] New medical point saved: %s (15 m radius).	[ViceJobs] Zapisano nowy punkt medyczny: %s (promień 15 m).
+building materials	materiały budowlane

@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.6.4"
+local VERSION = "0.6.5"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -1728,9 +1728,7 @@ Tow.PARK = {"park", "garage", "gas", "station", "market", "store", "shop", "mote
   "condo", "house", "plaza", "mall", "center", "diner", "bar", "restaurant", "dealership"}
 
 function Tow.spot(from)
-  for _, r in ipairs({{S.towMin * MILE, S.towMax * MILE}, {S.towMin * MILE * 0.7, S.towMax * MILE * 1.3}}) do
-    local roads, places = ring(from, r[1], r[2], true)
-    local t = choose(roads, places, function(c)
+  local function ok(c)
       local _, ld = Tow.impound(c)
       if ld < 800 then return false end   -- a tow worth the name
       if c.road then return true end
@@ -1738,10 +1736,19 @@ function Tow.spot(from)
       local n = c.name:lower()
       for _, w in ipairs(Tow.PARK) do if n:find(w, 1, true) then return true end end
       return false
-    end, 0.5)
+  end
+  for _, r in ipairs({{S.towMin * MILE, S.towMax * MILE}, {S.towMin * MILE * 0.7, S.towMax * MILE * 1.3}}) do
+    local roads, places = ring(from, r[1], r[2], true)
+    local t = choose(roads, places, ok, 0.5)
     if t then return t end
   end
-  return nil
+  -- nothing in range (an island, the countryside): one of the nearest cars anywhere on the map
+  local roads, places = ring(from, 150, 60 * MILE, true)
+  local all = {}
+  for _, c in ipairs(roads) do if ok(c) then all[#all + 1] = c end end
+  for _, c in ipairs(places) do if ok(c) then all[#all + 1] = c end end
+  table.sort(all, function(a, b) return dist2(a, from) < dist2(b, from) end)
+  return all[math.random(1, math.min(5, #all))] or nil
 end
 
 function Tow.impound(p)
@@ -1919,10 +1926,11 @@ end
 -- Semi-trailers (tractor units): "trailers" is the big trailer; the game picks its body (box, reefer, container...).
 -- Small trailers: cars with a tow hitch.
 DATA.cargo = {
-  {name = "general cargo", trailers = {"trailers"}, body = "Dry van", from = "warehouse,port", to = "shop,super", rate = 1.0},
-  {name = "chilled food", trailers = {"trailers"}, body = "Reefer", from = "food,farm,port", to = "super", rate = 1.2, fresh = true},
+  {name = "general cargo", trailers = {"trailers"}, body = "Container", from = "warehouse,port", to = "shop,super", rate = 1.0},
+  {name = "chilled food", trailers = {"trailers"}, body = "Container", from = "food,farm,port", to = "super", rate = 1.2, fresh = true},
   {name = "a container", trailers = {"trailers"}, body = "Container", from = "port", to = "warehouse", rate = 1.1},
-  {name = "fuel", trailers = {"trailers"}, body = "Tanker", need = true, from = "fuelsrc,port", to = "gas", rate = 1.3},
+  {name = "building materials", trailers = {"trailers"}, body = "Flatbed", need = true, from = "heavy,warehouse,port",
+    to = "build", rate = 1.2},
   {name = "heavy equipment", trailers = {"trailers"}, body = "Flatbed", need = true, from = "heavy,port", to = "build",
     rate = 1.6, load = {"bulldozer", "telehandler", "forklift"}},
   {name = "new cars", trailers = {"trailers"}, body = "Car carrier", need = true, from = "port", to = "dealer", rate = 1.4},
@@ -1939,7 +1947,8 @@ DATA.trailers = {"trailerbox", "trailerfood", "trailerfuel", "trailerjetfuel", "
   "trailerlivestock", "trailermotorbike", "trailersmall", "trailerboats1", "trailergooseneck"}   -- small: hitch
 -- US semi-trailer types. The game's one semi-trailer ("trailers") gets a random body; the player saves which part
 -- list is which body (Truck page), and the mod respawns the trailer out of sight until it has the wanted one.
-DATA.bodies = {"Dry van", "Reefer", "Tanker", "Container", "Flatbed", "Car carrier", "Lowboy", "Logging"}
+DATA.bodies = {"Container", "Flatbed", "Dry van", "Reefer", "Tanker", "Car carrier", "Lowboy", "Logging"}   -- tested: the game gives
+-- the semi-trailer only a container or a flatbed body
 Truck.BODY = {}
 DATA.truckPay = {base = 150, perMile = 60, max = 1500, wreck = 0.80}
 DATA.truckOpt = {0.2, 0.5, 1, 2, 3, 4, 6, 8, 10, 15}
@@ -2031,7 +2040,7 @@ end
 -- Cargo, loading point (truckMin-truckMax miles from the truck), delivery (1-8 miles from the loading point).
 function Truck.plan(p, light)
   local cargo = shuffle({table.unpack(DATA.cargo)})
-  for _, widen in ipairs({1, 1.6, 3}) do
+  for _, widen in ipairs({1, 1.6, 3, 40}) do
     for _, c in ipairs(cargo) do
       if Truck.trailerKey(c) and (c.light or false) == (light or false) and not (c.need and not Truck.BODY[c.body]) then
         local src = {}
@@ -2040,11 +2049,15 @@ function Truck.plan(p, light)
           if hasType(pt, c.from) and d >= S.truckMin * MILE / widen and d <= S.truckMax * MILE * widen
               and not NOGO.has(pt.x, pt.y) then src[#src + 1] = pt end
         end
+        if widen > 3 then   -- far from everything: the nearest loading points first
+          table.sort(src, function(a, b) return dist2(a, p) < dist2(b, p) end)
+          for i = 6, #src do src[i] = nil end
+        end
         for _, from in ipairs(shuffle(src)) do
           local dst = {}
           for _, pt in ipairs(Truck.POINTS) do
             local d = dist2(pt, from)
-            if pt ~= from and hasType(pt, c.to) and d >= 800 and d <= 8 * MILE * widen and not NOGO.has(pt.x, pt.y) then
+            if pt ~= from and hasType(pt, c.to) and d >= 800 and d <= 8 * MILE * math.min(widen, 3) and not NOGO.has(pt.x, pt.y) then
               dst[#dst + 1] = pt
             end
           end

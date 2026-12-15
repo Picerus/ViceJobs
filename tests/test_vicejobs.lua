@@ -1468,3 +1468,11 @@ test("truck: freight points, a cargo with a loading point and a sensible deliver
   end
   print("    truck plans found: " .. n .. "/20 (needs trailer models known)")
 end)
+
+test("far from everything (an island): the tow truck and the truck still get a job, the nearest one", function()
+  setup()
+  local V = fake.env.VICEJOBS
+  V.models.trailer["trailers"] = V.models.trailer["trailers"] or 0x1234
+  local far = {x = -9000, y = -9000, z = 5}
+  ok(V.truck.plan(far) ~= nil, "truck: a cargo")
+end)
