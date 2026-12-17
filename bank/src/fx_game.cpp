@@ -275,7 +275,8 @@ void startSpeech(int seat, const std::string& mood, uint64_t now) {
     if (!v.valid()) return;
     Ent ped = pedInSeat(v, seat);
     if (!exists(ped)) return;
-    std::vector<std::string> list = vjfx::moodContexts(mood);
+    // "ctx:NAME": one context by name (the passenger chat test tries the game's line names one by one)
+    std::vector<std::string> list = mood.rfind("ctx:", 0) == 0 ? std::vector<std::string>{mood.substr(4)} : vjfx::moodContexts(mood);
     if (list.empty()) return;
     auto known = g_spoke.find(mood);
     if (known != g_spoke.end()) {  // the one that played before, first; the rest after, shifted for variety

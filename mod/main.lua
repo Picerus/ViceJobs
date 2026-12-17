@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.5"
+local VERSION = "0.8.0-fire.6"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2493,6 +2493,33 @@ function FIRE.livery(step)
   say(string.format("[ViceJobs] Livery %d/%d (0x%08X)%s", FIRE.liv, #FIRE.LIVERIES, id, ok and "" or ": refused"))
 end
 
+-- Passenger chat test (taxi): line names from GTA V and RDR2 for small talk and rants, tried one at a time on the
+-- passenger. The game speaks only the ones its voices have; the log says "accepted" or "refused", the ear says the rest.
+FIRE.CHAT = {"CHAT_STATE", "CHAT_RESP", "CHAT_ACROSS_STREET_STATE", "CHAT_ACROSS_STREET_RESP", "GENERIC_HOWS_IT_GOING",
+  "PED_RANT_01", "PED_RANT", "PED_RANT_RESP", "RANT", "CONSPIRACY", "CONSPIRACY_RANT", "CONSPIRACY_THEORY",
+  "PREACHER", "SMALL_TALK", "CHAT", "TALK", "TAXI_CHAT", "PASSENGER_CHAT", "PHONE_CONV1_CHAT1", "PHONE_CONV1_CHAT2",
+  "PHONE_CONV1_CHAT3", "PHONE_CONV2_CHAT1", "PHONE_CONV3_CHAT1", "PHONE_CONV4_CHAT1", "KIFFLOM_GREET", "MONOLOGUE",
+  "RAMBLE", "GENERIC_DRUNK", "DRUNK", "STORY", "COMMENT", "OBSERVATION", "SHOCKED_TALK", "GENERIC_SHOCKED_MED",
+  "GENERIC_INSULT_MED", "GENERIC_WHATEVER", "GENERIC_FUCK_YOU", "SOLICIT", "BLOCKED_GENERIC", "CHAT_ANTI", "RAMBLE_ALIENS",
+  "TAXI_PASSENGER_CHAT", "TAXI_SMALL_TALK", "INTERACT_CHAT", "ANTAGONIZE", "DEFUSE", "GREET_RESPONSE", "ARGUE"}
+function FIRE.chatTest(step)
+  local p = me()
+  local v = p and vehicleOf(p)
+  local seat = job and job.kind == "taxi" and job.seat
+  if not seat and v then
+    for s = 0, 3 do
+      local q = native("VEHICLE::GET_PED_IN_VEHICLE_SEAT", v, s)
+      if q and q ~= p and exists(q) then seat = s break end
+    end
+  end
+  if not seat then say("[ViceJobs] A passenger in your car is needed (a taxi fare).") return end
+  FIRE.chat = ((FIRE.chat or 0) + step - 1) % #FIRE.CHAT + 1
+  local name = FIRE.CHAT[FIRE.chat]
+  fxSend("speak " .. seat .. " ctx:" .. name)
+  vh.log(string.format("ViceJobs chat test %d/%d: %s (seat %d)", FIRE.chat, #FIRE.CHAT, name, seat))
+  say(string.format("[ViceJobs] Chat test %d/%d: %s", FIRE.chat, #FIRE.CHAT, name))
+end
+
 function FIRE.cat()
   local p = me()
   if not p then return end
@@ -3380,6 +3407,8 @@ build = function()
   UI.diag:clear()
   UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
   UI.diag:action("Fire test: save this truck's look", FIRE.saveLook)
+  UI.diag:action("Passenger chat test: next line", function() FIRE.chatTest(1) end)
+  UI.diag:action("Passenger chat test: same again", function() FIRE.chatTest(0) end)
   UI.diag:action("Fire test: start a fire ahead", FIRE.testFire)
   UI.diag:action("Fire test: crew out to the fire", FIRE.crewOut)
   UI.diag:action("Fire test: spawn a cat", FIRE.cat)
