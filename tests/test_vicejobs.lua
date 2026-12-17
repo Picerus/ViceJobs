@@ -1528,3 +1528,15 @@ test("taxi: a group of three gets in and out together, and pays more", function(
   eq(j.phase, "to_drop", "all inside")
   ok(j.extra and #j.extra == 2, "two more passengers")
 end)
+
+test("taxi: a quiet area where recent fares used the spots up still gets a customer", function()
+  setup()
+  local v = inTaxi()
+  for _ = 1, 6 do
+    local j = callIn()
+    ok(j ~= nil, "a customer")
+    fake.env.VICEJOBS.remember(j.pickup)
+    fake.select("ViceJobs", "Stop jobs")
+    run(3000)
+  end
+end)

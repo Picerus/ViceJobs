@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.10"
+local VERSION = "0.8.0-fire.11"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -960,17 +960,17 @@ local function nearFastRoad(x, y, within)
 end
 
 -- Points in the ring [minD, maxD] from FROM: learned roads and map places. noFast: no highways.
-local function ring(from, minD, maxD, noFast)
+local function ring(from, minD, maxD, noFast, anyRecent)
   local roads, places = {}, {}
   for _, r in ipairs(ROADS) do
     local d = dist2(r, from)
-    if d >= minD and d <= maxD and not wasRecent(r) and not (noFast and r.fast) and not NOGO.has(r.x, r.y) then
+    if d >= minD and d <= maxD and (anyRecent or not wasRecent(r)) and not (noFast and r.fast) and not NOGO.has(r.x, r.y) then
       roads[#roads + 1] = {x = r.x, y = r.y, z = r.z, cx = r.cx, cy = r.cy, road = true, d = d}
     end
   end
   for _, p in ipairs(PLACES) do
     local d = dist2(p, from)
-    if d >= minD and d <= maxD and not wasRecent(p) and not NOGO.has(p.x, p.y) and not (noFast and nearFastRoad(p.x, p.y, 60)) then
+    if d >= minD and d <= maxD and (anyRecent or not wasRecent(p)) and not NOGO.has(p.x, p.y) and not (noFast and nearFastRoad(p.x, p.y, 60)) then
       places[#places + 1] = {x = p.x, y = p.y, name = p.name, area = p.area, road = false, d = d}
     end
   end
@@ -998,8 +998,8 @@ end
 
 local function chooseScene(from)
   local lo, hi = S.ambMin * MILE, S.ambMax * MILE
-  for _, r in ipairs({{lo, hi}, {lo * 0.7, hi * 1.4}, {math.min(150, lo), hi * 2}}) do
-    local roads, places = ring(from, r[1], r[2], true)
+  for _, r in ipairs({{lo, hi}, {lo * 0.7, hi * 1.4}, {math.min(150, lo), hi * 2}, {150, hi * 2, true}}) do
+    local roads, places = ring(from, r[1], r[2], true, r[3])
     local scene = choose(roads, places, function(t)
       local _, hd = nearestHospital(t)
       return hd >= 400 and hd <= HOSPITAL_MAX_DISTANCE and (t.road or #ROADS < 300 or nearestRoad(t.x, t.y, 60) ~= nil)
@@ -1012,8 +1012,10 @@ end
 -- Taxi customer: S.pickMin-S.pickMax miles from the taxi (0.1-0.8 by default), never by a highway.
 local function chooseFare(from)
   local lo, hi = S.pickMin * MILE, math.max(S.pickMax * MILE - 60, S.pickMin * MILE + 100)
-  for _, r in ipairs({{lo, hi}, {math.min(150, lo), hi * 1.3}}) do  -- 60 m margin for moving onto the road
-    local roads, places = ring(from, r[1], r[2], true)
+  -- the last two passes: a quiet area where the last fares used up the spots near by (recent ones are skipped
+  -- first), then farther out: a customer is always found where the map has roads
+  for _, r in ipairs({{lo, hi}, {math.min(150, lo), hi * 1.3}, {150, hi * 1.3, true}, {150, 3 * MILE, true}, {150, 8 * MILE, true}}) do
+    local roads, places = ring(from, r[1], r[2], true, r[3])
     local t = choose(roads, places, function(c) return c.road or #ROADS < 300 or nearestRoad(c.x, c.y, 60) ~= nil end, 0.5)
     if t then return t end
   end
@@ -1525,7 +1527,8 @@ local function boarded(j, now)
       (string.format(L"%.1f mi", j.tripStraight / MILE):gsub("(%d)%.(%d)", LANG.code == "en" and "%1.%2" or "%1,%2"))), nil, 5000)
     speak(j.seat, "greet")
     sound("start")
-    j.thief = not j.cat and Scene.ODDS.thief > 0 and math.random() < Scene.ODDS.thief
+    j.thief = not j.cat and (Scene.FORCE == "thief" or (Scene.ODDS.thief > 0 and math.random() < Scene.ODDS.thief))
+    if Scene.FORCE == "thief" then Scene.FORCE = nil end
   else
     j.deadline = nil
     j.decayAfter = now + (j.estDrop * 1.6 + 30) * 1000
@@ -1642,6 +1645,8 @@ Scene.ODDS = {two = 0.20, three = 0.10, cat = 0.02, thief = 0.03}   -- tests set
 function Scene.group(j, spot, heading, vp)
   local r = (Scene.ODDS.two + Scene.ODDS.three > 0) and math.random() or 1
   local n = r < Scene.ODDS.three and 2 or (r < Scene.ODDS.three + Scene.ODDS.two and 1 or 0)
+  if Scene.FORCE == "two" then n = 1 elseif Scene.FORCE == "three" then n = 2 end
+  if Scene.FORCE == "two" or Scene.FORCE == "three" then Scene.FORCE = nil end
   j.extra = {}
   for i = 1, n do
     local side = i == 1 and 1.0 or -1.0
@@ -1659,7 +1664,9 @@ end
 Scene.CAT = 0xE69175F200B551C1    -- crm_cat_shorthairamerican_m_00 (the game's key, as FIRE.key gives it)
 Scene.LADY = 0x99EA21C3B0BE2844   -- a_f_o_aa_genpopretireecasual_mixed_mixed_mid_00
 function Scene.catLady(j, spot, heading)
-  if Scene.ODDS.cat <= 0 or math.random() >= Scene.ODDS.cat then return nil end
+  local forced = Scene.FORCE == "cat"
+  if forced then Scene.FORCE = nil end
+  if not forced and (Scene.ODDS.cat <= 0 or math.random() >= Scene.ODDS.cat) then return nil end
   local lady = vh.spawn_ped(Scene.LADY, spot, heading)
   if not lady then return nil end
   setupPed(lady)
@@ -1761,7 +1768,9 @@ end
 
 function Scene.groupIn(j)
   local n = 0
-  for _, e in ipairs(j.extra or {}) do if e.seat then n = n + 1 end end
+  for _, e in ipairs(j.extra or {}) do
+    if alive(e.ped) and try("PED::IS_PED_IN_VEHICLE", e.ped, j.veh, false, false, false) == true then n = n + 1 end
+  end
   return n
 end
 
@@ -1816,6 +1825,10 @@ local function complete(j, now)
     local pay, parts = taxiPay(j, now)
     local why = parts.share < 1 and string.format(L"collisions: pay %d%%", round(parts.share * 100))
       or (parts.tip > 0 and (L"tip " .. money(parts.tip)) or L"no tip")
+    if (j.groupPaid or 0) > 0 then
+      why = why .. string.format(L", %d passengers: +%d%%", j.groupPaid + 1, j.groupPaid * 30)
+    end
+    vh.log(string.format("ViceJobs: fare %d passenger(s)", (j.groupPaid or 0) + 1))
     show("done", L"FARE COMPLETE", "+" .. money(pay), why, 7000)
     sound("done")
     finish(true, L"Fare: " .. describe(j.dest), pay, now)
@@ -3638,6 +3651,10 @@ build = function()
   UI.diag:clear()
   UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
   UI.diag:action("Fire test: save this truck's look", FIRE.saveLook)
+  UI.diag:choice("Next taxi fare", {"normal", "group of 2", "group of 3", "old lady with a cat", "thief"}, 1, function(i)
+    Scene.FORCE = ({nil, "two", "three", "cat", "thief"})[i]
+    say("[ViceJobs] Next fare: " .. ({"normal", "a group of 2", "a group of 3", "an old lady with a cat", "a thief"})[i])
+  end)
   UI.diag:action("Passenger chat test: next line", function() FIRE.chatTest(1) end)
   UI.diag:action("Passenger chat test: same again", function() FIRE.chatTest(0) end)
   UI.diag:action("Fire test: start a fire ahead", FIRE.testFire)
@@ -3837,4 +3854,4 @@ VICEJOBS = {joaat = joaat, money = money, distText = distText,
   ambulancePay = ambulancePay, taxiPay = taxiPay, job = function() return job end, places = PLACES, roads = ROADS,
   hospitals = HOSPITALS, pool = pool, settings = S, stats = stats, roadCheck = roadCheck, bank = Bank, gps = gps,
   taxiInfo = taxiInfo, nearestHospital = nearestHospital, duty = function() return duty end, fx = FX, pedKeys = pedKeys,
-  nogo = NOGO, truck = Truck, fire = FIRE, models = MODELS, impounds = DATA.impounds, scene = Scene}
+  nogo = NOGO, truck = Truck, fire = FIRE, remember = remember, models = MODELS, impounds = DATA.impounds, scene = Scene}

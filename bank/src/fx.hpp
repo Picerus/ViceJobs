@@ -302,6 +302,24 @@ inline std::vector<uint8_t> makeSound(const std::string& name) {
     } else if (name == "ring") {  // an emergency call: a hi-lo alert (two-tone, as fire sirens go), twice, then a pulse
         for (int i = 0; i < 4; ++i) y.tone(i * 0.28, 0.26, (i & 1) ? 740 : 980, 0.22f, 0.02, true);
         for (int i = 0; i < 3; ++i) y.tone(1.18 + i * 0.12, 0.07, 1480, 0.16f, 0.01, true);
+    } else if (name == "ring1") {  // dispatch tones: three rising alert beeps, twice (a pager / station alert)
+        for (int r = 0; r < 2; ++r)
+            for (int i = 0; i < 3; ++i) y.tone(r * 0.9 + i * 0.22, 0.18, 880 + i * 220, 0.22f, 0.03, true);
+    } else if (name == "ring2") {  // European hi-lo siren, slow: four long notes
+        for (int i = 0; i < 4; ++i) y.tone(i * 0.42, 0.40, (i & 1) ? 660 : 880, 0.22f, 0.03);
+    } else if (name == "ring3") {  // fire station bell: fast strikes of a bright bell
+        for (int i = 0; i < 12; ++i) {
+            y.tone(i * 0.11, 0.30, 1568, 0.16f, 0.25);
+            y.tone(i * 0.11, 0.30, 2349, 0.08f, 0.20);
+        }
+    } else if (name == "ring4") {  // radio alert: squelch, a long rising tone and two pips
+        y.hiss(0.00, 0.12, 0.30f);
+        for (int i = 0; i < 16; ++i) y.tone(0.14 + i * 0.04, 0.045, 600 + i * 45, 0.20f, 0.005);
+        y.tone(0.86, 0.10, 1320, 0.22f, 0.02, true);
+        y.tone(1.02, 0.10, 1320, 0.22f, 0.02, true);
+    } else if (name == "ring5") {  // phone trill with an urgent edge: a warble that climbs, twice
+        for (int r = 0; r < 2; ++r)
+            for (int i = 0; i < 12; ++i) y.tone(r * 0.7 + i * 0.04, 0.04, ((i & 1) ? 1200 : 960) + i * 20, 0.16f, 0.005, true);
     } else if (name == "pickup") {  // the call is taken: a soft click and a low tone
         y.tone(0.00, 0.02, 1600, 0.18f, 0.006, true);
         y.tone(0.04, 0.12, 520, 0.20f, 0.08);
