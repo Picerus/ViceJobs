@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.12"
+local VERSION = "0.8.0-fire.13"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -1016,8 +1016,25 @@ local function chooseFare(from)
   -- first), then farther out: a customer is always found where the map has roads
   for _, r in ipairs({{lo, hi}, {math.min(150, lo), hi * 1.3}, {150, hi * 1.3, true}, {150, 3 * MILE, true}, {150, 8 * MILE, true}}) do
     local roads, places = ring(from, r[1], r[2], true, r[3])
-    local t = choose(roads, places, function(c) return c.road or #ROADS < 300 or nearestRoad(c.x, c.y, 60) ~= nil end, 0.5)
-    if t then return t end
+    local function okSpot(c) return c.road or #ROADS < 300 or nearestRoad(c.x, c.y, 60) ~= nil end
+    if r[3] then   -- spots used lately are allowed now: the one farthest from all of them, so it is not the same corner
+      local best, bd = nil, -1
+      for _, list in ipairs({roads, places}) do
+        for i = 1, math.min(#list, 60) do
+          local c = list[i]
+          if okSpot(c) then
+            local m = math.huge
+            for _, q in ipairs(recent) do m = math.min(m, dist2(q, c)) end
+            m = m + math.random() * 60
+            if m > bd then best, bd = c, m end
+          end
+        end
+      end
+      if best then return best end
+    else
+      local t = choose(roads, places, okSpot, 0.5)
+      if t then return t end
+    end
   end
   return nil
 end
@@ -1493,13 +1510,18 @@ local function preparePassenger(j, v)
   vh.log(string.format("ViceJobs: customer spot %.1f %.1f %.1f (%s)", spot.x, spot.y, spot.z,
     paved and "sidewalk from the game" or "beside the road"))
   j.pickSpot = {x = spot.x, y = spot.y, z = spot.z}
+  remember(j.pickSpot)   -- where the customer really stands (the game's sidewalk), not only the spot asked for
   routeTo(j.pickSpot, vp.z)
   local heading = math.atan(j.pickup.y - spot.y, j.pickup.x - spot.x) - math.pi / 2  -- facing the road
   local ped = acquirePed(spot, heading, vp)
   if not ped then j.virtual = true return end
   j.ped = ped
   try("TASK::TASK_STAND_STILL", ped, 600000)
-  if j.kind == "taxi" then Scene.group(j, spot, heading, vp) end
+  if j.kind == "taxi" then
+    j.thief = Scene.FORCE == "thief" or (Scene.ODDS.thief > 0 and math.random() < Scene.ODDS.thief)
+    if Scene.FORCE == "thief" then Scene.FORCE, Scene.FORCE_I = nil, 1 end
+    Scene.group(j, spot, heading, vp)
+  end
   if j.kind == "amb" then
     Scene.limp(ped)
     if not roadScene then
@@ -1529,8 +1551,7 @@ local function boarded(j, now)
       (string.format(L"%.1f mi", j.tripStraight / MILE):gsub("(%d)%.(%d)", LANG.code == "en" and "%1.%2" or "%1,%2"))), nil, 5000)
     speak(j.seat, "greet")
     sound("start")
-    j.thief = (Scene.FORCE == "thief" or (Scene.ODDS.thief > 0 and math.random() < Scene.ODDS.thief))
-    if Scene.FORCE == "thief" then Scene.FORCE, Scene.FORCE_I = nil, 1 end
+
   else
     j.deadline = nil
     j.decayAfter = now + (j.estDrop * 1.6 + 30) * 1000
@@ -1562,6 +1583,10 @@ local function updateBoarding(j, v, now)
   if j.seat then
     local at = seatOf(j.ped, v, j.seat)
     if at then j.seat = at boarded(j, now) return end
+  end
+  if not j.enterAt and j.thief and j.kind == "taxi" then   -- an ambush: the "fare" goes for the driver
+    Scene.steal(j, now)
+    return
   end
   if not j.enterAt then
     j.seat = freeSeat(v, j.kind == "amb" and {1, 2, 0} or {2, 1, 0})   -- ambulance: at the back (rear doors)
@@ -1672,11 +1697,15 @@ end
 function Scene.steal(j, now)
   j.stealAt = now
   j.phase = "theft"
-  native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", j.ped, false, false)
-  native("ENTITY::SET_ENTITY_COORDS", j.ped, offset(j.veh, -1.6, 0.4, 0.0), false, false, false, false, -1.0)
   try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.ped, true)
-  try("TASK::TASK_ENTER_VEHICLE", j.ped, j.veh, 10000, -1, 2.0, 9)   -- run, jack the driver
-  show("status", L"The fare is trying to steal your taxi!", nil, nil, 4000)
+  try("TASK::TASK_ENTER_VEHICLE", j.ped, j.veh, 10000, -1, 2.0, 9)   -- runs to the driver's door to drag you out
+  for _, e in ipairs(j.extra or {}) do   -- the others are in on it: they block the way
+    if alive(e.ped) then try("TASK::TASK_COMBAT_PED", e.ped, me(), 0, 16, 60000, 0) end
+  end
+  j.extra = nil
+  gps.clear()
+  blipHide()
+  show("fail", L"AMBUSH!", L"The fare is a carjacker: drive off or fight back!", nil, 5000)
   sound("status")
   vh.log("ViceJobs: the fare goes for the driver's seat")
 end
@@ -1692,10 +1721,11 @@ function Scene.theft(j, now)
     finish(false, L"Your taxi was stolen by the fare.", 0, now, true)
     return true
   end
-  if now - j.stealAt > 25000 then
+  local gone = dist2(posOf(j.veh), posOf(j.ped)) > 40
+  if gone or now - j.stealAt > 25000 then
     wanderOff(j.ped)
-    show("fail", L"NO FARE", L"The fare tried to steal your taxi.", nil, 6000)
-    finish(false, L"The fare tried to steal your taxi.", 0, now)
+    show("done", L"AMBUSH ESCAPED", L"You kept your taxi. No fare.", nil, 6000)
+    finish(false, L"A carjacker posed as a fare. You kept your taxi.", 0, now)
     return true
   end
   return false
@@ -1706,9 +1736,12 @@ function Scene.boardGroup(j, v, now)
     if not e.seat and not e.gone then
       if not alive(e.ped) then e.gone = true
       elseif not e.walk and (j.enterAt or j.phase == "to_drop") then
-        local seat = freeSeat(v, {1, 2, 0})
-        if seat == j.seat then seat = nil end
-        for _, o in ipairs(j.extra) do if o.want == seat then seat = nil end end
+        local seat
+        for _, s2 in ipairs({1, 2, 0}) do
+          local taken = s2 == j.seat or not native("VEHICLE::IS_VEHICLE_SEAT_FREE", v, s2)
+          for _, o in ipairs(j.extra) do if o.want == s2 then taken = true end end
+          if not taken then seat = s2 break end
+        end
         if not seat then wanderOff(e.ped) e.gone = true
         else
           e.want, e.walk = seat, now
@@ -1758,10 +1791,6 @@ local function arrive(j, now)
       end
       j.shutAt = now + 2500
     else
-      if j.thief then   -- the fare goes for the driver's seat instead of the door
-        Scene.steal(j, now)
-        return
-      end
       j.groupPaid = Scene.groupIn(j)
       startLeaving(j.ped, j.veh, j.seat, now, to)
       Scene.groupOut(j, now, to)
@@ -3257,14 +3286,14 @@ function UI.look(v, what)
   UI.pendingLook = {v = v, id = l[2], at = vh.ticks() + 400}
 end
 
--- The game's factory paints (Kerosene vehicle_parts.txt "Factory Paint N", 52): one at random on a spawned taxi;
--- a paint the model does not take is refused, then the next one is tried.
-UI.PAINTS = (function(t) for h in ("088E5EE5 0DACC1F7 117DC31C 1605B65B 16085408 2276EB8B 239355E0 2457CC45 292A74B5 29D0509F 2D5300B4 2DEF39FA 344DFA2A 35D2A0E0 3BA063AD 3E9E98E5 3ED3B249 556E5FFD 5A7252F4 60B74BBD 61D8376E 6B41DA18 741CBC01 7B0D3ED8 7D72166D 7DAF0CCB 82B443E2 853BD58F 88026F18 8B2C4317 8E7EE26B 9912D374 A12E16A8 A2B83AB4 A48B385E AA74B459 AED10A5C AF1CB339 B6D241F0 BD3EC594 C5D2A747 D4DC001A D739CFBD D76A6D0F DAAF98CA DAF2E6FB E6985F15 E9273EBC EADAF03B F3538189 F672466B FA530F2B"):gmatch("%x+") do t[#t + 1] = tonumber(h, 16) end return t end)({})
+-- A random body colour on a spawned taxi (one in twelve keeps the factory white).
+UI.PAINTS = {0x1E999670, 0xBD7415B9, 0x05F909B9, 0x635D3720, 0xAD4290F0, 0x61474F9A, 0xB0682DDC, 0xBFA83E59,
+  0xF2E0D1BB, 0x157F8FF3, 0xC2526BAE}   -- ViceMenu's Looks > Paint 1 colours (seen to change the body paint in game)
 function UI.paintStep(now)
   local pa = UI.paintAt
   if not pa or now < pa.at then return end
   UI.paintAt = nil
-  if not exists(pa.v) then return end
+  if not exists(pa.v) or math.random(12) == 1 then return end
   for _, id in ipairs(shuffle({table.unpack(UI.PAINTS)})) do
     if vh.add_part(pa.v, id) then vh.log(string.format("ViceJobs: taxi paint 0x%08X", id)) return end
   end

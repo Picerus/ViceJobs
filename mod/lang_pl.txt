@@ -338,3 +338,8 @@ The fare drove off with your taxi.	Pasażer odjechał twoją taksówką.
 Your taxi was stolen by the fare.	Pasażer ukradł ci taksówkę.
 NO FARE	BEZ ZAPŁATY
 The fare tried to steal your taxi.	Pasażer próbował ukraść ci taksówkę.
+AMBUSH!	ZASADZKA!
+The fare is a carjacker: drive off or fight back!	To złodziej aut: odjedź albo się broń!
+AMBUSH ESCAPED	UCIECZKA Z ZASADZKI
+You kept your taxi. No fare.	Taksówka ocalała. Bez zapłaty.
+A carjacker posed as a fare. You kept your taxi.	Złodziej udawał klienta. Taksówka ocalała.

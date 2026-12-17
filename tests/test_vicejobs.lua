@@ -1540,3 +1540,16 @@ test("taxi: a quiet area where recent fares used the spots up still gets a custo
     run(3000)
   end
 end)
+
+test("taxi: a thief ambushes at the pickup, not at the destination", function()
+  setup()
+  fake.env.VICEJOBS.scene.FORCE = "thief"
+  local v = inTaxi()
+  local j = callIn()
+  plugin()
+  run(1200)
+  approach(v, j, 3)
+  run(3000)
+  eq(j.phase, "theft", "the fare goes for the driver at the pickup")
+  ok(shown("AMBUSH!"), "ambush message")
+end)
