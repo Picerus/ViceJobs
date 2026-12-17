@@ -550,9 +550,6 @@ void drawStatus(const Shown& s, uint64_t now) {
     drawText(text.c_str(), 0.5f, y + 0.01f, 0.026f, withAlpha(titleColor("status"), a), 1);
 }
 
-// An incoming call as the game shows one (seen in game): a dark see-through card low on the right, the caller's
-// picture on the left with a small green handset badge, the name in white and "Incoming Call.." under it, and the
-// key hint in a small box left of the card.
 // A rectangle with rounded corners, from stacked strips (the overlay draws rectangles only).
 void drawRound(float x, float y, float w, float h, float r, uint32_t c) {
     const int steps = 5;
@@ -566,14 +563,18 @@ void drawRound(float x, float y, float w, float h, float r, uint32_t c) {
     }
 }
 
-// An upward arrow from strips: the game's key hint.
+// An upward arrow, as the game's key icon: a tall, narrow head and a thin shaft. Widths are corrected for the
+// screen's shape (16:9), so it is not squashed.
 void drawUpArrow(float cx, float y, float size, uint32_t c) {
-    const int rows = 5;
+    const float ax = 9.f / 16.f;              // x units per y unit on a 16:9 screen
+    const int rows = 10;
+    const float head = size * 0.55f, rowH = head / rows;
     for (int i = 0; i < rows; ++i) {
-        const float w = size * 0.9f * float(i + 1) / rows;
-        drawRect(cx - w / 2, y + i * size * 0.09f, w, size * 0.09f, c);
+        const float w = size * 0.85f * ax * float(i + 1) / rows;
+        drawRect(cx - w / 2, y + i * rowH, w, rowH * 1.05f, c);
     }
-    drawRect(cx - size * 0.14f, y + rows * size * 0.09f, size * 0.28f, size * 0.45f, c);
+    const float sw = size * 0.22f * ax;
+    drawRect(cx - sw / 2, y + head - rowH * 0.2f, sw, size * 0.45f, c);
 }
 
 // An incoming call as the game shows one (seen in game): a see-through dark card with round corners low on the

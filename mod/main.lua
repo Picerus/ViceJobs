@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.8"
+local VERSION = "0.8.0-fire.9"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2306,6 +2306,8 @@ FIRE.TRUCKS = {"firetruk2", "firetruk", "firetruck", "firetruk1", "firetruk3", "
   "firetrukladder", "ladder", "aerial", "towerladder", "brushtruck", "firetanker", "fdladder", "fdtruck", "pumper"}
 FIRE.CREW = {"s_m_x_kc_firefighteruniform_00", "s_m_x_lc_firefighteruniform_00", "s_f_x_kc_firefighteruniform_00",
   "s_f_x_lc_firefighteruniform_00", "s_f_x_mc_firefighteruniform_00", "s_f_x_vd_firefighteruniform_00"}
+FIRE.CREW_M = {"s_m_x_kc_firefighteruniform_00", "s_m_x_lc_firefighteruniform_00", "s_m_x_lx_firefighteruniform_00",
+  "s_m_x_mc_firefighteruniform_00", "s_m_x_vd_firefighteruniform_00"}
 FIRE.CATS = {"crm_cat_domestic_m_00", "crm_cat_shorthairamerican_m_00", "crm_cat_feral_m_00"}
 
 function FIRE.exists(name, ped)
@@ -2365,12 +2367,11 @@ function FIRE.spawnTruck()
   if FIRE.look then FIRE.lookAt = {v = v, at = vh.ticks() + 800} end
   local n = 0
   FIRE.crew = {}
-  -- 2 to 5 firefighters, as many as the truck has seats for
-  local seats = math.tointeger(try("VEHICLE::GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS", v) or 3) or 3
-  local want = math.min(math.random(2, 5), math.max(2, seats))
-  for seat = 0, want - 1 do
-    local list = FIRE.CREW
-    local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, 3.2, 3.0 - seat * 1.8, 0.0), heading)
+  -- two firefighters, one each side of the truck (male models: the hose scenarios are male ones)
+  for seat = 0, 1 do
+    local list = FIRE.CREW_M
+    local side = seat == 0 and 3.2 or -3.2
+    local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, side, 1.0, 0.0), heading)
     if ped then
       setupPed(ped)   -- as taxi customers: visible, solid, a mission ped the game does not clear away at once
       showPed(ped)
@@ -2496,8 +2497,10 @@ function FIRE.tick(now)
         else
           local dx, dy = t.face.x - t.to.x, t.face.y - t.to.y
           try("TASK::CLEAR_PED_TASKS", t.ped, true, false)   -- as Kerosene plays a scenario
-          try("ENTITY::SET_ENTITY_HEADING", t.ped, (math.deg(math.atan(dy, dx)) - 90.0) % 360)
-          try("TASK::TASK_START_SCENARIO_IN_PLACE_HASH", t.ped, t.role.scenario, -1, false, 0, -1.0, false)
+          local hd = (math.deg(math.atan(dy, dx)) - 90.0) % 360
+          try("ENTITY::SET_ENTITY_HEADING", t.ped, hd)
+          -- Kerosene's "At Your Position" way: the scenario at the ped's own spot and heading
+          try("TASK::TASK_START_SCENARIO_AT_POSITION", t.ped, t.role.scenario, posOf(t.ped), hd, -1, false, true, 0, -1.0, false)
           showPed(t.ped)
           vh.log(string.format("ViceJobs fire: crew job 0x%08X", t.role.scenario))
         end
