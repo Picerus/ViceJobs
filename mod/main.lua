@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.2"
+local VERSION = "0.8.0-fire.3"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2360,16 +2360,18 @@ function FIRE.spawnTruck()
   try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", v, false, 0, false)
   try("ENTITY::SET_ENTITY_VISIBLE", v, true)
   try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
-  if name == "firetruk2" then   -- the Pumper kit (Kerosene vehicle_parts.txt: K|firetruk2|E61037DC|Pumper|C924537C)
-    UI.pendingLook = {v = v, kit = {0xE61037DC, 0xC924537C}, at = vh.ticks() + 600}
+  if name == "firetruk2" then   -- the Pumper's livery: its version (Kerosene vehicle_parts.txt: K|firetruk2|E61037DC|Pumper|C924537C)
+    UI.pendingLook = {v = v, id = 0xC924537C, at = vh.ticks() + 400}
   end
   local n = 0
   for seat = 0, 2 do
-    local list = (FIRE.crewOk and #FIRE.crewOk > 0) and FIRE.crewOk or FIRE.CREW
-    local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, 2.5, 0.0, 0.0), heading)
+    local list = FIRE.CREW
+    local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, 3.2, 2.0 - seat * 2.2, 0.0), heading)
     if ped then
       try("ENTITY::SET_ENTITY_VISIBLE", ped, true)   -- the game's async create leaves new peds invisible (Kerosene)
-      try("PED::SET_PED_INTO_VEHICLE", ped, v, seat)
+      try("TASK::TASK_ENTER_VEHICLE", ped, v, 20000, seat, 1.0, 1)   -- they walk to the truck and get in
+      FIRE.later = FIRE.later or {}
+      FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 15000, ped = ped, seatIn = seat, veh = v}
       try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", ped, true)
       n = n + 1
       FIRE.crew = FIRE.crew or {}
@@ -2400,7 +2402,9 @@ function FIRE.tick(now)
     local t = FIRE.later[i]
     if now >= t.at then
       table.remove(FIRE.later, i)
-      if exists(t.ped) then
+      if exists(t.ped) and t.seatIn then   -- not in after 15 s: put in
+        if try("PED::IS_PED_IN_VEHICLE", t.ped, t.veh, false, false, false) ~= true then try("PED::SET_PED_INTO_VEHICLE", t.ped, t.veh, t.seatIn) end
+      elseif exists(t.ped) then
         try("TASK::TASK_GO_TO_COORD_ANY_MEANS", t.ped, t.to, 2.0, nil, false, 0, -1.0)
       end
     end
@@ -2426,17 +2430,24 @@ function FIRE.tick(now)
   end
 end
 
+-- Three ways to make a fire, side by side, so the test shows which one the game draws: left a script fire, in the
+-- middle a molotov-type explosion, right a car set on fire.
 function FIRE.testFire()
   local p = me()
   if not p then return end
-  local base = offset(vehicleOf(p) or p, 0.0, 15.0, 0.0)
-  local n = 0
-  for i = 1, 4 do
-    local at = vec(base.x + (i - 2.5) * 2.0, base.y + (i % 2) * 2.0, base.z)
-    if try("FIRE::START_SCRIPT_FIRE", at, 25.0, 0, 1.0, 0) then n = n + 1 end   -- as Kerosene's fire gun
+  local src = vehicleOf(p) or p
+  local left, mid, right = offset(src, -6.0, 15.0, 0.0), offset(src, 0.0, 15.0, 0.0), offset(src, 6.0, 15.0, 0.0)
+  local a = try("FIRE::START_SCRIPT_FIRE", left, 25.0, 0, 1.0, 0)
+  try("FIRE::ADD_EXPLOSION", mid, 3, 1.0, true, false, 0.0)
+  local car = Scene.vehicle(MODELS.carList, right, 0.0)
+  if car then
+    try("ENTITY::SET_ENTITY_VISIBLE", car, true)
+    try("VEHICLE::SET_VEHICLE_ENGINE_HEALTH", car, -1.0)
+    try("FIRE::START_ENTITY_FIRE", car, 1.0, 0, 0)
   end
-  FIRE.fireAt, FIRE.fireN, FIRE.fireCheck = base, nil, 0
-  vh.log("ViceJobs fire: test fires started " .. n)
+  FIRE.fireAt, FIRE.fireN, FIRE.fireCheck = mid, nil, 0
+  vh.log(string.format("ViceJobs fire: script fire %s, explosion, burning car %s", tostring(a), car and "yes" or "no"))
+  say("[ViceJobs] Left: script fire. Middle: molotov. Right: burning car.")
 end
 
 function FIRE.cat()
@@ -2452,7 +2463,7 @@ end
 function FIRE.phoneTest()
   FIRE.seq = (FIRE.seq or 0) + 1
   FIRE.call = {seq = FIRE.seq}
-  fxSend(string.format("phone %d 20000|Fire Dispatch|House fire|Little Haiti, 1.2 mi", FIRE.seq))
+  fxSend(string.format("phone %d 20000|Fire Dispatch|Incoming call", FIRE.seq))
 end
 
 local function updateJob(now, p, v, isDriver)
@@ -3324,7 +3335,6 @@ build = function()
   end
 
   UI.diag:clear()
-  UI.diag:action("Fire test: check models", FIRE.check)
   UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
   UI.diag:action("Fire test: start a fire ahead", FIRE.testFire)
   UI.diag:action("Fire test: crew out to the fire", FIRE.crewOut)

@@ -310,8 +310,8 @@ void tickSpeech(uint64_t now) {
 
 void onKey(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL, BOOL isUpNow) {
     if (int(key) == g_hornVk) g_keyDown = !isUpNow;
-    if (key == 'Y') g_keyY = !isUpNow;
-    if (key == VK_BACK) g_keyNo = !isUpNow;   // Backspace declines (N is the default horn)
+    if (key == VK_UP) g_keyY = !isUpNow;     // as the game takes a call: up answers, down declines
+    if (key == VK_DOWN) g_keyNo = !isUpNow;
 }
 
 void play(const std::string& name);
@@ -548,29 +548,26 @@ void drawStatus(const Shown& s, uint64_t now) {
     drawText(text.c_str(), 0.5f, y + 0.01f, 0.026f, withAlpha(titleColor("status"), a), 1);
 }
 
-// A phone in the lower right corner: the caller, the call's text, and the keys.
+// An incoming call as the game shows one: a white card in the lower right corner, the caller's name, "Incoming
+// call", and a green handset with the answer key under it.
 void drawPhone(uint64_t now) {
     if (!g_phoneStart) return;
     const float t = float(now - g_phoneStart);
-    const float a = t < 250 ? t / 250.f : 1.f;
-    const float x = 0.80f, y = 0.50f + (t < 250 ? (1.f - a) * 0.08f : 0.f), w = 0.15f, h = 0.34f;
-    drawRect(x - 0.004f, y - 0.006f, w + 0.008f, h + 0.012f, withAlpha(0x1A1A1AFF, 0.95f * a));   // the case
-    drawRect(x, y, w, h, withAlpha(0x0E1620FF, 0.96f * a));                                      // the screen
-    drawRect(x + w * 0.38f, y + 0.008f, w * 0.24f, 0.006f, withAlpha(0x000000FF, a));            // the notch
-    const bool pulse = (now / 450) % 2 == 0;
-    drawText("INCOMING CALL", x + w / 2, y + 0.03f, 0.020f, withAlpha(pulse ? 0xFF5A4AFF : 0xC04038FF, a), 1);
-    drawRect(x + w / 2 - 0.022f, y + 0.065f, 0.044f, 0.07f, withAlpha(0xC0392BFF, a));            // the caller's badge
-    drawText("FD", x + w / 2, y + 0.082f, 0.030f, withAlpha(0xFFFFFFFF, a), 1);
-    drawText(g_phone.caller.c_str(), x + w / 2, y + 0.145f, 0.022f, withAlpha(0xF2F2F2FF, a), 1);
-    float ly = y + 0.18f;
-    for (const std::string& l : g_phone.lines) {
-        drawText(l.c_str(), x + w / 2, ly, 0.017f, withAlpha(0xB8C4D0FF, a), 1);
-        ly += 0.026f;
-    }
-    drawRect(x + 0.01f, y + h - 0.06f, w / 2 - 0.015f, 0.045f, withAlpha(0x27AE60FF, a));
-    drawRect(x + w / 2 + 0.005f, y + h - 0.06f, w / 2 - 0.015f, 0.045f, withAlpha(0xC0392BFF, a));
-    drawText("Y  Answer", x + w / 4 + 0.002f, y + h - 0.05f, 0.016f, withAlpha(0xFFFFFFFF, a), 1);
-    drawText("Bksp  No", x + w * 3 / 4 - 0.002f, y + h - 0.05f, 0.016f, withAlpha(0xFFFFFFFF, a), 1);
+    const float a = t < 200 ? t / 200.f : 1.f;
+    const float w = 0.20f, h = 0.085f, x = 0.975f - w, y = 0.84f + (t < 200 ? (1.f - a) * 0.03f : 0.f);
+    drawRect(x + 0.003f, y + 0.005f, w, h, withAlpha(0x000000FF, 0.25f * a));      // a soft shadow
+    drawRect(x, y, w, h, withAlpha(0xFFFFFFFF, 0.97f * a));                         // the card
+    // the green handset: a circle-ish badge with the receiver drawn from three bars
+    const float bx = x + 0.012f, by = y + 0.017f, bs = 0.05f;
+    const bool pulse = (now / 500) % 2 == 0;
+    drawRect(bx, by, bs * 0.62f, bs, withAlpha(pulse ? 0x2ECC71FF : 0x27AE60FF, a));
+    drawRect(bx + 0.006f, by + 0.034f, 0.019f, 0.007f, withAlpha(0xFFFFFFFF, a));   // receiver bar
+    drawRect(bx + 0.004f, by + 0.024f, 0.005f, 0.014f, withAlpha(0xFFFFFFFF, a));   // ear piece
+    drawRect(bx + 0.022f, by + 0.024f, 0.005f, 0.014f, withAlpha(0xFFFFFFFF, a));   // mouth piece
+    drawText(g_phone.caller.c_str(), x + 0.05f, y + 0.012f, 0.024f, withAlpha(0x111111FF, a), 0);
+    drawText(g_phone.lines.empty() ? "Incoming call" : g_phone.lines[0].c_str(), x + 0.05f, y + 0.040f, 0.018f,
+             withAlpha(0x555555FF, a), 0);
+    drawText("[UP] Answer   [DOWN] Decline", x + 0.05f, y + 0.062f, 0.015f, withAlpha(0x27AE60FF, a), 0);
 }
 
 void draw(uint64_t now) {
