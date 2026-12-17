@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.7"
+local VERSION = "0.8.0-fire.8"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2394,11 +2394,12 @@ FIRE.ROLES = {
   {scenario = 0x15354050, near = "fire"},    -- Stand Hose Driveway
   {scenario = 0xF71F5EFF, near = "fire"},    -- Stand Hose Lawn
   {scenario = 0xD5BA327D, near = "truck"},   -- Stand Clipboard Inventory
-  {scenario = 0x0A7E6674, near = "fire"},    -- Kneel
   {scenario = 0x797321EB, near = "cordon"},  -- Police Guard
 }
 
 function FIRE.crewOut()
+  if FIRE.out then say("[ViceJobs] The crew is already out.") return end
+  FIRE.out = true
   local p = me()
   local fire = FIRE.fireAt or (p and offset(p, 0.0, 14.0, 0.0))
   local truck = FIRE.truck and exists(FIRE.truck) and posOf(FIRE.truck) or fire
@@ -2420,6 +2421,7 @@ end
 
 -- Fire out or test over: the crew stops, walks back and gets in.
 function FIRE.packUp()
+  FIRE.out = nil
   for i, ped in ipairs(FIRE.crew or {}) do
     if exists(ped) and FIRE.truck and exists(FIRE.truck) then
       try("TASK::CLEAR_PED_TASKS", ped, true, false)
@@ -2493,8 +2495,10 @@ function FIRE.tick(now)
           FIRE.later[#FIRE.later + 1] = t
         else
           local dx, dy = t.face.x - t.to.x, t.face.y - t.to.y
+          try("TASK::CLEAR_PED_TASKS", t.ped, true, false)   -- as Kerosene plays a scenario
           try("ENTITY::SET_ENTITY_HEADING", t.ped, (math.deg(math.atan(dy, dx)) - 90.0) % 360)
-          try("TASK::TASK_START_SCENARIO_IN_PLACE_HASH", t.ped, t.role.scenario, -1, true, 0, -1.0, false)
+          try("TASK::TASK_START_SCENARIO_IN_PLACE_HASH", t.ped, t.role.scenario, -1, false, 0, -1.0, false)
+          showPed(t.ped)
           vh.log(string.format("ViceJobs fire: crew job 0x%08X", t.role.scenario))
         end
       end
