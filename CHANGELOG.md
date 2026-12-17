@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- Fixed: after "Reload Lua mods" during a game, banners, sounds and payouts' messages could stop until a restart
+  (the plugin still waited for numbers from the session before). The plugin now notices when ViceJobs starts its
+  numbers over.
+
 ## 0.7.1
 
 - Fixed: after a long game session, the next one showed no banners and played no sounds (ViceJobs numbered its
