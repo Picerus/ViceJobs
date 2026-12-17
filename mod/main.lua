@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.6"
+local VERSION = "0.8.0-fire.7"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2364,9 +2364,13 @@ function FIRE.spawnTruck()
   -- (UI is declared further down: this code must not use it; 0.8.0-fire.2..4 stopped here, before the crew.)
   if FIRE.look then FIRE.lookAt = {v = v, at = vh.ticks() + 800} end
   local n = 0
-  for seat = 0, 2 do
+  FIRE.crew = {}
+  -- 2 to 5 firefighters, as many as the truck has seats for
+  local seats = math.tointeger(try("VEHICLE::GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS", v) or 3) or 3
+  local want = math.min(math.random(2, 5), math.max(2, seats))
+  for seat = 0, want - 1 do
     local list = FIRE.CREW
-    local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, 3.2, 2.0 - seat * 2.2, 0.0), heading)
+    local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, 3.2, 3.0 - seat * 1.8, 0.0), heading)
     if ped then
       setupPed(ped)   -- as taxi customers: visible, solid, a mission ped the game does not clear away at once
       showPed(ped)
@@ -2375,25 +2379,52 @@ function FIRE.spawnTruck()
       FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 15000, ped = ped, seatIn = seat, veh = v}
       try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", ped, true)
       n = n + 1
-      FIRE.crew = FIRE.crew or {}
       FIRE.crew[#FIRE.crew + 1] = ped
     end
   end
   local ok, parts = pcall(vh.vehicle_parts, v)
   vh.log(string.format("ViceJobs fire: spawned %s, crew %d (walking in), %d parts", name, n, ok and type(parts) == "table" and #parts or -1))
   FIRE.truck = v
+  FIRE.talkAt = vh.ticks() + 20000
 end
 
--- The crew gets out and walks to the fire, back in when the test ends.
+-- Crew jobs at a fire (scenario hashes from Kerosene's list of the game's scenarios): two hose the fire, one keeps
+-- the clipboard by the truck, one kneels by the fire (checking someone), one keeps people back.
+FIRE.ROLES = {
+  {scenario = 0x15354050, near = "fire"},    -- Stand Hose Driveway
+  {scenario = 0xF71F5EFF, near = "fire"},    -- Stand Hose Lawn
+  {scenario = 0xD5BA327D, near = "truck"},   -- Stand Clipboard Inventory
+  {scenario = 0x0A7E6674, near = "fire"},    -- Kneel
+  {scenario = 0x797321EB, near = "cordon"},  -- Police Guard
+}
+
 function FIRE.crewOut()
   local p = me()
-  local at = FIRE.fireAt or (p and offset(p, 0.0, 12.0, 0.0))
+  local fire = FIRE.fireAt or (p and offset(p, 0.0, 14.0, 0.0))
+  local truck = FIRE.truck and exists(FIRE.truck) and posOf(FIRE.truck) or fire
   for i, ped in ipairs(FIRE.crew or {}) do
     if exists(ped) then
       try("TASK::TASK_LEAVE_VEHICLE", ped, FIRE.truck, 0, nil, 0, 0)
+      local role = FIRE.ROLES[(i - 1) % #FIRE.ROLES + 1]
+      local base = role.near == "truck" and truck or fire
+      local side = (i % 2 == 0) and 1 or -1
+      local dist = role.near == "fire" and 6.0 or (role.near == "cordon" and 12.0 or 3.0)
+      local ang = (i * 1.3) + side
+      local to = vec(base.x + math.cos(ang) * dist, base.y + math.sin(ang) * dist, base.z)
       FIRE.later = FIRE.later or {}
-      FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 1800 + i * 300, ped = ped,
-        to = vec(at.x + (i - 2) * 2.5, at.y - 4, at.z)}
+      FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 1500 + i * 400, ped = ped, to = to, role = role, face = fire}
+    end
+  end
+  fxSend("speak 0 shout")   -- one of them calls out (the plugin speaks for seat 0 while it is still in)
+end
+
+-- Fire out or test over: the crew stops, walks back and gets in.
+function FIRE.packUp()
+  for i, ped in ipairs(FIRE.crew or {}) do
+    if exists(ped) and FIRE.truck and exists(FIRE.truck) then
+      try("TASK::CLEAR_PED_TASKS", ped, true, false)
+      FIRE.later = FIRE.later or {}
+      FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 800 + i * 500, ped = ped, seatIn = i - 1, veh = FIRE.truck, enter = true}
     end
   end
 end
@@ -2420,6 +2451,22 @@ function FIRE.saveLook()
 end
 
 function FIRE.tick(now)
+  -- the crew talks now and then on the way (lines the game has for them)
+  if FIRE.talkAt and now >= FIRE.talkAt and FIRE.truck and exists(FIRE.truck) then
+    FIRE.talkAt = now + math.random(25000, 50000)
+    local p = me()
+    if p and vehicleOf(p) == FIRE.truck then
+      local seat = math.random(0, math.max(0, #(FIRE.crew or {}) - 1))
+      fxSend("speak " .. seat .. " " .. pick({"greet", "chat", "thanks"}))
+    end
+  end
+  -- a fire truck the game made, without a saved look yet: keep its look (livery and stickers) for ours
+  if not FIRE.look and now >= (FIRE.lookCheck or 0) then
+    FIRE.lookCheck = now + 3000
+    local p = me()
+    local v = p and vehicleOf(p)
+    if v and v ~= FIRE.truck and vh.model_key(v) == FIRE.key("firetruk2") then FIRE.saveLook() end
+  end
   local la = FIRE.lookAt
   if la and now >= la.at then
     FIRE.lookAt = nil
@@ -2431,10 +2478,25 @@ function FIRE.tick(now)
     local t = FIRE.later[i]
     if now >= t.at then
       table.remove(FIRE.later, i)
-      if exists(t.ped) and t.seatIn then   -- not in after 15 s: put in
+      if exists(t.ped) and t.enter then   -- pack up: walk back and get in (put in after 15 s)
+        try("TASK::TASK_ENTER_VEHICLE", t.ped, t.veh, 20000, t.seatIn, 1.0, 1)
+        FIRE.later[#FIRE.later + 1] = {at = now + 15000, ped = t.ped, seatIn = t.seatIn, veh = t.veh}
+      elseif exists(t.ped) and t.seatIn then   -- not in after 15 s: put in
         if try("PED::IS_PED_IN_VEHICLE", t.ped, t.veh, false, false, false) ~= true then try("PED::SET_PED_INTO_VEHICLE", t.ped, t.veh, t.seatIn) end
-      elseif exists(t.ped) then
+      elseif exists(t.ped) and t.role and not t.walked then   -- run to the spot, then the job
         try("TASK::TASK_GO_TO_COORD_ANY_MEANS", t.ped, t.to, 2.0, nil, false, 0, -1.0)
+        t.walked, t.at = true, now + 2000
+        FIRE.later[#FIRE.later + 1] = t
+      elseif exists(t.ped) and t.role then
+        if dist2(posOf(t.ped), t.to) > 2.5 and now - (t.since or now) < 12000 then
+          t.since, t.at = t.since or now, now + 1000
+          FIRE.later[#FIRE.later + 1] = t
+        else
+          local dx, dy = t.face.x - t.to.x, t.face.y - t.to.y
+          try("ENTITY::SET_ENTITY_HEADING", t.ped, (math.deg(math.atan(dy, dx)) - 90.0) % 360)
+          try("TASK::TASK_START_SCENARIO_IN_PLACE_HASH", t.ped, t.role.scenario, -1, true, 0, -1.0, false)
+          vh.log(string.format("ViceJobs fire: crew job 0x%08X", t.role.scenario))
+        end
       end
     end
   end
@@ -2445,7 +2507,7 @@ function FIRE.tick(now)
       FIRE.fireN = n
       vh.log("ViceJobs fire: fires left " .. tostring(n))
       show("status", "Fires left: " .. tostring(n), nil, nil, 2500)
-      if n == 0 then FIRE.fireAt = nil show("done", "FIRE OUT", "Test", nil, 4000) end
+      if n == 0 then FIRE.fireAt = nil show("done", "FIRE OUT", "Test", nil, 4000) FIRE.packUp() end
     end
   end
   if FIRE.call and FIRE.call.seq then   -- the answer from the plugin's phone

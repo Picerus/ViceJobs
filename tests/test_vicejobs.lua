@@ -1507,5 +1507,5 @@ test("fire: the test truck spawns with its crew (no error before the crew)", fun
   local before = #fake.spawned
   local okRun, err = pcall(F.spawnTruck)
   ok(okRun, "no error: " .. tostring(err))
-  ok(#fake.spawned - before >= 4, "truck and 3 firefighters: " .. (#fake.spawned - before))
+  ok(#fake.spawned - before >= 3, "truck and 2 to 5 firefighters: " .. (#fake.spawned - before))
 end)

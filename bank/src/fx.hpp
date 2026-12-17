@@ -334,6 +334,8 @@ inline std::vector<std::string> moodContexts(const std::string& mood) {
                 "GENERIC_SHOCKED_HIGH"};
     if (mood == "thanks") return {"THANKS_FRIENDLY", "THANKS_COMPLIMENT", "GOODBYE_RESPONSE", "GREET_FRIENDLY"};
     if (mood == "greet") return {"GREET_FRIENDLY", "GENERIC_GREET", "GREET_SHOUTED"};
+    if (mood == "chat") return {"GENERIC_HOWS_IT_GOING", "GREET_FRIENDLY", "THANKS_FRIENDLY", "GENERIC_GREET"};
+    if (mood == "shout") return {"GREET_SHOUTED", "GENERIC_SHOCKED_HIGH", "GENERIC_SHOCKED"};
     return {};
 }
 

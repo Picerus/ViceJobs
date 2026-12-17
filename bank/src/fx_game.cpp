@@ -264,17 +264,18 @@ struct Speech {
     uint64_t checkAt = 0;
     std::string mood;
     bool active = false;
+    uint64_t started = 0;
 };
 Speech g_speech;
 std::vector<Ent> g_deletes;  // run from the frame loop when in game
 std::map<std::string, std::string> g_spoke;  // mood -> context that played (tried first next time)
 
 void startSpeech(int seat, const std::string& mood, uint64_t now) {
-    if (g_speech.active) return;
+    if (g_speech.active && now - g_speech.started < 6000) { log("speech: %s skipped, another line is on", mood.c_str()); return; }
     Ent v = playerVehicle();
-    if (!v.valid()) return;
+    if (!v.valid()) { log("speech: %s skipped, the player is in no vehicle", mood.c_str()); return; }
     Ent ped = pedInSeat(v, seat);
-    if (!exists(ped)) return;
+    if (!exists(ped)) { log("speech: %s skipped, nobody in seat %d", mood.c_str(), seat); return; }
     // "ctx:NAME": one context by name (the passenger chat test tries the game's line names one by one)
     std::vector<std::string> list = mood.rfind("ctx:", 0) == 0 ? std::vector<std::string>{mood.substr(4)} : vjfx::moodContexts(mood);
     if (list.empty()) return;
@@ -284,7 +285,7 @@ void startSpeech(int seat, const std::string& mood, uint64_t now) {
         for (auto& c : list) if (c != known->second) l.push_back(c);
         list = l;
     }
-    g_speech = {ped, list, 0, now, mood, true};
+    g_speech = {ped, list, 0, now, mood, true, now};
 }
 
 void tickSpeech(uint64_t now) {
@@ -552,30 +553,52 @@ void drawStatus(const Shown& s, uint64_t now) {
 // An incoming call as the game shows one (seen in game): a dark see-through card low on the right, the caller's
 // picture on the left with a small green handset badge, the name in white and "Incoming Call.." under it, and the
 // key hint in a small box left of the card.
+// A rectangle with rounded corners, from stacked strips (the overlay draws rectangles only).
+void drawRound(float x, float y, float w, float h, float r, uint32_t c) {
+    const int steps = 5;
+    const float sh = r / steps;
+    drawRect(x, y + r, w, h - 2 * r, c);
+    for (int i = 0; i < steps; ++i) {
+        const float k = (float(i) + 0.5f) / steps;   // 0 next to the straight part, 1 at the edge
+        const float inset = r * (1.f - std::sqrt(1.f - k * k));
+        drawRect(x + inset, y + r - (i + 1) * sh, w - 2 * inset, sh, c);   // top
+        drawRect(x + inset, y + h - r + i * sh, w - 2 * inset, sh, c);     // bottom
+    }
+}
+
+// An upward arrow from strips: the game's key hint.
+void drawUpArrow(float cx, float y, float size, uint32_t c) {
+    const int rows = 5;
+    for (int i = 0; i < rows; ++i) {
+        const float w = size * 0.9f * float(i + 1) / rows;
+        drawRect(cx - w / 2, y + i * size * 0.09f, w, size * 0.09f, c);
+    }
+    drawRect(cx - size * 0.14f, y + rows * size * 0.09f, size * 0.28f, size * 0.45f, c);
+}
+
+// An incoming call as the game shows one (seen in game): a see-through dark card with round corners low on the
+// right, the caller's picture with a small green handset badge, the name and "Incoming Call..", and the key hint
+// (an arrow) in a small round box left of the card.
 void drawPhone(uint64_t now) {
     if (!g_phoneStart) return;
     const float t = float(now - g_phoneStart);
     const float a = t < 200 ? t / 200.f : 1.f;
     const float w = 0.17f, h = 0.066f, x = 0.955f - w, y = 0.80f + (t < 200 ? (1.f - a) * 0.03f : 0.f);
-    drawRect(x, y, w, h, withAlpha(0x3A3A3AFF, 0.72f * a));                      // the card
-    drawRect(x + 0.002f, y, w - 0.004f, 0.002f, withAlpha(0x5A5A5AFF, 0.6f * a)); // a light top edge
-    // the picture: a red badge with "FD", a white rim
-    const float px = x + 0.008f, py = y + 0.009f, ps = 0.048f, pw = ps * 0.56f;
-    drawRect(px - 0.002f, py - 0.003f, pw + 0.004f, ps + 0.006f, withAlpha(0xF2F2F2FF, a));
-    drawRect(px, py, pw, ps, withAlpha(0xC62828FF, a));
-    drawText("FD", px + pw / 2, py + 0.011f, 0.022f, withAlpha(0xFFFFFFFF, a), 1);
-    // the green handset badge on the picture's lower right
+    drawRound(x, y, w, h, 0.014f, withAlpha(0x2E2E2EFF, 0.55f * a));
+    const float px = x + 0.009f, py = y + 0.010f, ps = 0.046f, pw = ps * 0.56f;
+    drawRound(px - 0.002f, py - 0.003f, pw + 0.004f, ps + 0.006f, 0.010f, withAlpha(0xF2F2F2FF, a));
+    drawRound(px, py, pw, ps, 0.009f, withAlpha(0xC62828FF, a));
+    drawText("FD", px + pw / 2, py + 0.011f, 0.021f, withAlpha(0xFFFFFFFF, a), 1);
     const bool pulse = (now / 500) % 2 == 0;
-    const float gx = px + pw - 0.008f, gy = py + ps - 0.018f;
-    drawRect(gx, gy, 0.013f, 0.022f, withAlpha(pulse ? 0x2ECC71FF : 0x22B060FF, a));
+    const float gx = px + pw - 0.009f, gy = py + ps - 0.017f;
+    drawRound(gx, gy, 0.013f, 0.022f, 0.005f, withAlpha(pulse ? 0x2ECC71FF : 0x22B060FF, a));
     drawRect(gx + 0.003f, gy + 0.012f, 0.007f, 0.003f, withAlpha(0xFFFFFFFF, a));
     drawRect(gx + 0.002f, gy + 0.007f, 0.002f, 0.007f, withAlpha(0xFFFFFFFF, a));
     drawRect(gx + 0.009f, gy + 0.007f, 0.002f, 0.007f, withAlpha(0xFFFFFFFF, a));
     drawText(g_phone.caller.c_str(), x + 0.045f, y + 0.010f, 0.021f, withAlpha(0xFFFFFFFF, a), 0);
     drawText("Incoming Call..", x + 0.045f, y + 0.036f, 0.019f, withAlpha(0xE6E6E6FF, a), 0);
-    // the key hint left of the card
-    drawRect(x - 0.026f, y + 0.020f, 0.020f, 0.028f, withAlpha(0x3A3A3AFF, 0.72f * a));
-    drawText("UP", x - 0.016f, y + 0.026f, 0.014f, withAlpha(0xFFFFFFFF, a), 1);
+    drawRound(x - 0.027f, y + 0.019f, 0.021f, 0.030f, 0.007f, withAlpha(0x2E2E2EFF, 0.55f * a));
+    drawUpArrow(x - 0.0165f, y + 0.024f, 0.022f, withAlpha(0xFFFFFFFF, a));
 }
 
 void draw(uint64_t now) {
