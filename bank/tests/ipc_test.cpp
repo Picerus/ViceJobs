@@ -86,6 +86,13 @@ int main() {
                             fq.b == 0x0002008E6B1FCB6Cull && fq.factor > 0.19f && fq.factor < 0.21f);
     check("fuel bad factor", !vjfx::parseFuel("1 2 5", &fq) && !vjfx::parseFuel("1 2", &fq));
     check("fuel keeps a fifth of the burn", std::fabs(vjfx::fuelKeep(40.f, 39.f, 0.2f) - 39.8f) < 1e-4f);
+    vjfx::Phone ph;
+    check("phone call", vjfx::parsePhone("7 20000|Fire Dispatch|House fire|Little Haiti", &ph) && ph.seq == 7 &&
+                            ph.ms == 20000 && ph.caller == "Fire Dispatch" && ph.lines.size() == 2 && !ph.off);
+    check("phone hang up", vjfx::parsePhone("7 off", &ph) && ph.off && ph.seq == 7);
+    check("phone bad", !vjfx::parsePhone("0 20000|X", &ph) && !vjfx::parsePhone("3 100|X", &ph) && !vjfx::parsePhone("3 20000|", &ph));
+    check("phone answer line", vjfx::formatInput(false, 0, "N", true, 7, "answer").find("phone=7 answer") != std::string::npos);
+    check("ring sound", !vjfx::makeSound("ring").empty() && !vjfx::makeSound("pickup").empty());
     check("fuel refuel stays", vjfx::fuelKeep(20.f, 50.f, 0.2f) == 50.f);
 
     check("launcher language", vjfx::launcherLanguage("{\"a\":1,\"language\": \"pt-BR\",\"x\":2}") == "pt-BR" &&

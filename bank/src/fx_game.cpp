@@ -42,6 +42,11 @@ struct Shown {
     uint64_t start = 0;
 };
 Shown g_main, g_radio, g_status;
+// The phone: an incoming call (Y answers, the horn key's neighbour is not used; pad: D-pad up answers, down declines)
+vjfx::Phone g_phone;
+uint64_t g_phoneStart = 0, g_nextRing = 0, g_answerSeq = 0;
+std::string g_answer;
+bool g_keyY = false, g_keyNo = false;
 uint64_t g_flashStart = 0;
 uint32_t g_flashColor = 0;
 
@@ -305,6 +310,31 @@ void tickSpeech(uint64_t now) {
 
 void onKey(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL, BOOL isUpNow) {
     if (int(key) == g_hornVk) g_keyDown = !isUpNow;
+    if (key == 'Y') g_keyY = !isUpNow;
+    if (key == VK_BACK) g_keyNo = !isUpNow;   // Backspace declines (N is the default horn)
+}
+
+void play(const std::string& name);
+
+void phoneAnswer(const char* what, uint64_t now) {
+    g_answerSeq = g_phone.seq, g_answer = what;
+    g_phoneStart = 0;
+    g_inputDirty = true;
+    log("phone: call %llu %s", (unsigned long long)g_phone.seq, what);
+    (void)now;
+}
+
+void tickPhone(uint64_t now) {
+    if (!g_phoneStart) return;
+    if (now - g_phoneStart > g_phone.ms) return phoneAnswer("missed", now);
+    VhPad pad;
+    const bool padOk = getPadState(&pad);
+    if (g_keyY || (padOk && (pad.buttons & 0x0001))) {   // XINPUT_GAMEPAD_DPAD_UP
+        play("pickup");
+        return phoneAnswer("answer", now);
+    }
+    if (g_keyNo || (padOk && (pad.buttons & 0x0002))) return phoneAnswer("decline", now);   // DPAD_DOWN
+    if (now >= g_nextRing) g_nextRing = now + 2600, play("ring");
 }
 
 void tickHorn(uint64_t now) {
@@ -331,7 +361,7 @@ void tickHorn(uint64_t now) {
     }
     if (g_inputDirty) {
         g_inputDirty = false;
-        writeText(g_dir + L"input.txt", vjfx::formatInput(g_hornDown, g_hornSince, g_hornKey, g_padHorn));
+        writeText(g_dir + L"input.txt", vjfx::formatInput(g_hornDown, g_hornSince, g_hornKey, g_padHorn, g_answerSeq, g_answer));
     }
 }
 
@@ -380,6 +410,12 @@ void run(const vjfx::Cmd& c, uint64_t now) {
         s.start = now;
         if (b.style == "done") g_flashStart = now, g_flashColor = 0xFFD24A00;
         if (b.style == "fail") g_flashStart = now, g_flashColor = 0xE0303000;
+    } else if (c.verb == "phone") {
+        vjfx::Phone ph;
+        if (!vjfx::parsePhone(c.args, &ph)) return;
+        if (ph.off) { if (ph.seq == g_phone.seq) g_phoneStart = 0; return; }
+        g_phone = ph, g_phoneStart = now, g_nextRing = now;
+        g_keyY = g_keyNo = false;
     } else if (c.verb == "sound") {
         play(c.args);
     } else if (c.verb == "delete") {  // "<a hex> <b hex>": a ped ViceJobs no longer needs, far from the player
@@ -505,6 +541,31 @@ void drawStatus(const Shown& s, uint64_t now) {
     drawText(text.c_str(), 0.5f, y + 0.01f, 0.026f, withAlpha(titleColor("status"), a), 1);
 }
 
+// A phone in the lower right corner: the caller, the call's text, and the keys.
+void drawPhone(uint64_t now) {
+    if (!g_phoneStart) return;
+    const float t = float(now - g_phoneStart);
+    const float a = t < 250 ? t / 250.f : 1.f;
+    const float x = 0.80f, y = 0.50f + (t < 250 ? (1.f - a) * 0.08f : 0.f), w = 0.15f, h = 0.34f;
+    drawRect(x - 0.004f, y - 0.006f, w + 0.008f, h + 0.012f, withAlpha(0x1A1A1AFF, 0.95f * a));   // the case
+    drawRect(x, y, w, h, withAlpha(0x0E1620FF, 0.96f * a));                                      // the screen
+    drawRect(x + w * 0.38f, y + 0.008f, w * 0.24f, 0.006f, withAlpha(0x000000FF, a));            // the notch
+    const bool pulse = (now / 450) % 2 == 0;
+    drawText("INCOMING CALL", x + w / 2, y + 0.03f, 0.020f, withAlpha(pulse ? 0xFF5A4AFF : 0xC04038FF, a), 1);
+    drawRect(x + w / 2 - 0.022f, y + 0.065f, 0.044f, 0.07f, withAlpha(0xC0392BFF, a));            // the caller's badge
+    drawText("FD", x + w / 2, y + 0.082f, 0.030f, withAlpha(0xFFFFFFFF, a), 1);
+    drawText(g_phone.caller.c_str(), x + w / 2, y + 0.145f, 0.022f, withAlpha(0xF2F2F2FF, a), 1);
+    float ly = y + 0.18f;
+    for (const std::string& l : g_phone.lines) {
+        drawText(l.c_str(), x + w / 2, ly, 0.017f, withAlpha(0xB8C4D0FF, a), 1);
+        ly += 0.026f;
+    }
+    drawRect(x + 0.01f, y + h - 0.06f, w / 2 - 0.015f, 0.045f, withAlpha(0x27AE60FF, a));
+    drawRect(x + w / 2 + 0.005f, y + h - 0.06f, w / 2 - 0.015f, 0.045f, withAlpha(0xC0392BFF, a));
+    drawText("Y  Answer", x + w / 4 + 0.002f, y + h - 0.05f, 0.016f, withAlpha(0xFFFFFFFF, a), 1);
+    drawText("Bksp  No", x + w * 3 / 4 - 0.002f, y + h - 0.05f, 0.016f, withAlpha(0xFFFFFFFF, a), 1);
+}
+
 void draw(uint64_t now) {
     if (g_flashStart && now - g_flashStart < 1200) {  // a soft full-screen flash
         float t = float(now - g_flashStart) / 1200.f;
@@ -514,6 +575,7 @@ void draw(uint64_t now) {
     drawRadio(g_radio, now);
     drawBanner(g_main, 0.24f, g_main.b.style == "done" ? 0.058f : 0.044f, now);
     drawStatus(g_status, now);
+    drawPhone(now);
 }
 
 }  // namespace
@@ -554,5 +616,6 @@ void fxFrame(uint64_t now, bool inGame) {
         tickFuel(now);
     }
     tickHorn(now);
+    tickPhone(now);
     draw(now);
 }

@@ -120,9 +120,47 @@ inline void hornFromSave(const std::string& save, std::string* key, bool* pad) {
     }
 }
 
-inline std::string formatInput(bool down, uint64_t since, const std::string& key, bool pad) {
-    return "# ViceJobsBank: horn (read by ViceJobs)\nhorn=" + std::string(down ? "1" : "0") +
-           " since=" + std::to_string(since) + " key=" + key + " pad=" + (pad ? "1" : "0") + "\n";
+inline std::string formatInput(bool down, uint64_t since, const std::string& key, bool pad, uint64_t phoneSeq = 0,
+                               const std::string& phoneAnswer = "") {
+    std::string s = "# ViceJobsBank: horn (read by ViceJobs)\nhorn=" + std::string(down ? "1" : "0") +
+                    " since=" + std::to_string(since) + " key=" + key + " pad=" + (pad ? "1" : "0") + "\n";
+    if (phoneSeq) s += "phone=" + std::to_string(phoneSeq) + " " + phoneAnswer + "\n";
+    return s;
+}
+
+// "phone <seq> <ms>|<caller>|<line>|<line>": an incoming call drawn by the plugin; "phone <seq> off" hangs up.
+struct Phone {
+    uint64_t seq = 0;
+    uint32_t ms = 0;
+    std::string caller;
+    std::vector<std::string> lines;
+    bool off = false;
+};
+
+inline bool parsePhone(const std::string& args, Phone* ph) {
+    size_t a = args.find(' ');
+    if (a == std::string::npos) return false;
+    ph->seq = std::strtoull(args.substr(0, a).c_str(), nullptr, 10);
+    if (!ph->seq) return false;
+    std::string rest = args.substr(a + 1);
+    ph->off = rest == "off";
+    if (ph->off) return true;
+    std::vector<std::string> parts;
+    size_t p = 0;
+    for (;;) {
+        size_t q = rest.find('|', p);
+        parts.push_back(rest.substr(p, q == std::string::npos ? std::string::npos : q - p));
+        if (q == std::string::npos || parts.size() >= 4) break;
+        p = q + 1;
+    }
+    long ms = std::atol(parts[0].c_str());
+    if (ms < 2000 || ms > 120000 || parts.size() < 2 || parts[1].empty()) return false;
+    ph->ms = uint32_t(ms);
+    ph->caller = parts[1];
+    ph->lines.clear();
+    for (size_t i = 2; i < parts.size(); ++i)
+        if (!parts[i].empty()) ph->lines.push_back(parts[i]);
+    return true;
 }
 
 // ---- sounds -----------------------------------------------------------------------------------------------------
@@ -261,6 +299,12 @@ inline std::vector<uint8_t> makeSound(const std::string& name) {
     } else if (name == "fail") {  // two falling tones
         y.tone(0.00, 0.26, 466, 0.30f, 0.4, true);
         y.tone(0.28, 0.40, 349, 0.30f, 0.4, true);
+    } else if (name == "ring") {  // a phone ring: two bursts of a warbling two-tone trill
+        for (int b = 0; b < 2; ++b)
+            for (int i = 0; i < 10; ++i) y.tone(b * 0.55 + i * 0.04, 0.04, (i & 1) ? 1320 : 1100, 0.16f, 0.01, false);
+    } else if (name == "pickup") {  // the call is taken: a soft click and a low tone
+        y.tone(0.00, 0.02, 1600, 0.18f, 0.006, true);
+        y.tone(0.04, 0.12, 520, 0.20f, 0.08);
     } else if (name == "status") {  // a short low blip
         y.tone(0.00, 0.12, 330, 0.30f, 0.08, true);
     } else {

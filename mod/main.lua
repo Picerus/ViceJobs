@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.7.0"
+local VERSION = "0.8.0-fire.1"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -120,7 +120,6 @@ local HOSPITALS = {
   {name = "Capri Medical Center", area = "Capri", points = {{x = -6876.5, y = -123.4}}, approx = true},
 }
 local HOSPITAL_RADIUS = {game = 35, approx = 45, own = 15}
-local MEDPOINTS = {}         -- own medical points (clinics etc.) the player saved away from the hospitals
 local HOSPITAL_MAX_DISTANCE = 9000   -- dispatch takes no calls farther than this from every hospital
 
 -- Taxis: in GTA VI these are not separate models but the Stanier G2 or Minivan in their "Taxi" version (game part kits:
@@ -146,6 +145,7 @@ local TAXI_MODELS = {
 local NATIVE_SET_WAYPOINT = "TASK::_0x43D5F41AED047FF0"
 
 local DATA = {}   -- jobs data: tow calls, impound lots, car models, taxi options
+DATA.medPoints = {}   -- own medical points (clinics etc.) the player saved away from the hospitals
 
 -- Ambulance calls: {text, scene}. The scene is what the player finds there next to the patient (Scene.stage below):
 -- crash (two damaged cars), hit (the car that hit them), moto (a fallen motorbike and a car), shooting and fight
@@ -374,7 +374,7 @@ local function save()
   for _, t in ipairs(Bank.list) do
     out[#out + 1] = string.format("transfer=%s %d %s %s %s", t.id, t.amount, t.target, t.state, t.info or "-")
   end
-  for _, q in ipairs(MEDPOINTS) do out[#out + 1] = string.format("medpoint=%.1f %.1f %.1f", q.x, q.y, q.z) end
+  for _, q in ipairs(DATA.medPoints) do out[#out + 1] = string.format("medpoint=%.1f %.1f %.1f", q.x, q.y, q.z) end
   for _, i in ipairs(sortedKeys(hospFix)) do
     local p = hospFix[i]
     out[#out + 1] = string.format("hosp=%d %.1f %.1f %.1f", i, p.x, p.y, p.z)
@@ -462,8 +462,8 @@ local function load()
       local x, y, z = v:match("^(%S+) (%S+) (%S+)$")
       x, y, z = tonumber(x), tonumber(y), tonumber(z)
       if x and y and z then
-        MEDPOINTS[#MEDPOINTS + 1] = vec(x, y, z)
-        HOSPITALS[#HOSPITALS + 1] = {name = "Medical point " .. #MEDPOINTS, area = "", own = true, points = {vec(x, y, z)}}
+        DATA.medPoints[#DATA.medPoints + 1] = vec(x, y, z)
+        HOSPITALS[#HOSPITALS + 1] = {name = "Medical point " .. #DATA.medPoints, area = "", own = true, points = {vec(x, y, z)}}
       end
     elseif k == "hist" then history[#history + 1] = v
     else keep[#keep + 1] = line end
@@ -2249,6 +2249,188 @@ function Truck.update(j, p, v, now, here)
   end
 end
 
+-- ---- fire rescue (in development: feature/fire) -----------------------------------------------------------------
+-- fire.1: what the game has. The model key of any name (MurmurHash3 x64 128, low half of the lower-case name: the
+-- game's own key, as Kerosene computes it), so models outside ViceMenu's spawn lists (animals, other fire trucks)
+-- can be tried; fire stations from the map data; a test page; the plugin's phone.
+local FIRE = {}
+do
+  local function rotl(x, r) return (x << r) | (x >> (64 - r)) end
+  local function fmix(k)
+    k = k ~ (k >> 33); k = k * -49064778989728563; k = k ~ (k >> 33)
+    k = k * -4265267296055464877; return k ~ (k >> 33)
+  end
+  function FIRE.key(name)
+    local s = name:lower()
+    local len, c1, c2 = #s, -8663945395140668459, 5545529020109919103
+    local h1, h2 = 0, 0
+    local nb = len // 16
+    for i = 0, nb - 1 do
+      local k1, k2 = string.unpack("<i8i8", s, i * 16 + 1)
+      k1 = rotl(k1 * c1, 31) * c2; h1 = h1 ~ k1
+      h1 = rotl(h1, 27) + h2; h1 = h1 * 5 + 0x52dce729
+      k2 = rotl(k2 * c2, 33) * c1; h2 = h2 ~ k2
+      h2 = rotl(h2, 31) + h1; h2 = h2 * 5 + 0x38495ab5
+    end
+    local t, rem, k1, k2 = nb * 16, len & 15, 0, 0
+    if rem > 8 then
+      for i = rem, 9, -1 do k2 = k2 ~ (s:byte(t + i) << ((i - 9) * 8)) end
+      h2 = h2 ~ (rotl(k2 * c2, 33) * c1)
+    end
+    if rem > 0 then
+      for i = math.min(rem, 8), 1, -1 do k1 = k1 ~ (s:byte(t + i) << ((i - 1) * 8)) end
+      h1 = h1 ~ (rotl(k1 * c1, 31) * c2)
+    end
+    h1, h2 = h1 ~ len, h2 ~ len
+    h1 = h1 + h2; h2 = h2 + h1
+    h1, h2 = fmix(h1), fmix(h2)
+    return h1 + h2
+  end
+end
+
+-- Fire stations (Kerosene data/locations.txt, gtadb CC BY 4.0).
+FIRE.STATIONS = {
+  {x = -1550.5, y = 98.8, name = "City of Vice Fire Rescue Station", area = "Vice City"},
+  {x = -782.7, y = 1739.7, name = "Fire Station", area = "La Perle"},
+  {x = -6476.0, y = 112.4, name = "Capri Fire Rescue Station 20", area = "Capri"},
+  {x = -3224.7, y = -3080.9, name = "Hamlet City Fire Rescue Department", area = "Hamlet"},
+  {x = -1968.4, y = -5220.7, name = "Key Lento Fire Dept", area = "Key Lento"},
+  {x = -5019.5, y = -3398.9, name = "Watson Bay Volunteer Fire Rescue", area = "Watson Bay"},
+  {x = -2272.6, y = 3862.6, name = "Ambrosia Fire District Mason Porter Station", area = "Ambrosia"},
+}
+-- Names to try: the Pumper ViceMenu knows, and fire trucks other GTA games had (a ladder truck among them).
+FIRE.TRUCKS = {"firetruk2", "firetruk", "firetruck", "firetruk1", "firetruk3", "firetruck2", "laddertruck",
+  "firetrukladder", "ladder", "aerial", "towerladder", "brushtruck", "firetanker", "fdladder", "fdtruck", "pumper"}
+FIRE.CREW = {"s_m_x_kc_firefighteruniform_00", "s_m_x_lc_firefighteruniform_00", "s_f_x_kc_firefighteruniform_00",
+  "s_f_x_lc_firefighteruniform_00", "s_f_x_mc_firefighteruniform_00", "s_f_x_vd_firefighteruniform_00"}
+FIRE.CATS = {"crm_cat_domestic_m_00", "crm_cat_shorthairamerican_m_00", "crm_cat_feral_m_00"}
+
+function FIRE.exists(name, ped)
+  local k = FIRE.key(name)
+  local ok = try(ped and "STREAMING::IS_MODEL_A_PED" or "STREAMING::IS_MODEL_A_VEHICLE", k)
+  return ok == true, k
+end
+
+function FIRE.check()
+  local found = {}
+  for _, n in ipairs(FIRE.TRUCKS) do
+    local ok = FIRE.exists(n)
+    vh.log(string.format("ViceJobs fire: vehicle %s %s", n, ok and "EXISTS" or "no"))
+    if ok then found[#found + 1] = n end
+  end
+  local crew, cats = 0, 0
+  for _, n in ipairs(FIRE.CREW) do if FIRE.exists(n, true) then crew = crew + 1 end end
+  for _, n in ipairs(FIRE.CATS) do
+    local ok = FIRE.exists(n, true)
+    vh.log(string.format("ViceJobs fire: animal %s %s", n, ok and "EXISTS" or "no"))
+    if ok then cats = cats + 1 end
+  end
+  FIRE.found = found
+  say(string.format("[ViceJobs] Fire trucks: %s. Firefighters: %d/%d. Cats: %d/%d.",
+    #found > 0 and table.concat(found, ", ") or "none", crew, #FIRE.CREW, cats, #FIRE.CATS))
+end
+
+-- The fire truck (the one chosen, or the Pumper) in front of the player, the player at the wheel, 3 firefighters in.
+function FIRE.spawnTruck()
+  local p = me()
+  if not p or vehicleOf(p) then say(L"[ViceJobs] Get out of the vehicle first.") return end
+  local name = (FIRE.found and FIRE.found[FIRE.pick or 1]) or "firetruk2"
+  local key = FIRE.key(name)
+  local heading = (try("ENTITY::GET_ENTITY_HEADING", p) or 0.0) * math.pi / 180
+  local v = vh.spawn_vehicle(key, offset(p, 0.0, 7.0, 0.5), heading)
+  if not v then say("[ViceJobs] The game did not create " .. name .. ".") return end
+  try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", v, false, 0, false)
+  try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
+  local n = 0
+  for seat = 0, 2 do
+    local ped = vh.spawn_ped(FIRE.key(FIRE.CREW[math.random(#FIRE.CREW)]), offset(v, 2.5, 0.0, 0.0), heading)
+    if ped then
+      try("PED::SET_PED_INTO_VEHICLE", ped, v, seat)
+      try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", ped, true)
+      n = n + 1
+      FIRE.crew = FIRE.crew or {}
+      FIRE.crew[#FIRE.crew + 1] = ped
+    end
+  end
+  local ok, parts = pcall(vh.vehicle_parts, v)
+  vh.log(string.format("ViceJobs fire: spawned %s, crew %d, %d parts", name, n, ok and type(parts) == "table" and #parts or -1))
+  FIRE.truck = v
+end
+
+-- The crew gets out and walks to the fire, back in when the test ends.
+function FIRE.crewOut()
+  local p = me()
+  local at = FIRE.fireAt or (p and offset(p, 0.0, 12.0, 0.0))
+  for i, ped in ipairs(FIRE.crew or {}) do
+    if exists(ped) then
+      try("TASK::TASK_LEAVE_VEHICLE", ped, FIRE.truck, 0)
+      FIRE.later = FIRE.later or {}
+      FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 1800 + i * 300, ped = ped,
+        to = vec(at.x + (i - 2) * 2.5, at.y - 4, at.z)}
+    end
+  end
+end
+
+function FIRE.tick(now)
+  for i = #(FIRE.later or {}), 1, -1 do
+    local t = FIRE.later[i]
+    if now >= t.at then
+      table.remove(FIRE.later, i)
+      if exists(t.ped) then
+        try("TASK::TASK_GO_TO_COORD_ANY_MEANS", t.ped, t.to, 2.0, nil, false, 0, -1.0)
+      end
+    end
+  end
+  if FIRE.fireAt and now >= (FIRE.fireCheck or 0) then
+    FIRE.fireCheck = now + 2000
+    local n = try("FIRE::GET_NUMBER_OF_FIRES_IN_RANGE", FIRE.fireAt, 12.0) or -1
+    if n ~= FIRE.fireN then
+      FIRE.fireN = n
+      vh.log("ViceJobs fire: fires left " .. tostring(n))
+      show("status", "Fires left: " .. tostring(n), nil, nil, 2500)
+      if n == 0 then FIRE.fireAt = nil show("done", "FIRE OUT", "Test", nil, 4000) end
+    end
+  end
+  if FIRE.call and FIRE.call.seq then   -- the answer from the plugin's phone
+    local text = vh.read_file(INPUT_FILE) or ""
+    local seq, what = text:match("phone=(%d+) (%a+)")
+    if tonumber(seq) == FIRE.call.seq then
+      FIRE.call = nil
+      show("status", "Phone: " .. what, nil, nil, 4000)
+      vh.log("ViceJobs fire: phone " .. what)
+    end
+  end
+end
+
+function FIRE.testFire()
+  local p = me()
+  if not p then return end
+  local base = offset(vehicleOf(p) or p, 0.0, 15.0, 0.0)
+  local n = 0
+  for i = 1, 4 do
+    local at = vec(base.x + (i - 2.5) * 2.0, base.y + (i % 2) * 2.0, base.z)
+    if try("FIRE::START_SCRIPT_FIRE", at, 8, false, 0) then n = n + 1 end
+  end
+  FIRE.fireAt, FIRE.fireN, FIRE.fireCheck = base, nil, 0
+  vh.log("ViceJobs fire: test fires started " .. n)
+end
+
+function FIRE.cat()
+  local p = me()
+  if not p then return end
+  for _, n in ipairs(FIRE.CATS) do
+    local ped = vh.spawn_ped(FIRE.key(n), offset(p, 0.0, 3.0, 0.0), 0.0)
+    if ped then vh.log("ViceJobs fire: cat " .. n) say("[ViceJobs] Cat: " .. n) return end
+  end
+  say("[ViceJobs] No cat model worked (ViceHook.log).")
+end
+
+function FIRE.phoneTest()
+  FIRE.seq = (FIRE.seq or 0) + 1
+  FIRE.call = {seq = FIRE.seq}
+  fxSend(string.format("phone %d 20000|Fire Dispatch|House fire|Little Haiti, 1.2 mi", FIRE.seq))
+end
+
 local function updateJob(now, p, v, isDriver)
   local j = job
   if j.ped and now >= (j.visibleAt or 0) then j.visibleAt = now + 1000 showPed(j.ped) end
@@ -2815,10 +2997,10 @@ function UI.fixHospital()
   local here = posOf(vehicleOf(p) or p)
   local h, d = nearestHospital(here)
   if d > 600 then   -- a clinic or another medical point: a new drop-off of its own
-    MEDPOINTS[#MEDPOINTS + 1] = vec(here.x, here.y, here.z)
-    HOSPITALS[#HOSPITALS + 1] = {name = "Medical point " .. #MEDPOINTS, area = "", own = true, points = {vec(here.x, here.y, here.z)}}
+    DATA.medPoints[#DATA.medPoints + 1] = vec(here.x, here.y, here.z)
+    HOSPITALS[#HOSPITALS + 1] = {name = "Medical point " .. #DATA.medPoints, area = "", own = true, points = {vec(here.x, here.y, here.z)}}
     save()
-    say(string.format(L"[ViceJobs] New medical point saved: %s (15 m radius).", "Medical point " .. #MEDPOINTS))
+    say(string.format(L"[ViceJobs] New medical point saved: %s (15 m radius).", "Medical point " .. #DATA.medPoints))
     return
   end
   hospFix[h.index] = vec(here.x, here.y, here.z)
@@ -3112,6 +3294,12 @@ build = function()
   end
 
   UI.diag:clear()
+  UI.diag:action("Fire test: check models", FIRE.check)
+  UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
+  UI.diag:action("Fire test: start a fire ahead", FIRE.testFire)
+  UI.diag:action("Fire test: crew out to the fire", FIRE.crewOut)
+  UI.diag:action("Fire test: spawn a cat", FIRE.cat)
+  UI.diag:action("Fire test: phone call", FIRE.phoneTest)
   UI.diag:info(string.format("ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
   UI.diag:info(string.format(L"Places %d, roads %d", #PLACES, #ROADS))
   UI.diag:info(Bank.line())
@@ -3196,6 +3384,7 @@ local function frame(now)
   updateWantedNotice(now, p, v, isDriver)
   UI.lookStep(now)
   Truck.tick(now)
+  FIRE.tick(now)
   Scene.cleanup(now, posOf(v or p))
   FX.fuel(now, v, isDriver)
   updateLeaving(now)
@@ -3303,4 +3492,4 @@ VICEJOBS = {joaat = joaat, money = money, distText = distText,
   ambulancePay = ambulancePay, taxiPay = taxiPay, job = function() return job end, places = PLACES, roads = ROADS,
   hospitals = HOSPITALS, pool = pool, settings = S, stats = stats, roadCheck = roadCheck, bank = Bank, gps = gps,
   taxiInfo = taxiInfo, nearestHospital = nearestHospital, duty = function() return duty end, fx = FX, pedKeys = pedKeys,
-  nogo = NOGO, truck = Truck, models = MODELS, impounds = DATA.impounds, scene = Scene}
+  nogo = NOGO, truck = Truck, fire = FIRE, models = MODELS, impounds = DATA.impounds, scene = Scene}

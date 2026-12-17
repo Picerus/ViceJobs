@@ -1489,3 +1489,12 @@ test("islands: a key with a learned road is open, one with no road stays closed"
   V = fake.env.VICEJOBS
   ok(not V.nogo.has(z.x, z.y), "open once a road leads onto it")
 end)
+
+test("fire: the game's model key of any name (Kerosene's MurmurHash3, checked against ViceMenu's keys)", function()
+  setup()
+  local F = fake.env.VICEJOBS.fire
+  eq(string.format("%016X", F.key("ambulance")), "3B0670BEA7102573", "ambulance")
+  eq(string.format("%016X", F.key("firetruk2")), "9F174535F0776A5B", "firetruk2")
+  eq(string.format("%016X", F.key("s_m_x_kc_firefighteruniform_00")), "A2102BF0222CBD53", "firefighter (30 letters)")
+  eq(F.key("BUFFALO"), F.key("buffalo"), "lower case")
+end)
