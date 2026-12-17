@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.3"
+local VERSION = "0.8.0-fire.4"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2368,7 +2368,8 @@ function FIRE.spawnTruck()
     local list = FIRE.CREW
     local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, 3.2, 2.0 - seat * 2.2, 0.0), heading)
     if ped then
-      try("ENTITY::SET_ENTITY_VISIBLE", ped, true)   -- the game's async create leaves new peds invisible (Kerosene)
+      setupPed(ped)   -- as taxi customers: visible, solid, a mission ped the game does not clear away at once
+      showPed(ped)
       try("TASK::TASK_ENTER_VEHICLE", ped, v, 20000, seat, 1.0, 1)   -- they walk to the truck and get in
       FIRE.later = FIRE.later or {}
       FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 15000, ped = ped, seatIn = seat, veh = v}
@@ -2448,6 +2449,20 @@ function FIRE.testFire()
   FIRE.fireAt, FIRE.fireN, FIRE.fireCheck = mid, nil, 0
   vh.log(string.format("ViceJobs fire: script fire %s, explosion, burning car %s", tostring(a), car and "yes" or "no"))
   say("[ViceJobs] Left: script fire. Middle: molotov. Right: burning car.")
+end
+
+-- Livery hunt: every "Livery N" part of the game (Kerosene vehicle_parts.txt, 250), put on the truck one at a time.
+FIRE.LIVERIES = {}
+for h in ("F39F2510 BA8C15B9 4BF1F8EE DF7B1072 FC1D125E D1895DA5 5972239B B7BB39B1 29009E01 5F448A88 67EE5178 5E303DFC 201C001B D232E75C CCDD45A6 418CD83C F04335AA 91ECDE2F 6B6F0B48 9BCCEC03 CABF090E 3176AA6A 90FA8461 75C46825 34F8880F 3E0A9E40 04E56DC5 206A24CE 4F6D5D2E 4AAE3DD6 3480117A BC75482C 1DD22473 4040DF22 0B46A3AC 69B888F3 7706A38F 01F53982 D9C7C73D BC5A0C62 CAA8A8FF 674EE10C BAC444A5 C8F4E0FA BAB34477 D5948FD5 03316B0E A87BB59C A0F1A68C 43F78487 5F18BAC9 02786CC6 F3E7CFA5 15173868 2AA24804 A9FF1F9A 7817B093 B76C4734 699CDE27 C2292D63 EC15BA59 BA5E6456 B6AE2A65 EDBEAD27 D0A283F8 1E0CEDB8 A56F7F55 AA898457 5308ECB1 E116767D 531F7DAC 09D4EFE7 7083A2CF 44A35C70 A0DC65B2 CAA8CBAF 26E7DA30 1988962F 5BD32F3B 59FCD4CA C09D21BE 3DD8F81C 302B9AA0 00222E45 F6E838C8 84D15CBF D80343E7 89F580ED B461449C D0E12C84 2F8DB131 991B55D8 F48A0521 6FA96164 D211534E 2DD63419 9BE52467 495EDD3E CE6FB3EC FBC96F6F 0DD1A716 C3CAC7BF 424B212C 90DC7067 2AD7B7E4 BB3E2212 C9855459 71C42563 F7CEFA42 4C978C0C 6DFC6011 BFAA7DA1 9F460E3C 8F2CC994 6E138938 FF1CAAE0 EC01AA9E C0440425 539D5A29 D5148EAD E29FFF88 45B1B20F 9DE17DB5 87F5CC40 404F9317 FD2E1974 401ED632 BAB23FD2 339344D3 0A2EB090 889F915E 4CC8D2E7 F89FC728 7FA17810 B427DDA8 C9C697C0 0F8B8A01 0B9D4461 1541F578 F27D8F0F C6B49523 FBF9A090 B9E3590D 3B016380 4084DED3 8545E2F5 DA815EA1 348FE075 2C4763F6 AA8FD187 B5344A43 234E1D4F 1C73557D 93418B9A 8AF5DEFE E34F2154 429FF2FC 274E0AF4 8FA671EE C2EB1A2B 0893F267 51EC62AF 538BB369 58362CA4 53AA5D6B 9F679BB8 5601607A 785A294A 99FA802A 42AE8F14 92454547 FAD500C7 7154148E C94952AA 9A714129 7D2118ED 1B7521BA DF0B8545 797530DA 8C5ADD94 48B87C48 B78D204B A5C4F11E DAD4857E 74BE64E0 D4A8805D 0EDB1AC5 33EAEB89 B55DDDEE 6DCEA502 7809E6E6 EE627967 AE8B8706 D022A245 61FA71C4 72408501 2ED21FC2 1ED7E677 859FCF6F 1D437697 2D37B43A 32985942 F4DBC56F 126AEFA6 D1C7D0CE 6617314F 2C3E4EF0 78507C8C D5FE58D4 E2BAA373 E9BD04BD 93F086D8 00F32E7D EC5D3E10 A23F1172 EFBBEC57 42C49D2B EE2ABEC1 6FB0584F 650B1454 86E39374 820AC810 8C903207 BE025493 C00E039F 83A41540 001A3155 83BE8885 408FBE41 20DEBC97 5FA20D91 09503B02 E60B410A A94F30D7 87108218 6E35FA83 CAAEAE52 3DF2E8FB ABC58D2A C2593F40 11688C7C 1C295E23 B6C97C7F 38EC58FF F85974F2 0ED54D14 88EC3363 860667AB 5316E1E6 4488C076"):gmatch("%x+") do FIRE.LIVERIES[#FIRE.LIVERIES + 1] = tonumber(h, 16) end
+function FIRE.livery(step)
+  local p = me()
+  local v = (p and vehicleOf(p)) or FIRE.truck
+  if not (v and exists(v)) then say("[ViceJobs] Sit in the fire truck first.") return end
+  FIRE.liv = ((FIRE.liv or 0) + step - 1) % #FIRE.LIVERIES + 1
+  local id = FIRE.LIVERIES[FIRE.liv]
+  local ok = vh.add_part(v, id)
+  vh.log(string.format("ViceJobs fire: livery %d of %d: 0x%08X %s", FIRE.liv, #FIRE.LIVERIES, id, ok and "on" or "refused"))
+  say(string.format("[ViceJobs] Livery %d/%d (0x%08X)%s", FIRE.liv, #FIRE.LIVERIES, id, ok and "" or ": refused"))
 end
 
 function FIRE.cat()
@@ -3336,6 +3351,9 @@ build = function()
 
   UI.diag:clear()
   UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
+  UI.diag:action("Fire test: livery +1", function() FIRE.livery(1) end)
+  UI.diag:action("Fire test: livery +10", function() FIRE.livery(10) end)
+  UI.diag:action("Fire test: livery -1", function() FIRE.livery(-1) end)
   UI.diag:action("Fire test: start a fire ahead", FIRE.testFire)
   UI.diag:action("Fire test: crew out to the fire", FIRE.crewOut)
   UI.diag:action("Fire test: spawn a cat", FIRE.cat)
