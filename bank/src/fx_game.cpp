@@ -446,6 +446,13 @@ void poll(uint64_t now) {
     g_fxTime = t;
     std::string text;
     if (!readText(g_dir + L"fx.txt", &text)) return;
+    // Numbers lower than the newest seen: ViceJobs started over (a Lua reload with an older fx.txt). Only its
+    // newest command is taken, not the whole file again.
+    const uint64_t top = vjfx::maxSeq(text);
+    if (top && top < g_lastSeq) {
+        log("fx: numbers started over (%llu < %llu)", (unsigned long long)top, (unsigned long long)g_lastSeq);
+        g_lastSeq = top - 1;
+    }
     for (const vjfx::Cmd& c : vjfx::parseCommands(text, g_lastSeq)) {
         g_lastSeq = c.seq;
         run(c, now);
