@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.11"
+local VERSION = "0.8.0-fire.12"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -1027,8 +1027,10 @@ end
 local function chooseDestination(from)
   local r0 = math.random()
   local wantMiles = S.tripMin + (S.tripMax - S.tripMin) * r0 * r0 * r0
-  for _, r in ipairs({{S.tripMin * MILE, S.tripMax * MILE}, {S.tripMin * MILE * 0.8, S.tripMax * MILE * 1.2}}) do
-    local roads, places = ring(from, r[1], r[2], true)
+  -- last passes: places used lately count again, then any distance from 0.3 mile (a quiet corner of the map)
+  for _, r in ipairs({{S.tripMin * MILE, S.tripMax * MILE}, {S.tripMin * MILE * 0.8, S.tripMax * MILE * 1.2},
+      {S.tripMin * MILE * 0.8, S.tripMax * MILE * 1.2, true}, {0.3 * MILE, 12 * MILE, true}}) do
+    local roads, places = ring(from, r[1], r[2], true, r[3])
     local want = wantMiles * MILE
     local best, bd = nil, math.huge
     local function scan(list, n)
@@ -1493,11 +1495,11 @@ local function preparePassenger(j, v)
   j.pickSpot = {x = spot.x, y = spot.y, z = spot.z}
   routeTo(j.pickSpot, vp.z)
   local heading = math.atan(j.pickup.y - spot.y, j.pickup.x - spot.x) - math.pi / 2  -- facing the road
-  local ped = j.kind == "taxi" and Scene.catLady(j, spot, heading) or acquirePed(spot, heading, vp)
+  local ped = acquirePed(spot, heading, vp)
   if not ped then j.virtual = true return end
   j.ped = ped
   try("TASK::TASK_STAND_STILL", ped, 600000)
-  if j.kind == "taxi" and not j.cat then Scene.group(j, spot, heading, vp) end
+  if j.kind == "taxi" then Scene.group(j, spot, heading, vp) end
   if j.kind == "amb" then
     Scene.limp(ped)
     if not roadScene then
@@ -1527,8 +1529,8 @@ local function boarded(j, now)
       (string.format(L"%.1f mi", j.tripStraight / MILE):gsub("(%d)%.(%d)", LANG.code == "en" and "%1.%2" or "%1,%2"))), nil, 5000)
     speak(j.seat, "greet")
     sound("start")
-    j.thief = not j.cat and (Scene.FORCE == "thief" or (Scene.ODDS.thief > 0 and math.random() < Scene.ODDS.thief))
-    if Scene.FORCE == "thief" then Scene.FORCE = nil end
+    j.thief = (Scene.FORCE == "thief" or (Scene.ODDS.thief > 0 and math.random() < Scene.ODDS.thief))
+    if Scene.FORCE == "thief" then Scene.FORCE, Scene.FORCE_I = nil, 1 end
   else
     j.deadline = nil
     j.decayAfter = now + (j.estDrop * 1.6 + 30) * 1000
@@ -1641,12 +1643,12 @@ end
 
 -- Taxi: 1 to 3 passengers (one most often: 70 %, two 20 %, three 10 %). The others stand by the first, get in with
 -- them and get out with them; each one adds 30 % to the fare.
-Scene.ODDS = {two = 0.20, three = 0.10, cat = 0.02, thief = 0.03}   -- tests set them to 0 when they need one fare
+Scene.ODDS = {two = 0.20, three = 0.10, thief = 0.03}   -- tests set them to 0 when they need one fare
 function Scene.group(j, spot, heading, vp)
   local r = (Scene.ODDS.two + Scene.ODDS.three > 0) and math.random() or 1
   local n = r < Scene.ODDS.three and 2 or (r < Scene.ODDS.three + Scene.ODDS.two and 1 or 0)
   if Scene.FORCE == "two" then n = 1 elseif Scene.FORCE == "three" then n = 2 end
-  if Scene.FORCE == "two" or Scene.FORCE == "three" then Scene.FORCE = nil end
+  if Scene.FORCE == "two" or Scene.FORCE == "three" then Scene.FORCE, Scene.FORCE_I = nil, 1 end
   j.extra = {}
   for i = 1, n do
     local side = i == 1 and 1.0 or -1.0
@@ -1659,47 +1661,9 @@ function Scene.group(j, spot, heading, vp)
   if #j.extra > 0 then vh.log("ViceJobs: a group of " .. (#j.extra + 1)) end
 end
 
--- Rare fares (taxi): an old lady with her cat (2 %): the cat rides along and at some point goes for the driver;
--- a fare who tries to steal the taxi at the destination (3 %).
-Scene.CAT = 0xE69175F200B551C1    -- crm_cat_shorthairamerican_m_00 (the game's key, as FIRE.key gives it)
-Scene.LADY = 0x99EA21C3B0BE2844   -- a_f_o_aa_genpopretireecasual_mixed_mixed_mid_00
-function Scene.catLady(j, spot, heading)
-  local forced = Scene.FORCE == "cat"
-  if forced then Scene.FORCE = nil end
-  if not forced and (Scene.ODDS.cat <= 0 or math.random() >= Scene.ODDS.cat) then return nil end
-  local lady = vh.spawn_ped(Scene.LADY, spot, heading)
-  if not lady then return nil end
-  setupPed(lady)
-  local cat = vh.spawn_ped(Scene.CAT, vec(spot.x + 0.7, spot.y, spot.z), heading)
-  if cat then
-    setupPed(cat)
-    Scene.keep(j, cat)
-    j.cat = cat
-  end
-  Scene.keep(j, lady)
-  vh.log("ViceJobs: an old lady with her cat")
-  return lady
-end
-
+-- A rare fare (taxi): one who tries to steal the taxi at the destination (3 %).
 function Scene.taxiEvents(j, p, v, now)
   if j.phase ~= "to_drop" then return end
-  if j.cat and not j.catIn and alive(j.cat) then   -- the cat comes in with her
-    local seat = freeSeat(v, {2, 1, 0})
-    if seat and seat ~= j.seat then try("PED::SET_PED_INTO_VEHICLE", j.cat, v, seat) j.catIn = seat end
-    j.catAt = now + math.random(25000, 70000)
-  end
-  if j.catIn and j.catAt and now >= j.catAt and alive(j.cat) then   -- and goes for the driver
-    j.catAt = now + math.random(6000, 14000)
-    j.catHits = (j.catHits or 0) + 1
-    if j.catHits <= 4 then
-      show("status", L"The cat is attacking you!", nil, nil, 2500)
-      try("AUDIO::PLAY_PAIN", j.cat, 8, 0.0, false, false)
-      try("PED::APPLY_DAMAGE_TO_PED", p, 3, 0, j.cat, false, 0)
-      try("VEHICLE::SET_VEHICLE_STEER_BIAS", v, math.random() < 0.5 and -0.6 or 0.6)
-      j.unsteerAt = now + 700
-      speak(j.seat, "scared")
-    end
-  end
   if j.unsteerAt and now >= j.unsteerAt then j.unsteerAt = nil try("VEHICLE::SET_VEHICLE_STEER_BIAS", v, 0.0) end
 end
 
@@ -3293,6 +3257,20 @@ function UI.look(v, what)
   UI.pendingLook = {v = v, id = l[2], at = vh.ticks() + 400}
 end
 
+-- The game's factory paints (Kerosene vehicle_parts.txt "Factory Paint N", 52): one at random on a spawned taxi;
+-- a paint the model does not take is refused, then the next one is tried.
+UI.PAINTS = (function(t) for h in ("088E5EE5 0DACC1F7 117DC31C 1605B65B 16085408 2276EB8B 239355E0 2457CC45 292A74B5 29D0509F 2D5300B4 2DEF39FA 344DFA2A 35D2A0E0 3BA063AD 3E9E98E5 3ED3B249 556E5FFD 5A7252F4 60B74BBD 61D8376E 6B41DA18 741CBC01 7B0D3ED8 7D72166D 7DAF0CCB 82B443E2 853BD58F 88026F18 8B2C4317 8E7EE26B 9912D374 A12E16A8 A2B83AB4 A48B385E AA74B459 AED10A5C AF1CB339 B6D241F0 BD3EC594 C5D2A747 D4DC001A D739CFBD D76A6D0F DAAF98CA DAF2E6FB E6985F15 E9273EBC EADAF03B F3538189 F672466B FA530F2B"):gmatch("%x+") do t[#t + 1] = tonumber(h, 16) end return t end)({})
+function UI.paintStep(now)
+  local pa = UI.paintAt
+  if not pa or now < pa.at then return end
+  UI.paintAt = nil
+  if not exists(pa.v) then return end
+  for _, id in ipairs(shuffle({table.unpack(UI.PAINTS)})) do
+    if vh.add_part(pa.v, id) then vh.log(string.format("ViceJobs: taxi paint 0x%08X", id)) return end
+  end
+  vh.log("ViceJobs: no factory paint taken")
+end
+
 function UI.lookStep(now)
   local pl = UI.pendingLook
   if not pl or now < pl.at then return end
@@ -3329,6 +3307,7 @@ function UI.spawn(what)
   if not v then say(L"[ViceJobs] The game did not create the vehicle (details in ViceHook.log).") return end
   UI.look(v, what)
   try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
+  if what == "taxi" then UI.paintAt = {v = v, at = vh.ticks() + 1500} end   -- a random paint, after the version
   vh.log(string.format("ViceJobs: spawned %s %s version %d", what, l[1], S.look[what]))
 end
 
@@ -3651,9 +3630,9 @@ build = function()
   UI.diag:clear()
   UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
   UI.diag:action("Fire test: save this truck's look", FIRE.saveLook)
-  UI.diag:choice("Next taxi fare", {"normal", "group of 2", "group of 3", "old lady with a cat", "thief"}, 1, function(i)
-    Scene.FORCE = ({nil, "two", "three", "cat", "thief"})[i]
-    say("[ViceJobs] Next fare: " .. ({"normal", "a group of 2", "a group of 3", "an old lady with a cat", "a thief"})[i])
+  UI.diag:choice("Next taxi fare", {"normal", "group of 2", "group of 3", "thief"}, Scene.FORCE_I or 1, function(i)
+    Scene.FORCE_I = i
+    Scene.FORCE = ({false, "two", "three", "thief"})[i] or nil
   end)
   UI.diag:action("Passenger chat test: next line", function() FIRE.chatTest(1) end)
   UI.diag:action("Passenger chat test: same again", function() FIRE.chatTest(0) end)
@@ -3744,6 +3723,7 @@ local function frame(now)
   updatePolice(p)
   updateWantedNotice(now, p, v, isDriver)
   UI.lookStep(now)
+  UI.paintStep(now)
   Truck.tick(now)
   FIRE.tick(now)
   Scene.cleanup(now, posOf(v or p))

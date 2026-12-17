@@ -127,7 +127,7 @@ local function setup(opts)
   fake.load("mod")
   if not opts.rare then   -- one fare, no cat, no thief, unless the test asks for them
     local o = fake.env.VICEJOBS.scene.ODDS
-    o.two, o.three, o.cat, o.thief = 0, 0, 0, 0
+    o.two, o.three, o.thief = 0, 0, 0
   end
 end
 
@@ -1518,7 +1518,7 @@ end)
 test("taxi: a group of three gets in and out together, and pays more", function()
   setup({rare = true})
   local o = fake.env.VICEJOBS.scene.ODDS
-  o.two, o.three, o.cat, o.thief = 0, 1, 0, 0
+  o.two, o.three, o.thief = 0, 1, 0
   local v = inTaxi()
   local j = callIn()
   plugin()

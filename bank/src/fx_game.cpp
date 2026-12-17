@@ -336,7 +336,7 @@ void tickPhone(uint64_t now) {
         return phoneAnswer("answer", now);
     }
     if (g_keyNo || (padOk && (pad.buttons & 0x0002))) return phoneAnswer("decline", now);   // DPAD_DOWN
-    if (now >= g_nextRing) g_nextRing = now + 2600, play("ring");
+    if (now >= g_nextRing) g_nextRing = now + 2600, play("ring3");   // the fire station bell (picked by ear)
 }
 
 void tickHorn(uint64_t now) {
