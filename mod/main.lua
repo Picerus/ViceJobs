@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.14"
+local VERSION = "0.8.0-fire.15"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -83,6 +83,7 @@ local S = {
   armed = 8,                      -- % of car owners with a gun in the day (x2 at night, x1.5 for an expensive car)
   truckMin = 0.5, truckMax = 6,   -- truck: the loading point, miles away (the delivery is 1-8 miles further)
   truckMult = 1,
+  fireMult = 1, firePhone = 3,    -- fire rescue: pay multiplier; dispatcher calls: 1 off, 2 rare, 3 normal, 4 often
   hitchJobs = true,               -- cars with a tow hitch get small-trailer freight
   tractor = 1, trailer = 1, body = 1,       -- Truck page: the tractor and trailer each spawn makes
   anyCar = false,                 -- taxi fares in any ordinary car      -- language: "auto" (like VODKA, else Windows) or a code from LANG.codes
@@ -324,7 +325,7 @@ end
 
 -- ---- save ---------------------------------------------------------------------------------------------------
 
-local stats = {earned = 0, amb = 0, taxi = 0, tow = 0, truck = 0, failed = 0, best = 0, driven = 0, paid = 0}
+local stats = {earned = 0, amb = 0, taxi = 0, tow = 0, truck = 0, fire = 0, failed = 0, best = 0, driven = 0, paid = 0}
 local history = {}           -- najnowsze pierwsze: "kind|pay|text"
 local hospFix = {}           -- [hospital index] = {x, y, z}: drop-off saved by the player
 -- Payouts through ViceJobsBank.asi (below). list: transfers {id, amount, target, state = pending | done | failed, info}.
@@ -336,7 +337,7 @@ local keep = {}              -- lines from a newer version, written back unchang
 
 local BOOL_KEYS = {{"pad_horn", "padHorn"}, {"real_peds", "realPeds"}, {"gps", "gps"}, {"blips2", "blips"}, {"any_car_fares", "anyCar"}, {"hitch_jobs", "hitchJobs"},
   {"learn", "learn"}}
-local NUM_STATS = {{"earned", "earned"}, {"jobs_amb", "amb"}, {"jobs_taxi", "taxi"}, {"jobs_tow", "tow"}, {"jobs_truck", "truck"},
+local NUM_STATS = {{"earned", "earned"}, {"jobs_amb", "amb"}, {"jobs_taxi", "taxi"}, {"jobs_tow", "tow"}, {"jobs_truck", "truck"}, {"jobs_fire", "fire"},
   {"failed", "failed"},
   {"best", "best"}, {"driven", "driven"}, {"paid", "paid"}}
 local OLD_KEYS = {taxi = true, taxi_any = true, blips = true}  -- from 0.1.0: taxis marked by hand, marker on by default
@@ -363,6 +364,7 @@ local function save()
   out[#out + 1] = string.format("looks=%d %d %d", S.look.amb, S.look.tow, S.look.taxi)
   out[#out + 1] = string.format("tow_opts=%g %g %g", S.towMin, S.towMax, S.towMult)
   out[#out + 1] = "armed=" .. S.armed
+  out[#out + 1] = string.format("fire_opts=%g %d", S.fireMult, S.firePhone)
   out[#out + 1] = string.format("truck_opts=%g %g %g %d %d %d", S.truckMin, S.truckMax, S.truckMult, S.tractor, S.trailer, S.body)
   for _, i in ipairs(sortedKeys(DATA.impoundFix)) do
     local q = DATA.impoundFix[i]
@@ -428,6 +430,10 @@ local function load()
       if a and b and c and d and m and a < b and c < d and m > 0 then
         S.pickMin, S.pickMax, S.tripMin, S.tripMax, S.taxiMult = a, b, c, d, m
       end
+    elseif k == "fire_opts" then
+      local m, ph = v:match("^(%S+) (%d+)$")
+      m, ph = tonumber(m), math.tointeger(tonumber(ph))
+      if m and m > 0 and ph and ph >= 1 and ph <= 4 then S.fireMult, S.firePhone = m, ph end
     elseif k == "truck_opts" then
       local a, b, m, t, r, bd = v:match("^(%S+) (%S+) (%S+) (%d+) (%d+) ?(%d*)$")
       S.body = math.tointeger(tonumber(bd)) or 1
@@ -1108,6 +1114,7 @@ end
 -- deletes them when the player is far away (DELETE_ENTITY takes a pointer). Without the plugin they stay for the game.
 local Scene = {props = {}, nextClean = 0}
 local Truck = {}              -- truck jobs (trailers, freight), after the tow truck code
+local FIRE = {}               -- fire rescue (after the truck code)
 local Tow = {}                -- tow truck jobs (below, after the ambulance and taxi code)
 
 -- The patient limps: injured locomotion, a minimum injury level and a slow walk.
@@ -1331,6 +1338,7 @@ local function jobVehicleKind(v)
   local name = vh.model_name(key)
   if name and name:lower():find("ambul") then return "amb" end
   if MODELS.tow[key] then return "tow" end
+  if FIRE.isTruck(v) then return "fire" end
   if DATA.trucking and MODELS.truck[key] then return "truck" end
   if DATA.trucking and S.hitchJobs and not MODELS.tow[key] and Truck.hasHitch(v) then return "truck" end
   if (taxiInfo(v)) then return "taxi" end
@@ -1339,7 +1347,7 @@ local function jobVehicleKind(v)
 end
 
 local function kindName(k)
-  return ({amb = L"Ambulance", tow = L"Tow truck", truck = L"Truck"})[k] or L"Taxi"
+  return ({amb = L"Ambulance", tow = L"Tow truck", truck = L"Truck", fire = L"Fire rescue"})[k] or L"Taxi"
 end
 
 local function targetIcon()
@@ -1425,6 +1433,8 @@ local function startJob(kind, v, now)
     j.call, j.event = call[1], call[2]
     j.estPickup, j.estDrop = est(scene.d), est(hd)
     j.straight = scene.d + hd
+  elseif kind == "fire" then
+    if not FIRE.start(j, p) then show("status", L"Dispatch: no calls in this area", L"Head back to the city.", nil, 5000) return false end
   elseif kind == "truck" then
     if not Truck.start(j, p) then show("status", L"Dispatch: no freight in this area", L"Head to an industrial area.", nil, 5000) return false end
   elseif kind == "tow" then
@@ -1441,12 +1451,12 @@ local function startJob(kind, v, now)
   remember(j.pickup)
   j.pickup.radius = 25
   j.deadline = now + math.max(120, j.estPickup * (kind == "amb" and 2.5 or 3.0)) * 1000
-  if kind == "tow" or kind == "truck" then j.pickup.radius = 60 end
+  if kind == "tow" or kind == "truck" or kind == "fire" then j.pickup.radius = 60 end
   if kind == "truck" then j.deadline = now + math.max(300, j.estPickup * 3.5) * 1000 end
   job = j
   routeTo(j.pickup, p.z)
   sound("radio")
-  show("radio", ({amb = L"DISPATCH → AMBULANCE", tow = L"DISPATCH → TOW TRUCK", truck = L"DISPATCH → TRUCK"})[kind] or L"DISPATCH → TAXI", L(j.call) .. ".", L"Location: " .. describe(j.pickup) ..
+  show("radio", ({amb = L"DISPATCH → AMBULANCE", tow = L"DISPATCH → TOW TRUCK", truck = L"DISPATCH → TRUCK", fire = L"DISPATCH → FIRE RESCUE"})[kind] or L"DISPATCH → TAXI", L(j.call) .. ".", L"Location: " .. describe(j.pickup) ..
     " (" .. distText(j.pickup.d) .. ")", 9000)
   if build then build() end
   return true
@@ -2425,7 +2435,6 @@ end
 -- fire.1: what the game has. The model key of any name (MurmurHash3 x64 128, low half of the lower-case name: the
 -- game's own key, as Kerosene computes it), so models outside ViceMenu's spawn lists (animals, other fire trucks)
 -- can be tried; fire stations from the map data; a test page; the plugin's phone.
-local FIRE = {}
 do
   local function rotl(x, r) return (x << r) | (x >> (64 - r)) end
   local function fmix(k)
@@ -2623,6 +2632,9 @@ function FIRE.saveLook()
 end
 
 function FIRE.tick(now)
+  local pl = me()
+  FIRE.phoneTick(now, pl)
+  FIRE.pendingTick(now, pl)
   -- the crew talks now and then on the way (lines the game has for them)
   if FIRE.talkAt and now >= FIRE.talkAt and FIRE.truck and exists(FIRE.truck) then
     FIRE.talkAt = now + math.random(25000, 50000)
@@ -2703,7 +2715,9 @@ function FIRE.tick(now)
     local text = vh.read_file(INPUT_FILE) or ""
     local seq, what = text:match("phone=(%d+) (%a+)")
     if tonumber(seq) == FIRE.call.seq then
+      local real = FIRE.call.real
       FIRE.call = nil
+      if real and what == "answer" then FIRE.answered(now) end
       show("status", "Phone: " .. what, nil, nil, 4000)
       vh.log("ViceJobs fire: phone " .. what)
     end
@@ -2787,6 +2801,253 @@ function FIRE.phoneTest()
   fxSend(string.format("phone %d 20000|Fire Dispatch|Incoming call", FIRE.seq))
 end
 
+-- ---- fire rescue jobs --------------------------------------------------------------------------------------------
+-- Honk in a fire truck (or answer the dispatcher's call: report to the nearest station, where a truck and its crew
+-- wait). The call is in the station's area (up to 2.5 miles from it). Put the fire out with the truck's water cannon;
+-- the crew stays in the truck. Then drive back to the station: the job ends there and pays.
+FIRE.CALLS = {
+  {kind = "car", text = "Car on fire after a crash", weight = 3},
+  {kind = "house", text = "House fire reported", weight = 3},
+  {kind = "dumpster", text = "Dumpster fire", weight = 2},
+  {kind = "trapped", text = "House fire, a person trapped inside", weight = 2},
+  {kind = "ambush", text = "Fire reported, caller hung up", weight = 0.4},
+}
+FIRE.PAY = {base = 80, speed = 70, rescue = 60, min = 80, max = 250}
+FIRE.PHONE = {0, 25 * 60, 12 * 60, 5 * 60}   -- seconds between calls: off, rare, normal, often (with ±50 %)
+
+function FIRE.isTruck(v) return v ~= nil and vh.model_key(v) == FIRE.key("firetruk2") end
+
+function FIRE.nearestStation(p)
+  local best, bd
+  for _, s in ipairs(FIRE.STATIONS) do
+    local d = dist2(s, p)
+    if not best or d < bd then best, bd = s, d end
+  end
+  return best, bd
+end
+
+-- The scene: a known road in the station's area, the fire beside it (off the lane, where the cannon reaches).
+function FIRE.pickCall()
+  local forced = FIRE.FORCE
+  FIRE.FORCE, FIRE.FORCE_I = nil, 1
+  if forced then for _, c in ipairs(FIRE.CALLS) do if c.kind == forced then return c end end end
+  local total = 0
+  for _, c in ipairs(FIRE.CALLS) do total = total + c.weight end
+  local r = math.random() * total
+  for _, c in ipairs(FIRE.CALLS) do
+    r = r - c.weight
+    if r <= 0 then return c end
+  end
+  return FIRE.CALLS[1]
+end
+
+function FIRE.start(j, p)
+  local st = FIRE.nearestStation(p)
+  local spot
+  for _, r in ipairs({{300, 2.5 * MILE}, {150, 4 * MILE}}) do
+    local roads = ring(st, r[1], r[2], true, true)
+    for i = 1, math.min(#roads, 60) do
+      local c = roads[i]
+      if c.cx and dist2(c, p) > 250 then spot = c break end
+    end
+    if spot then break end
+  end
+  if not spot then return false end
+  local call = FIRE.pickCall()
+  j.station, j.fcall = st, call
+  j.call = call.text
+  spot.d = dist2(spot, p)
+  j.pickup = spot
+  j.estPickup = est(spot.d)
+  local nx, ny = spot.cx - spot.x, spot.cy - spot.y
+  local n = math.max(0.1, math.sqrt(nx * nx + ny * ny))
+  j.fireN = {x = nx / n, y = ny / n}
+  return true
+end
+
+function FIRE.light(j, here)
+  local s, n = j.pickup, j.fireN
+  local z = (s.z or here.z)
+  local base = vec(s.cx + n.x * 4.0, s.cy + n.y * 4.0, z)
+  j.fireAt = base
+  local kind = j.fcall.kind
+  if kind == "ambush" then
+    j.fires = 0
+    return
+  end
+  if kind == "car" then
+    local car = Scene.vehicle(MODELS.carList, vec(s.cx - n.x * 1.0, s.cy - n.y * 1.0, z + 0.5), math.atan(n.y, n.x))
+    if car then
+      Scene.keep(j, car)
+      try("ENTITY::SET_ENTITY_VISIBLE", car, true)
+      try("VEHICLE::SET_VEHICLE_ENGINE_HEALTH", car, -1.0)
+      try("FIRE::START_ENTITY_FIRE", car, 1.0, 0, 0)
+      j.fireAt = posOf(car)
+    end
+  end
+  local spots = kind == "dumpster" and 1 or (kind == "car" and 1 or 3)
+  for i = 1, spots do
+    local off = (i - (spots + 1) / 2) * 3.5
+    try("FIRE::ADD_EXPLOSION", vec(base.x - n.y * off, base.y + n.x * off, base.z), 3, 1.0, true, false, 0.0)
+  end
+  if kind == "trapped" then   -- someone by the burning house who cannot get away alone
+    local ped = vh.spawn_ped(pick(pedKeys), vec(base.x + n.x * 3.0, base.y + n.y * 3.0, z), 0.0)
+    if ped then
+      setupPed(ped)
+      showPed(ped)
+      Scene.keep(j, ped)
+      j.victim = ped
+      try("PED::_FAKE_SET_PED_LOCO_INJURED", ped, true, 1.0)
+      try("TASK::TASK_STAND_STILL", ped, 600000)
+    end
+  end
+  vh.log(string.format("ViceJobs fire: %s lit at %.1f %.1f", kind, base.x, base.y))
+end
+
+function FIRE.ambush(j)
+  local p = me()
+  j.gang = {}
+  for i = 1, math.random(2, 3) do
+    local at = vec(j.fireAt.x + i * 1.5, j.fireAt.y - i, j.fireAt.z)
+    local ped = vh.spawn_ped(pick(pedKeys), at, 0.0)
+    if ped then
+      setupPed(ped)
+      showPed(ped)
+      Scene.keep(j, ped)
+      try("WEAPON::_GIVE_WEAPON_COLLECTION_TO_PED", ped, joaat("LOADOUT_CHEAT_BASIC_WEAPONS"), joaat("loadout"))
+      try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", ped, false)
+      try("TASK::TASK_COMBAT_PED", ped, p, 0, 16, 180000, 0)
+      j.gang[#j.gang + 1] = ped
+    end
+  end
+  show("fail", L"AMBUSH!", L"There is no fire: it is a gang out to get you.", nil, 5000)
+  sound("fail")
+end
+
+function FIRE.count(j) return try("FIRE::GET_NUMBER_OF_FIRES_IN_RANGE", j.fireAt, 25.0) or 0 end
+
+function FIRE.toStation(j, now, here)
+  local st = j.station
+  local r = nearestRoad(st.x, st.y, 120)
+  j.dest = {x = r and r.cx or st.x, y = r and r.cy or st.y, name = st.name, area = st.area, radius = 15}
+  j.phase = "to_drop"
+  j.backAt = now
+  routeTo(j.dest, here.z)
+  show("info", L"Back to the station", string.format(L"Return to %s", st.name), nil, 5000)
+  if build then build() end
+end
+
+function FIRE.update(j, p, v, now, here)
+  if j.phase == "to_pickup" then
+    local d = dist2(here, j.pickup)
+    if not j.lit and d < 200 then j.lit = true FIRE.light(j, here) end
+    if j.lit and d < 60 then
+      j.phase, j.arriveAt = "fight", now
+      gps.clear()
+      blipHide()
+      if j.fcall.kind == "ambush" then FIRE.ambush(j)
+      else show("status", L"Put the fire out with the water cannon", j.victim and L"Someone is trapped: get them out." or nil, nil, 5000) end
+    elseif now > j.deadline then fail(L"Too late: another crew took the call.", now) end
+    return
+  end
+  if j.phase == "fight" then
+    if j.fcall.kind == "ambush" then
+      local left = 0
+      for _, g in ipairs(j.gang or {}) do if alive(g) and dist2(posOf(g), here) < 80 then left = left + 1 end end
+      if left == 0 or dist2(here, j.fireAt) > 150 then FIRE.toStation(j, now, here) end
+      return
+    end
+    if j.victim and not j.rescued and alive(j.victim) and dist2(posOf(p), posOf(j.victim)) < 3 and vehicleOf(p) == nil then
+      j.rescued = true
+      try("TASK::TASK_GO_TO_COORD_ANY_MEANS", j.victim, offset(v, 3.0, -4.0, 0.0), 2.0, nil, false, 0, -1.0)
+      show("done", L"RESCUED", L"The person is safe.", nil, 4000)
+    end
+    if now >= (j.countAt or 0) then
+      j.countAt = now + 1500
+      local n = FIRE.count(j)
+      if n > 0 then j.seenFire = true end
+      if n ~= j.shownN then j.shownN = n show("status", string.format(L"Fires left: %d", n), nil, nil, 2000) end
+      if j.seenFire and n == 0 or (not j.seenFire and now - j.arriveAt > 20000) then
+        if j.victim and not j.rescued and alive(j.victim) then   -- the fire is out: the crew brings them out
+          j.rescued = "crew"
+        end
+        show("done", L"FIRE OUT", L"Good work. Back to the station.", nil, 4000)
+        sound("done")
+        FIRE.toStation(j, now, here)
+      end
+    end
+    return
+  end
+  if j.phase == "to_drop" and dist2(here, j.dest) <= j.dest.radius and speedOf(v) < 1.5 then
+    local mins = (now - j.t0) / 60000
+    local pay = FIRE.PAY.base + FIRE.PAY.speed * clamp(1 - (mins - 4) / 10, 0, 1)
+    if j.rescued == true then pay = pay + FIRE.PAY.rescue end
+    if j.fcall.kind == "ambush" then pay = pay * 0.6 end
+    pay = round(clamp(pay, FIRE.PAY.min, FIRE.PAY.max) * S.fireMult)
+    gps.clear()
+    blipHide()
+    show("done", L"CALL COMPLETE", "+" .. money(pay), j.rescued == true and L"with a rescue" or nil, 7000)
+    sound("done")
+    finish(true, L"Fire: " .. L(j.fcall.text), pay, now)
+  end
+end
+
+-- The dispatcher's call (no job going on): answer, then report to the nearest station; a truck with its crew waits
+-- there. Getting in at the wheel starts the call.
+function FIRE.phoneTick(now, p)
+  local gap = FIRE.PHONE[S.firePhone] or 0
+  if gap == 0 or job or not p then FIRE.ringAt = nil return end
+  if not FIRE.ringAt then FIRE.ringAt = now + gap * 1000 * (0.5 + math.random()) return end
+  if now >= FIRE.ringAt and not FIRE.call and not FIRE.pending then
+    FIRE.ringAt = nil
+    FIRE.ring()
+  end
+end
+
+function FIRE.ring()
+  FIRE.seq = (FIRE.seq or 0) + 1
+  FIRE.call = {seq = FIRE.seq, real = true}
+  fxSend(string.format("phone %d 20000|Fire Dispatch|Incoming call", FIRE.seq))
+end
+
+function FIRE.answered(now)
+  local p = me()
+  if not p then return end
+  local st, d = FIRE.nearestStation(posOf(p))
+  local r = nearestRoad(st.x, st.y, 120)
+  FIRE.pending = {station = st, at = vec(r and r.cx or st.x, r and r.cy or st.y, r and r.z or posOf(p).z), heading = 0.0}
+  routeTo(FIRE.pending.at, posOf(p).z)
+  show("radio", L"DISPATCH → FIRE RESCUE", L"Report to the station at once:", st.name .. " (" .. distText(d) .. ")", 9000)
+  sound("radio")
+end
+
+-- The waiting truck: spawned when the player is near the station (ground loaded), the crew inside.
+function FIRE.pendingTick(now, p)
+  local pd = FIRE.pending
+  if not pd or not p then return end
+  local here = posOf(p)
+  if not pd.truck and dist2(here, pd.at) < 200 then
+    local v = vh.spawn_vehicle(FIRE.key("firetruk2"), vec(pd.at.x, pd.at.y, pd.at.z + 0.8), pd.heading)
+    if v then
+      try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", v, false, 0, false)
+      try("ENTITY::SET_ENTITY_VISIBLE", v, true)
+      if FIRE.look then FIRE.lookAt = {v = v, at = now + 800} end
+      for seat = 0, 1 do
+        local ped = vh.spawn_ped(FIRE.key(FIRE.CREW_M[math.random(#FIRE.CREW_M)]), offset(v, 3.0, 0.0, 0.0), 0.0)
+        if ped then setupPed(ped) showPed(ped) try("PED::SET_PED_INTO_VEHICLE", ped, v, seat) end
+      end
+      pd.truck = v
+      FIRE.truck = v
+    end
+  end
+  local v = vehicleOf(p)
+  if pd.truck and v == pd.truck and native("VEHICLE::GET_PED_IN_VEHICLE_SEAT", v, -1) == p then
+    FIRE.pending = nil
+    gps.clear()
+    FIRE.honk = true   -- taken as a honk by the main loop: duty and the call in this truck
+  end
+end
+
 local function updateJob(now, p, v, isDriver)
   local j = job
   if j.ped and now >= (j.visibleAt or 0) then j.visibleAt = now + 1000 showPed(j.ped) end
@@ -2827,6 +3088,11 @@ local function updateJob(now, p, v, isDriver)
     onHit(j, now, d)
   end
 
+  if j.kind == "fire" then
+    FIRE.update(j, p, v, now, here)
+    if job == j and j.phase ~= "fight" then keepRoute(j, v, now) end
+    return
+  end
   if j.kind == "truck" then
     Truck.update(j, p, v, now, here)
     if job == j then keepRoute(j, v, now) end
@@ -3012,7 +3278,8 @@ end
 -- An ambulance on a job drives "with sirens": the police ignore it (like "Police ignore you" in ViceMenu).
 local function updatePolice(p)
   local v = vehicleOf(p)
-  local on = (job ~= nil and (job.kind == "amb" or job.kind == "tow")) or (v and jobVehicleKind(v) == "amb")   -- always in an ambulance
+  local on = (job ~= nil and (job.kind == "amb" or job.kind == "tow" or job.kind == "fire"))
+    or (v and (jobVehicleKind(v) == "amb" or FIRE.isTruck(v)))   -- always in an ambulance or a fire truck
   if on then
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, true)
     try("PLAYER::SET_EVERYONE_IGNORE_PLAYER", p, true)
@@ -3287,6 +3554,10 @@ local function statusLines()
   if not job then return L"Free: honk in a job vehicle" end
   local tow = job.kind == "tow"
   if job.kind == "truck" then return kindName("truck") .. ": " .. Truck.phaseText(job) end
+  if job.kind == "fire" then
+    return kindName("fire") .. ": " .. (({to_pickup = L"driving to the call", fight = L"fighting the fire",
+      to_drop = L"back to the station"})[job.phase] or job.phase)
+  end
   local phase = ({dispatch = L"connecting to dispatch",
     to_pickup = tow and L"driving to the car" or (job.kind == "amb" and L"driving to the patient" or L"picking up the customer"),
     boarding = L"getting in",
@@ -3561,6 +3832,7 @@ build = function()
   UI.main:link(L"Ambulance", UI.amb)
   UI.main:link(L"Taxi", UI.taxi)
   UI.main:link(L"Tow truck", UI.tow)
+  UI.main:link(L"Fire rescue", UI.fire)
   if DATA.trucking then
     UI.main:link(L"Truck (preview)", UI.truck)
     UI.main:link(L"Car trailers", UI.trail)
@@ -3580,6 +3852,17 @@ build = function()
   for _ in pairs(hospFix) do own = own + 1 end
   UI.amb:info(string.format(L"Pay $%d-%d, x2 at 100%% condition", round(80 * S.ambMult), round(250 * S.ambMult)))
   UI.amb:info(string.format(L"Own hospital drop-offs: %d", own))
+
+  UI.fire:clear()
+  mult(UI.fire, "fireMult")
+  UI.fire:choice(L"Dispatcher calls", {L"off", L"rare", L"normal", L"often"}, S.firePhone, function(i)
+    S.firePhone = i
+    FIRE.ringAt = nil
+    save()
+  end)
+  UI.fire:action(L"Spawn fire truck", FIRE.spawnTruck)
+  UI.fire:info(string.format(L"Pay $%d-%d, back at the station", round(80 * S.fireMult), round(250 * S.fireMult)))
+  UI.fire:info(L"Honk in a fire truck for a call")
 
   UI.taxi:clear()
   range(UI.taxi, L"Customer from", L"Customer up to", DATA.taxiOpt.pick, "pickMin", "pickMax")
@@ -3674,6 +3957,7 @@ build = function()
   UI.hist:info(string.format(L"Best: %s, driven: %s", money(stats.best), distText(stats.driven)))
   UI.hist:info(string.format(L"Ambulance %d, taxi %d, tow %d, failed %d", stats.amb, stats.taxi, stats.tow, stats.failed))
   UI.hist:info(string.format(L"Truck deliveries: %d", stats.truck))
+  UI.hist:info(string.format(L"Fire calls: %d", stats.fire))
   if #history == 0 then UI.hist:info(L"No jobs yet.") end
   for _, h in ipairs(history) do
     local kind, pay, text = h:match("^(%a+)|(%-?%d+)|(.*)$")
@@ -3683,6 +3967,15 @@ build = function()
   UI.diag:clear()
   UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
   UI.diag:action("Fire test: save this truck's look", FIRE.saveLook)
+  UI.diag:choice("Next fire call", {"random", "car fire", "house fire", "dumpster fire", "person trapped", "gang ambush"},
+    FIRE.FORCE_I or 1, function(i)
+      FIRE.FORCE_I = i
+      FIRE.FORCE = ({false, "car", "house", "dumpster", "trapped", "ambush"})[i] or nil
+    end)
+  UI.diag:action("Fire dispatcher: call me now", function()
+    if job then say("[ViceJobs] Finish the job first.") return end
+    FIRE.ring()
+  end)
   UI.diag:choice("Next taxi fare", {"normal", "group of 2", "group of 3", "thief"}, Scene.FORCE_I or 1, function(i)
     Scene.FORCE_I = i
     Scene.FORCE = ({false, "two", "three", "thief"})[i] or nil
@@ -3763,6 +4056,7 @@ local function frame(now)
   local v = vehicleOf(p)
   local isDriver = v ~= nil and driverOf(v) == p
   if v and isDriver then learn(now, v) end
+  if FIRE.honk then FIRE.honk = nil hold.pending = "phone" end
   if hold.pending then handleHorn(now, p, v, isDriver) end
   if duty or job then
     local held, since = hornHeld(now)
@@ -3841,6 +4135,7 @@ local function init()
   UI.main = guard(vh.page("ViceJobs"))
   UI.set = guard(vh.page(L"ViceJobs: settings"))
   UI.amb = guard(vh.page(L"ViceJobs: ambulance"))
+  UI.fire = guard(vh.page(L"ViceJobs: fire rescue"))
   UI.hist = guard(vh.page(L"ViceJobs: recent jobs"))
   UI.taxi = guard(vh.page(L"ViceJobs: taxi"))
   UI.tow = guard(vh.page(L"ViceJobs: tow truck"))

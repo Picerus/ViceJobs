@@ -345,3 +345,38 @@ You kept your taxi. No fare.	Taksówka ocalała. Bez zapłaty.
 A carjacker posed as a fare. You kept your taxi.	Złodziej udawał klienta. Taksówka ocalała.
 AMBUSH STOPPED	ZASADZKA ODPARTA
 You fought off the carjacker. No fare.	Odparłeś złodzieja. Bez zapłaty.
+Fire rescue	Straż pożarna
+ViceJobs: fire rescue	ViceJobs: straż pożarna
+DISPATCH → FIRE RESCUE	CENTRALA → STRAŻ POŻARNA
+Car on fire after a crash	Płonące auto po wypadku
+House fire reported	Pożar domu
+Dumpster fire	Pożar kontenera na śmieci
+House fire, a person trapped inside	Pożar domu, w środku uwięziona osoba
+Fire reported, caller hung up	Zgłoszenie pożaru, rozmówca się rozłączył
+There is no fire: it is a gang out to get you.	Nie ma pożaru: to gang, który na ciebie poluje.
+Put the fire out with the water cannon	Ugaś pożar działkiem wodnym
+Someone is trapped: get them out.	Ktoś jest uwięziony: wyprowadź go.
+RESCUED	URATOWANY
+The person is safe.	Osoba jest bezpieczna.
+Fires left: %d	Pozostałe ogniska: %d
+FIRE OUT	POŻAR UGASZONY
+Good work. Back to the station.	Dobra robota. Wracaj do remizy.
+Back to the station	Powrót do remizy
+Return to %s	Wróć do: %s
+CALL COMPLETE	AKCJA ZAKOŃCZONA
+with a rescue	z uratowaniem osoby
+Fire: 	Pożar: 
+Too late: another crew took the call.	Za późno: zgłoszenie przejęła inna załoga.
+Report to the station at once:	Natychmiast zgłoś się do remizy:
+Dispatcher calls	Telefony z centrali
+off	wył.
+rare	rzadko
+normal	normalnie
+often	często
+Spawn fire truck	Spawn wozu strażackiego
+Pay $%d-%d, back at the station	Zapłata $%d-%d po powrocie do remizy
+Honk in a fire truck for a call	Klakson w wozie: zgłoszenie
+Fire calls: %d	Akcje straży: %d
+driving to the call	dojazd na miejsce
+fighting the fire	gaszenie
+back to the station	powrót do remizy

@@ -1553,3 +1553,29 @@ test("taxi: a thief ambushes at the pickup, not at the destination", function()
   eq(j.phase, "theft", "the fare goes for the driver at the pickup")
   ok(shown("AMBUSH!"), "ambush message")
 end)
+
+test("fire rescue: honk in a fire truck, the call, the fire out, back to the station, paid", function()
+  setup()
+  local V = fake.env.VICEJOBS
+  local F = V.fire
+  local key = F.key("firetruk2")
+  fake.models[key] = {name = "firetruk2", kind = "vehicle"}
+  local st = F.STATIONS[1]
+  local v = inCar(key, {x = st.x + 50, y = st.y, z = 5})
+  local fires = 3
+  fake.natives["FIRE::GET_NUMBER_OF_FIRES_IN_RANGE"] = function() return fires end
+  local j = callIn()
+  ok(j ~= nil and j.kind == "fire", "a fire call")
+  drive(v, {x = j.pickup.x + 20, y = j.pickup.y})
+  run(1000)
+  eq(j.phase, "fight", "at the fire")
+  ok(W.policeIgnore == true, "police ignore the crew")
+  fires = 0
+  run(2000)
+  eq(j.phase, "to_drop", "back to the station")
+  drive(v, {x = j.dest.x, y = j.dest.y})
+  run(1000)
+  ok(job() == nil, "call done")
+  eq(stats().fire, 1, "fire calls")
+  ok(stats().earned >= 80, "paid: " .. stats().earned)
+end)
