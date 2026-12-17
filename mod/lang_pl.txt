@@ -343,3 +343,5 @@ The fare is a carjacker: drive off or fight back!	To złodziej aut: odjedź albo
 AMBUSH ESCAPED	UCIECZKA Z ZASADZKI
 You kept your taxi. No fare.	Taksówka ocalała. Bez zapłaty.
 A carjacker posed as a fare. You kept your taxi.	Złodziej udawał klienta. Taksówka ocalała.
+AMBUSH STOPPED	ZASADZKA ODPARTA
+You fought off the carjacker. No fare.	Odparłeś złodzieja. Bez zapłaty.

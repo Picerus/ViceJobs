@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.13"
+local VERSION = "0.8.0-fire.14"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -1697,10 +1697,18 @@ end
 function Scene.steal(j, now)
   j.stealAt = now
   j.phase = "theft"
-  try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.ped, true)
-  try("TASK::TASK_ENTER_VEHICLE", j.ped, j.veh, 10000, -1, 2.0, 9)   -- runs to the driver's door to drag you out
-  for _, e in ipairs(j.extra or {}) do   -- the others are in on it: they block the way
-    if alive(e.ped) then try("TASK::TASK_COMBAT_PED", e.ped, me(), 0, 16, 60000, 0) end
+  -- as the tow job's owner: they fight the driver; once the driver is out of the taxi, the thief gets in and drives off
+  local p = me()
+  try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.ped, false)
+  try("ENTITY::SET_ENTITY_INVINCIBLE", j.ped, false)
+  try("TASK::TASK_COMBAT_PED", j.ped, p, 0, 16, 120000, 0)
+  j.crew = {}
+  for _, e in ipairs(j.extra or {}) do   -- the others are in on it
+    if alive(e.ped) then
+      try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", e.ped, false)
+      try("TASK::TASK_COMBAT_PED", e.ped, p, 0, 16, 120000, 0)
+      j.crew[#j.crew + 1] = e.ped
+    end
   end
   j.extra = nil
   gps.clear()
@@ -1711,7 +1719,21 @@ function Scene.steal(j, now)
 end
 
 function Scene.theft(j, now)
-  if not alive(j.ped) then finish(false, L"The fare tried to steal your taxi.", 0, now) return true end
+  local p = me()
+  if not alive(j.ped) then
+    for _, q in ipairs(j.crew or {}) do wanderOff(q) end
+    show("done", L"AMBUSH STOPPED", L"You fought off the carjacker. No fare.", nil, 6000)
+    finish(false, L"The fare tried to steal your taxi.", 0, now)
+    return true
+  end
+  if p and vehicleOf(p) ~= j.veh and not j.thiefIn then   -- the driver is out: the thief goes for the wheel
+    j.thiefIn = now
+    try("TASK::CLEAR_PED_TASKS", j.ped, true, false)
+    try("TASK::TASK_ENTER_VEHICLE", j.ped, j.veh, 10000, -1, 2.0, 1)
+  elseif j.thiefIn and p and vehicleOf(p) == j.veh then   -- back in: the fight goes on
+    j.thiefIn = nil
+    try("TASK::TASK_COMBAT_PED", j.ped, p, 0, 16, 120000, 0)
+  end
   if native("VEHICLE::GET_PED_IN_VEHICLE_SEAT", j.veh, -1) == j.ped then
     try("TASK::TASK_VEHICLE_DRIVE_WANDER", j.ped, j.veh, 30.0, 0, false)
     try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.ped, false)
@@ -1721,8 +1743,9 @@ function Scene.theft(j, now)
     finish(false, L"Your taxi was stolen by the fare.", 0, now, true)
     return true
   end
-  local gone = dist2(posOf(j.veh), posOf(j.ped)) > 40
-  if gone or now - j.stealAt > 25000 then
+  local gone = dist2(posOf(j.veh), posOf(j.ped)) > 40 and p and vehicleOf(p) == j.veh
+  if gone or (now - j.stealAt > 60000 and not j.thiefIn) then
+    for _, q in ipairs(j.crew or {}) do wanderOff(q) end
     wanderOff(j.ped)
     show("done", L"AMBUSH ESCAPED", L"You kept your taxi. No fare.", nil, 6000)
     finish(false, L"A carjacker posed as a fare. You kept your taxi.", 0, now)
@@ -3293,11 +3316,12 @@ function UI.paintStep(now)
   local pa = UI.paintAt
   if not pa or now < pa.at then return end
   UI.paintAt = nil
-  if not exists(pa.v) or math.random(12) == 1 then return end
-  for _, id in ipairs(shuffle({table.unpack(UI.PAINTS)})) do
-    if vh.add_part(pa.v, id) then vh.log(string.format("ViceJobs: taxi paint 0x%08X", id)) return end
-  end
-  vh.log("ViceJobs: no factory paint taken")
+  if not exists(pa.v) then return end
+  local id = pa.id or (math.random(12) > 1 and UI.PAINTS[math.random(#UI.PAINTS)])
+  if not id then return end
+  if pa.again then UI.paintAt = {v = pa.v, at = now + 3000, id = id} end   -- once more: the version can paint it back
+  if vh.add_part(pa.v, id) then vh.log(string.format("ViceJobs: taxi paint 0x%08X", id)) return end
+  vh.log(string.format("ViceJobs: taxi paint 0x%08X refused", id))
 end
 
 function UI.lookStep(now)
@@ -3336,7 +3360,7 @@ function UI.spawn(what)
   if not v then say(L"[ViceJobs] The game did not create the vehicle (details in ViceHook.log).") return end
   UI.look(v, what)
   try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
-  if what == "taxi" then UI.paintAt = {v = v, at = vh.ticks() + 1500} end   -- a random paint, after the version
+  if what == "taxi" then UI.paintAt = {v = v, at = vh.ticks() + 3000, again = true} end   -- a random paint, after the version
   vh.log(string.format("ViceJobs: spawned %s %s version %d", what, l[1], S.look[what]))
 end
 
