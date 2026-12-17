@@ -331,3 +331,10 @@ Does this car have a hitch?	Czy to auto ma hak?
 [ViceJobs] Saved: this trailer is a %s (%d parts).	[ViceJobs] Zapisano: ta naczepa to %s (części: %d).
 [ViceJobs] New medical point saved: %s (15 m radius).	[ViceJobs] Zapisano nowy punkt medyczny: %s (promień 15 m).
 building materials	materiały budowlane
+The cat is attacking you!	Kot cię atakuje!
+The fare is trying to steal your taxi!	Pasażer próbuje ukraść ci taksówkę!
+TAXI STOLEN	TAKSÓWKA SKRADZIONA
+The fare drove off with your taxi.	Pasażer odjechał twoją taksówką.
+Your taxi was stolen by the fare.	Pasażer ukradł ci taksówkę.
+NO FARE	BEZ ZAPŁATY
+The fare tried to steal your taxi.	Pasażer próbował ukraść ci taksówkę.

@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.9"
+local VERSION = "0.8.0-fire.10"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -1346,12 +1346,14 @@ end
 local function finish(ok, text, pay, now, endDuty)
   local j = job
   if not j then return end
+  vh.log(string.format("ViceJobs: %s job %s: %s ($%d)", j.kind, ok and "done" or "ended", tostring(text), pay or 0))
   job = nil
   lastJobEnd = now
   if j.owner and alive(j.owner) then wanderOff(j.owner) end
   Scene.release(j)
   blipHide()
   gps.clear()
+  if j.extra then Scene.groupOut(j, now, nil) end
   if j.ped2 and j.ped2In and not j.left and alive(j.ped2) then   -- the second patient gets out too
     if seatedIn(j.ped2, j.veh, j.ped2In) then startLeaving(j.ped2, j.veh, j.ped2In, now, nil) else wanderOff(j.ped2) end
   end
@@ -1489,10 +1491,11 @@ local function preparePassenger(j, v)
   j.pickSpot = {x = spot.x, y = spot.y, z = spot.z}
   routeTo(j.pickSpot, vp.z)
   local heading = math.atan(j.pickup.y - spot.y, j.pickup.x - spot.x) - math.pi / 2  -- facing the road
-  local ped = acquirePed(spot, heading, vp)
+  local ped = j.kind == "taxi" and Scene.catLady(j, spot, heading) or acquirePed(spot, heading, vp)
   if not ped then j.virtual = true return end
   j.ped = ped
   try("TASK::TASK_STAND_STILL", ped, 600000)
+  if j.kind == "taxi" and not j.cat then Scene.group(j, spot, heading, vp) end
   if j.kind == "amb" then
     Scene.limp(ped)
     if not roadScene then
@@ -1522,6 +1525,7 @@ local function boarded(j, now)
       (string.format(L"%.1f mi", j.tripStraight / MILE):gsub("(%d)%.(%d)", LANG.code == "en" and "%1.%2" or "%1,%2"))), nil, 5000)
     speak(j.seat, "greet")
     sound("start")
+    j.thief = not j.cat and Scene.ODDS.thief > 0 and math.random() < Scene.ODDS.thief
   else
     j.deadline = nil
     j.decayAfter = now + (j.estDrop * 1.6 + 30) * 1000
@@ -1609,7 +1613,8 @@ local function taxiPay(j, now)
   local speed = clamp((j.estDrop / elapsed - 0.6) / 0.8, 0, 1)
   local tipShare = hit < 0.02 and 1 or (hit < 0.06 and 0.5 or 0)
   local tip = fare * TAXI_PAY.tip * speed * tipShare
-  return math.max(1, round((fare + tip) * S.taxiMult)), {fare = round(fare), tip = round(tip), share = share}
+  local group = 1 + 0.3 * (j.groupPaid or Scene.groupIn(j))
+  return math.max(1, round((fare + tip) * group * S.taxiMult)), {fare = round(fare), tip = round(tip), share = share}
 end
 
 -- The second patient follows the first to the rear doors and gets in; when the ambulance leaves first, at once.
@@ -1629,6 +1634,135 @@ function Scene.board2(j, v, now)
     j.ped2In = seat
     vh.log("ViceJobs: the second patient got in, seat " .. seat)
   end
+end
+
+-- Taxi: 1 to 3 passengers (one most often: 70 %, two 20 %, three 10 %). The others stand by the first, get in with
+-- them and get out with them; each one adds 30 % to the fare.
+Scene.ODDS = {two = 0.20, three = 0.10, cat = 0.02, thief = 0.03}   -- tests set them to 0 when they need one fare
+function Scene.group(j, spot, heading, vp)
+  local r = (Scene.ODDS.two + Scene.ODDS.three > 0) and math.random() or 1
+  local n = r < Scene.ODDS.three and 2 or (r < Scene.ODDS.three + Scene.ODDS.two and 1 or 0)
+  j.extra = {}
+  for i = 1, n do
+    local side = i == 1 and 1.0 or -1.0
+    local ped = acquirePed(vec(spot.x + side * 1.1, spot.y + 0.6 * i, spot.z), heading, vp)
+    if ped then
+      try("TASK::TASK_STAND_STILL", ped, 600000)
+      j.extra[#j.extra + 1] = {ped = ped}
+    end
+  end
+  if #j.extra > 0 then vh.log("ViceJobs: a group of " .. (#j.extra + 1)) end
+end
+
+-- Rare fares (taxi): an old lady with her cat (2 %): the cat rides along and at some point goes for the driver;
+-- a fare who tries to steal the taxi at the destination (3 %).
+Scene.CAT = 0xE69175F200B551C1    -- crm_cat_shorthairamerican_m_00 (the game's key, as FIRE.key gives it)
+Scene.LADY = 0x99EA21C3B0BE2844   -- a_f_o_aa_genpopretireecasual_mixed_mixed_mid_00
+function Scene.catLady(j, spot, heading)
+  if Scene.ODDS.cat <= 0 or math.random() >= Scene.ODDS.cat then return nil end
+  local lady = vh.spawn_ped(Scene.LADY, spot, heading)
+  if not lady then return nil end
+  setupPed(lady)
+  local cat = vh.spawn_ped(Scene.CAT, vec(spot.x + 0.7, spot.y, spot.z), heading)
+  if cat then
+    setupPed(cat)
+    Scene.keep(j, cat)
+    j.cat = cat
+  end
+  Scene.keep(j, lady)
+  vh.log("ViceJobs: an old lady with her cat")
+  return lady
+end
+
+function Scene.taxiEvents(j, p, v, now)
+  if j.phase ~= "to_drop" then return end
+  if j.cat and not j.catIn and alive(j.cat) then   -- the cat comes in with her
+    local seat = freeSeat(v, {2, 1, 0})
+    if seat and seat ~= j.seat then try("PED::SET_PED_INTO_VEHICLE", j.cat, v, seat) j.catIn = seat end
+    j.catAt = now + math.random(25000, 70000)
+  end
+  if j.catIn and j.catAt and now >= j.catAt and alive(j.cat) then   -- and goes for the driver
+    j.catAt = now + math.random(6000, 14000)
+    j.catHits = (j.catHits or 0) + 1
+    if j.catHits <= 4 then
+      show("status", L"The cat is attacking you!", nil, nil, 2500)
+      try("AUDIO::PLAY_PAIN", j.cat, 8, 0.0, false, false)
+      try("PED::APPLY_DAMAGE_TO_PED", p, 3, 0, j.cat, false, 0)
+      try("VEHICLE::SET_VEHICLE_STEER_BIAS", v, math.random() < 0.5 and -0.6 or 0.6)
+      j.unsteerAt = now + 700
+      speak(j.seat, "scared")
+    end
+  end
+  if j.unsteerAt and now >= j.unsteerAt then j.unsteerAt = nil try("VEHICLE::SET_VEHICLE_STEER_BIAS", v, 0.0) end
+end
+
+-- The thief: out of the back and for the driver's door. Taken: the taxi is gone and the job too. Kept for 25 s, or
+-- the thief down: no fare.
+function Scene.steal(j, now)
+  j.stealAt = now
+  j.phase = "theft"
+  native("TASK::CLEAR_PED_TASKS_IMMEDIATELY", j.ped, false, false)
+  native("ENTITY::SET_ENTITY_COORDS", j.ped, offset(j.veh, -1.6, 0.4, 0.0), false, false, false, false, -1.0)
+  try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.ped, true)
+  try("TASK::TASK_ENTER_VEHICLE", j.ped, j.veh, 10000, -1, 2.0, 9)   -- run, jack the driver
+  show("status", L"The fare is trying to steal your taxi!", nil, nil, 4000)
+  sound("status")
+  vh.log("ViceJobs: the fare goes for the driver's seat")
+end
+
+function Scene.theft(j, now)
+  if not alive(j.ped) then finish(false, L"The fare tried to steal your taxi.", 0, now) return true end
+  if native("VEHICLE::GET_PED_IN_VEHICLE_SEAT", j.veh, -1) == j.ped then
+    try("TASK::TASK_VEHICLE_DRIVE_WANDER", j.ped, j.veh, 30.0, 0, false)
+    try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", j.ped, false)
+    j.ped = nil
+    show("fail", L"TAXI STOLEN", L"The fare drove off with your taxi.", nil, 6000)
+    sound("fail")
+    finish(false, L"Your taxi was stolen by the fare.", 0, now, true)
+    return true
+  end
+  if now - j.stealAt > 25000 then
+    wanderOff(j.ped)
+    show("fail", L"NO FARE", L"The fare tried to steal your taxi.", nil, 6000)
+    finish(false, L"The fare tried to steal your taxi.", 0, now)
+    return true
+  end
+  return false
+end
+
+function Scene.boardGroup(j, v, now)
+  for _, e in ipairs(j.extra or {}) do
+    if not e.seat and not e.gone then
+      if not alive(e.ped) then e.gone = true
+      elseif not e.walk and (j.enterAt or j.phase == "to_drop") then
+        local seat = freeSeat(v, {1, 2, 0})
+        if seat == j.seat then seat = nil end
+        for _, o in ipairs(j.extra) do if o.want == seat then seat = nil end end
+        if not seat then wanderOff(e.ped) e.gone = true
+        else
+          e.want, e.walk = seat, now
+          try("TASK::TASK_ENTER_VEHICLE", e.ped, v, 20000, seat, 1.0, 1)
+        end
+      elseif e.walk and (seatedIn(e.ped, v, e.want) or now - e.walk > 15000 or (j.phase == "to_drop" and now - e.walk > 6000)) then
+        if not seatedIn(e.ped, v, e.want) then try("PED::SET_PED_INTO_VEHICLE", e.ped, v, e.want) end
+        e.seat = e.want
+      end
+    end
+  end
+end
+
+function Scene.groupOut(j, now, to)
+  for _, e in ipairs(j.extra or {}) do
+    if e.seat and alive(e.ped) then startLeaving(e.ped, j.veh, e.seat, now, to)
+    elseif alive(e.ped) then wanderOff(e.ped) end
+  end
+  j.extra = nil
+end
+
+function Scene.groupIn(j)
+  local n = 0
+  for _, e in ipairs(j.extra or {}) do if e.seat then n = n + 1 end end
+  return n
 end
 
 -- On arrival: the passenger gets out (animation) and walks to the hospital or building; then the pay.
@@ -1651,7 +1785,13 @@ local function arrive(j, now)
       end
       j.shutAt = now + 2500
     else
+      if j.thief then   -- the fare goes for the driver's seat instead of the door
+        Scene.steal(j, now)
+        return
+      end
+      j.groupPaid = Scene.groupIn(j)
       startLeaving(j.ped, j.veh, j.seat, now, to)
+      Scene.groupOut(j, now, to)
     end
     j.left = true
   end
@@ -2481,7 +2621,18 @@ function FIRE.tick(now)
     local t = FIRE.later[i]
     if now >= t.at then
       table.remove(FIRE.later, i)
-      if exists(t.ped) and t.enter then   -- pack up: walk back and get in (put in after 15 s)
+      if exists(t.ped) and t.check then   -- the scenario hid or moved the firefighter: back, and stand facing the fire
+        local gone = try("ENTITY::IS_ENTITY_VISIBLE", t.ped) ~= true or dist2(posOf(t.ped), t.check) > 4
+        vh.log(string.format("ViceJobs fire: after the crew job: visible %s, moved %.1f m",
+          tostring(try("ENTITY::IS_ENTITY_VISIBLE", t.ped)), dist2(posOf(t.ped), t.check)))
+        if gone then
+          try("TASK::CLEAR_PED_TASKS_IMMEDIATELY", t.ped, false, false)
+          native("ENTITY::SET_ENTITY_COORDS", t.ped, t.check, false, false, false, false, -1.0)
+          try("ENTITY::SET_ENTITY_HEADING", t.ped, t.hd)
+          showPed(t.ped)
+          try("TASK::TASK_STAND_STILL", t.ped, 600000)
+        end
+      elseif exists(t.ped) and t.enter then   -- pack up: walk back and get in (put in after 15 s)
         try("TASK::TASK_ENTER_VEHICLE", t.ped, t.veh, 20000, t.seatIn, 1.0, 1)
         FIRE.later[#FIRE.later + 1] = {at = now + 15000, ped = t.ped, seatIn = t.seatIn, veh = t.veh}
       elseif exists(t.ped) and t.seatIn then   -- not in after 15 s: put in
@@ -2500,8 +2651,10 @@ function FIRE.tick(now)
           local hd = (math.deg(math.atan(dy, dx)) - 90.0) % 360
           try("ENTITY::SET_ENTITY_HEADING", t.ped, hd)
           -- Kerosene's "At Your Position" way: the scenario at the ped's own spot and heading
-          try("TASK::TASK_START_SCENARIO_AT_POSITION", t.ped, t.role.scenario, posOf(t.ped), hd, -1, false, true, 0, -1.0, false)
+          local at = posOf(t.ped)
+          try("TASK::TASK_START_SCENARIO_AT_POSITION", t.ped, t.role.scenario, at, hd, -1, false, true, 0, -1.0, false)
           showPed(t.ped)
+          FIRE.later[#FIRE.later + 1] = {at = now + 1500, ped = t.ped, check = at, hd = hd}
           vh.log(string.format("ViceJobs fire: crew job 0x%08X", t.role.scenario))
         end
       end
@@ -2616,6 +2769,7 @@ local function updateJob(now, p, v, isDriver)
     fail(L"You are wanted. The customer got out and called another taxi.", now)
     return
   end
+  if j.phase == "theft" then Scene.theft(j, now) return end
   if j.phase == "dropoff" then
     if not j.ped or j.virtual or leavingDone(j.ped) or now - j.dropAt > 12000 then complete(j, now) end
     return
@@ -2650,6 +2804,11 @@ local function updateJob(now, p, v, isDriver)
     return
   end
   if j.kind == "amb" then Scene.board2(j, v, now) end
+  if j.kind == "taxi" then
+    Scene.boardGroup(j, v, now)
+    Scene.taxiEvents(j, p, v, now)
+    if job ~= j then return end
+  end
   if j.kind == "tow" then
     Tow.update(j, p, v, now, here)
     if job == j then keepRoute(j, v, now) end
@@ -2835,7 +2994,10 @@ local function updatePolice(p)
     -- off the job: the police see the player again (every 2 s, in case the game or an old job left it on)
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, false)
     try("PLAYER::SET_EVERYONE_IGNORE_PLAYER", p, false)
-    if policeIgnored then try("PLAYER::SET_MAX_WANTED_LEVEL", 5) end
+    if policeIgnored then
+      try("PLAYER::SET_MAX_WANTED_LEVEL", 5)
+      try("PLAYER::CLEAR_PLAYER_WANTED_LEVEL", p)   -- what was done in the ambulance stays there
+    end
     policeIgnored = false
     FX.policeAt = vh.ticks() + 2000
   end

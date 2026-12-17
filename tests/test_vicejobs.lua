@@ -125,6 +125,10 @@ local function setup(opts)
     return {x = dx * math.cos(h) + dy * math.sin(h), y = -dx * math.sin(h) + dy * math.cos(h), z = w.z - e.pos.z}
   end
   fake.load("mod")
+  if not opts.rare then   -- one fare, no cat, no thief, unless the test asks for them
+    local o = fake.env.VICEJOBS.scene.ODDS
+    o.two, o.three, o.cat, o.thief = 0, 0, 0, 0
+  end
 end
 
 local function job() return fake.env.VICEJOBS.job() end
@@ -1504,8 +1508,23 @@ test("fire: the test truck spawns with its crew (no error before the crew)", fun
   local F = fake.env.VICEJOBS.fire
   fake.models[F.key("firetruk2")] = {name = "firetruk2", kind = "vehicle"}
   for _, n in ipairs(F.CREW) do fake.models[F.key(n)] = {name = n, kind = "ped"} end
+  for _, n in ipairs(F.CREW_M) do fake.models[F.key(n)] = {name = n, kind = "ped"} end
   local before = #fake.spawned
   local okRun, err = pcall(F.spawnTruck)
   ok(okRun, "no error: " .. tostring(err))
   ok(#fake.spawned - before >= 3, "truck and 2 to 5 firefighters: " .. (#fake.spawned - before))
+end)
+
+test("taxi: a group of three gets in and out together, and pays more", function()
+  setup({rare = true})
+  local o = fake.env.VICEJOBS.scene.ODDS
+  o.two, o.three, o.cat, o.thief = 0, 1, 0, 0
+  local v = inTaxi()
+  local j = callIn()
+  plugin()
+  run(1200)
+  approach(v, j, 3)
+  run(20000)
+  eq(j.phase, "to_drop", "all inside")
+  ok(j.extra and #j.extra == 2, "two more passengers")
 end)

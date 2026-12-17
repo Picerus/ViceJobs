@@ -299,9 +299,9 @@ inline std::vector<uint8_t> makeSound(const std::string& name) {
     } else if (name == "fail") {  // two falling tones
         y.tone(0.00, 0.26, 466, 0.30f, 0.4, true);
         y.tone(0.28, 0.40, 349, 0.30f, 0.4, true);
-    } else if (name == "ring") {  // a phone ring: two bursts of a warbling two-tone trill
-        for (int b = 0; b < 2; ++b)
-            for (int i = 0; i < 10; ++i) y.tone(b * 0.55 + i * 0.04, 0.04, (i & 1) ? 1320 : 1100, 0.16f, 0.01, false);
+    } else if (name == "ring") {  // an emergency call: a hi-lo alert (two-tone, as fire sirens go), twice, then a pulse
+        for (int i = 0; i < 4; ++i) y.tone(i * 0.28, 0.26, (i & 1) ? 740 : 980, 0.22f, 0.02, true);
+        for (int i = 0; i < 3; ++i) y.tone(1.18 + i * 0.12, 0.07, 1480, 0.16f, 0.01, true);
     } else if (name == "pickup") {  // the call is taken: a soft click and a low tone
         y.tone(0.00, 0.02, 1600, 0.18f, 0.006, true);
         y.tone(0.04, 0.12, 520, 0.20f, 0.08);
