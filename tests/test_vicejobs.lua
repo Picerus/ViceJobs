@@ -1498,3 +1498,14 @@ test("fire: the game's model key of any name (Kerosene's MurmurHash3, checked ag
   eq(string.format("%016X", F.key("s_m_x_kc_firefighteruniform_00")), "A2102BF0222CBD53", "firefighter (30 letters)")
   eq(F.key("BUFFALO"), F.key("buffalo"), "lower case")
 end)
+
+test("fire: the test truck spawns with its crew (no error before the crew)", function()
+  setup()
+  local F = fake.env.VICEJOBS.fire
+  fake.models[F.key("firetruk2")] = {name = "firetruk2", kind = "vehicle"}
+  for _, n in ipairs(F.CREW) do fake.models[F.key(n)] = {name = n, kind = "ped"} end
+  local before = #fake.spawned
+  local okRun, err = pcall(F.spawnTruck)
+  ok(okRun, "no error: " .. tostring(err))
+  ok(#fake.spawned - before >= 4, "truck and 3 firefighters: " .. (#fake.spawned - before))
+end)

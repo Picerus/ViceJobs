@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.4"
+local VERSION = "0.8.0-fire.5"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2360,9 +2360,9 @@ function FIRE.spawnTruck()
   try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", v, false, 0, false)
   try("ENTITY::SET_ENTITY_VISIBLE", v, true)
   try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
-  if name == "firetruk2" then   -- the Pumper's livery: its version (Kerosene vehicle_parts.txt: K|firetruk2|E61037DC|Pumper|C924537C)
-    UI.pendingLook = {v = v, id = 0xC924537C, at = vh.ticks() + 400}
-  end
+  -- The look of a real fire truck the player saved (Diagnostics > Fire test: save this truck's look), once streamed in.
+  -- (UI is declared further down: this code must not use it; 0.8.0-fire.2..4 stopped here, before the crew.)
+  if FIRE.look then FIRE.lookAt = {v = v, at = vh.ticks() + 800} end
   local n = 0
   for seat = 0, 2 do
     local list = FIRE.CREW
@@ -2380,7 +2380,7 @@ function FIRE.spawnTruck()
     end
   end
   local ok, parts = pcall(vh.vehicle_parts, v)
-  vh.log(string.format("ViceJobs fire: spawned %s, crew %d, %d parts", name, n, ok and type(parts) == "table" and #parts or -1))
+  vh.log(string.format("ViceJobs fire: spawned %s, crew %d (walking in), %d parts", name, n, ok and type(parts) == "table" and #parts or -1))
   FIRE.truck = v
 end
 
@@ -2398,7 +2398,35 @@ function FIRE.crewOut()
   end
 end
 
+function FIRE.loadLook()
+  local t = {}
+  for h in (vh.read_file("fire_look.txt") or ""):gmatch("%x%x%x%x%x%x%x%x?") do t[#t + 1] = tonumber(h, 16) end
+  FIRE.look = #t > 0 and t or nil
+end
+
+-- Sitting in a fire truck the game made (at a fire station, in traffic): its parts, livery included, are kept.
+function FIRE.saveLook()
+  local p = me()
+  local v = p and vehicleOf(p)
+  if not v then say("[ViceJobs] Sit in a real fire truck first (one the game made, at a fire station).") return end
+  local ok, parts = pcall(vh.vehicle_parts, v)
+  if not ok or type(parts) ~= "table" or #parts == 0 then say("[ViceJobs] The game gives no parts for this truck.") return end
+  local hx = {}
+  for i, id in ipairs(parts) do hx[i] = string.format("%08X", id) end
+  vh.write_file("fire_look.txt", "# ViceJobs: the look of a real fire truck (part hashes)\n" .. table.concat(hx, " ") .. "\n")
+  FIRE.look = parts
+  vh.log(string.format("ViceJobs fire: look saved from %s, %d parts", vh.model_name(vh.model_key(v)) or "?", #parts))
+  say(string.format("[ViceJobs] Fire truck look saved (%d parts). New fire trucks get it.", #parts))
+end
+
 function FIRE.tick(now)
+  local la = FIRE.lookAt
+  if la and now >= la.at then
+    FIRE.lookAt = nil
+    local n = 0
+    if exists(la.v) then for _, id in ipairs(FIRE.look or {}) do if vh.add_part(la.v, id) then n = n + 1 end end end
+    vh.log(string.format("ViceJobs fire: saved look on the truck, %d parts", n))
+  end
   for i = #(FIRE.later or {}), 1, -1 do
     local t = FIRE.later[i]
     if now >= t.at then
@@ -3351,9 +3379,7 @@ build = function()
 
   UI.diag:clear()
   UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
-  UI.diag:action("Fire test: livery +1", function() FIRE.livery(1) end)
-  UI.diag:action("Fire test: livery +10", function() FIRE.livery(10) end)
-  UI.diag:action("Fire test: livery -1", function() FIRE.livery(-1) end)
+  UI.diag:action("Fire test: save this truck's look", FIRE.saveLook)
   UI.diag:action("Fire test: start a fire ahead", FIRE.testFire)
   UI.diag:action("Fire test: crew out to the fire", FIRE.crewOut)
   UI.diag:action("Fire test: spawn a cat", FIRE.cat)
@@ -3492,6 +3518,7 @@ local function init()
   LANG.pick(S.lang)
   loadPlaces()
   NOGO.load()
+  FIRE.loadLook()
   Truck.load()
   Truck.loadBodies()
   loadRoads()
