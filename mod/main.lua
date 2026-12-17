@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.1"
+local VERSION = "0.8.0-fire.2"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -750,6 +750,9 @@ end
 -- Without the plugin, banners become ordinary corner notifications.
 
 local FX = {seq = 0, lines = {}, shown = {}}
+-- Numbers go on from the last session's fx.txt: the plugin skips any command numbered below the newest it saw, and
+-- vh.ticks() starts low again after a restart (no banner, sound or call reached the plugin after a long session).
+for n in ((vh.read_file and vh.read_file("fx.txt")) or ""):gmatch("\n(%d+) ") do FX.seq = math.max(FX.seq, math.tointeger(tonumber(n)) or 0) end
 
 local function fxReady() return Bank.alive and Bank.fx end
 
@@ -2307,11 +2310,21 @@ FIRE.CATS = {"crm_cat_domestic_m_00", "crm_cat_shorthairamerican_m_00", "crm_cat
 
 function FIRE.exists(name, ped)
   local k = FIRE.key(name)
-  local ok = try(ped and "STREAMING::IS_MODEL_A_PED" or "STREAMING::IS_MODEL_A_VEHICLE", k)
-  return ok == true, k
+  -- IS_MODEL_A_* takes a 32-bit hash in ViceHook's table: no answer for 64-bit keys. A real spawn is the test.
+  local p = me()
+  if not p then return false, k end
+  local at = offset(p, 0.0, ped and 4.0 or 12.0, ped and 0.0 or 1.0)
+  local e = ped and vh.spawn_ped(k, at, 0.0) or (not ped and vh.spawn_vehicle(k, at, 0.0))
+  if not e then return false, k end
+  try("ENTITY::SET_ENTITY_VISIBLE", e, true)
+  FIRE.shown = FIRE.shown or {}
+  FIRE.shown[#FIRE.shown + 1] = e
+  return true, k
 end
 
 function FIRE.check()
+  for _, e in ipairs(FIRE.shown or {}) do Scene.drop(e) end
+  FIRE.shown = {}
   local found = {}
   for _, n in ipairs(FIRE.TRUCKS) do
     local ok = FIRE.exists(n)
@@ -2319,7 +2332,12 @@ function FIRE.check()
     if ok then found[#found + 1] = n end
   end
   local crew, cats = 0, 0
-  for _, n in ipairs(FIRE.CREW) do if FIRE.exists(n, true) then crew = crew + 1 end end
+  FIRE.crewOk = {}
+  for _, n in ipairs(FIRE.CREW) do
+    local ok = FIRE.exists(n, true)
+    vh.log(string.format("ViceJobs fire: firefighter %s %s", n, ok and "EXISTS" or "no"))
+    if ok then crew = crew + 1 FIRE.crewOk[#FIRE.crewOk + 1] = n end
+  end
   for _, n in ipairs(FIRE.CATS) do
     local ok = FIRE.exists(n, true)
     vh.log(string.format("ViceJobs fire: animal %s %s", n, ok and "EXISTS" or "no"))
@@ -2340,11 +2358,17 @@ function FIRE.spawnTruck()
   local v = vh.spawn_vehicle(key, offset(p, 0.0, 7.0, 0.5), heading)
   if not v then say("[ViceJobs] The game did not create " .. name .. ".") return end
   try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", v, false, 0, false)
+  try("ENTITY::SET_ENTITY_VISIBLE", v, true)
   try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
+  if name == "firetruk2" then   -- the Pumper kit (Kerosene vehicle_parts.txt: K|firetruk2|E61037DC|Pumper|C924537C)
+    UI.pendingLook = {v = v, kit = {0xE61037DC, 0xC924537C}, at = vh.ticks() + 600}
+  end
   local n = 0
   for seat = 0, 2 do
-    local ped = vh.spawn_ped(FIRE.key(FIRE.CREW[math.random(#FIRE.CREW)]), offset(v, 2.5, 0.0, 0.0), heading)
+    local list = (FIRE.crewOk and #FIRE.crewOk > 0) and FIRE.crewOk or FIRE.CREW
+    local ped = vh.spawn_ped(FIRE.key(list[math.random(#list)]), offset(v, 2.5, 0.0, 0.0), heading)
     if ped then
+      try("ENTITY::SET_ENTITY_VISIBLE", ped, true)   -- the game's async create leaves new peds invisible (Kerosene)
       try("PED::SET_PED_INTO_VEHICLE", ped, v, seat)
       try("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", ped, true)
       n = n + 1
@@ -2363,7 +2387,7 @@ function FIRE.crewOut()
   local at = FIRE.fireAt or (p and offset(p, 0.0, 12.0, 0.0))
   for i, ped in ipairs(FIRE.crew or {}) do
     if exists(ped) then
-      try("TASK::TASK_LEAVE_VEHICLE", ped, FIRE.truck, 0)
+      try("TASK::TASK_LEAVE_VEHICLE", ped, FIRE.truck, 0, nil, 0, 0)
       FIRE.later = FIRE.later or {}
       FIRE.later[#FIRE.later + 1] = {at = vh.ticks() + 1800 + i * 300, ped = ped,
         to = vec(at.x + (i - 2) * 2.5, at.y - 4, at.z)}
@@ -2409,7 +2433,7 @@ function FIRE.testFire()
   local n = 0
   for i = 1, 4 do
     local at = vec(base.x + (i - 2.5) * 2.0, base.y + (i % 2) * 2.0, base.z)
-    if try("FIRE::START_SCRIPT_FIRE", at, 8, false, 0) then n = n + 1 end
+    if try("FIRE::START_SCRIPT_FIRE", at, 25.0, 0, 1.0, 0) then n = n + 1 end   -- as Kerosene's fire gun
   end
   FIRE.fireAt, FIRE.fireN, FIRE.fireCheck = base, nil, 0
   vh.log("ViceJobs fire: test fires started " .. n)
@@ -2420,7 +2444,7 @@ function FIRE.cat()
   if not p then return end
   for _, n in ipairs(FIRE.CATS) do
     local ped = vh.spawn_ped(FIRE.key(n), offset(p, 0.0, 3.0, 0.0), 0.0)
-    if ped then vh.log("ViceJobs fire: cat " .. n) say("[ViceJobs] Cat: " .. n) return end
+    if ped then try("ENTITY::SET_ENTITY_VISIBLE", ped, true) vh.log("ViceJobs fire: cat " .. n) say("[ViceJobs] Cat: " .. n) return end
   end
   say("[ViceJobs] No cat model worked (ViceHook.log).")
 end
@@ -2949,6 +2973,12 @@ function UI.lookStep(now)
   if not pl or now < pl.at then return end
   UI.pendingLook = nil
   if not exists(pl.v) then return end
+  if pl.kit then
+    local n = 0
+    for _, id in ipairs(pl.kit) do if vh.add_part(pl.v, id) then n = n + 1 end end
+    vh.log(string.format("ViceJobs: kit parts on: %d of %d", n, #pl.kit))
+    return
+  end
   if pl.parts then
     local m = TAXI_MODELS[vh.model_key(pl.v)]
     local n = 0
