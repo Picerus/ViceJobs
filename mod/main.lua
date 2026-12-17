@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.7.0"
+local VERSION = "0.7.1"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -750,6 +750,9 @@ end
 -- Without the plugin, banners become ordinary corner notifications.
 
 local FX = {seq = 0, lines = {}, shown = {}}
+-- Numbers go on from the last session's fx.txt: the plugin skips any command numbered below the newest it saw, and
+-- vh.ticks() starts low again after a restart (no banner, sound or call reached the plugin after a long session).
+for n in ((vh.read_file and vh.read_file("fx.txt")) or ""):gmatch("\n(%d+) ") do FX.seq = math.max(FX.seq, math.tointeger(tonumber(n)) or 0) end
 
 local function fxReady() return Bank.alive and Bank.fx end
 

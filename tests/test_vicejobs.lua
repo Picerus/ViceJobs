@@ -1489,3 +1489,13 @@ test("islands: a key with a learned road is open, one with no road stays closed"
   V = fake.env.VICEJOBS
   ok(not V.nogo.has(z.x, z.y), "open once a road leads onto it")
 end)
+
+test("fx numbers go on from the last session's fx.txt (the plugin skips lower ones)", function()
+  fake.files["fx.txt"] = "# old\n900000000 banner 3000 info OLD|x\n"
+  setup()
+  fake.files["fx.txt"] = nil
+  fake.select("ViceJobs", "Diagnostics")
+  local text = fake.files["fx.txt"] or ""
+  local before = 900000000
+  for n in text:gmatch("\n(%d+) ") do ok(tonumber(n) > before, "new command after the old one: " .. n) end
+end)

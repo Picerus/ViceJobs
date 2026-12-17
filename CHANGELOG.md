@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- Fixed: after a long game session, the next one showed no banners and played no sounds (ViceJobs numbered its
+  commands to the plugin from zero again, and the plugin skipped them as old). The numbers now go on.
+
 ## 0.7.0
 
 - **Ambulance:** one or two injured people per call; with two, both limp to the ambulance, ride in the back and get
