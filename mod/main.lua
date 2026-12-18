@@ -4297,6 +4297,34 @@ function UI.markPolice()
   say(L"[ViceJobs] This model will be the police at air ambulance scenes.")
 end
 
+-- Save helipad here (temporary, until the list of hospital helipads is complete): where the player is, a helipad the
+-- air ambulance uses from now on. Saved in save.txt; Export helipads gives the lines for helipads.txt.
+function UI.saveHelipad()
+  local p = me()
+  if not p then return end
+  local at = posOf(vehicleOf(p) or p)
+  for _, list in ipairs({Heli.defaults, Heli.pads}) do
+    for _, q in ipairs(list) do
+      if dist2(q, at) < 15 and math.abs(q.z - at.z) < 10 then say(string.format(L"[ViceJobs] Already saved: %s.", q.name or "helipad")) return end
+    end
+  end
+  local pad = vec(at.x, at.y, at.z)
+  pad.name = Heli.padName(pad, #Heli.pads + 1)
+  Heli.pads[#Heli.pads + 1] = pad
+  save()
+  if build then build() end
+  vh.log(string.format("ViceJobs: HELIPAD saved %.1f %.1f %.1f|%s", pad.x, pad.y, pad.z, pad.name))
+  say(string.format(L"[ViceJobs] Helipad saved: %s (%d in all).", pad.name, #Heli.pads))
+end
+
+function UI.removeLastHelipad()
+  local pad = table.remove(Heli.pads)
+  if not pad then say(L"[ViceJobs] No saved helipads.") return end
+  save()
+  if build then build() end
+  say(string.format(L"[ViceJobs] Removed: %s.", pad.name or "helipad"))
+end
+
 -- All saved helipads, one a line in the format of helipads.txt, into ViceHook.log and helipads_export.txt.
 function UI.exportHelipads()
   local lines = {}
@@ -4527,6 +4555,8 @@ build = function()
   local radii, ri = {}, 1
   for i, r in ipairs(DATA.padRadii) do radii[i] = r .. " m" if r == Heli.padRadius then ri = i end end
   UI.heli:choice(L"Helipad landing radius", radii, ri, function(i) Heli.padRadius = DATA.padRadii[i] save() build() end)
+  UI.heli:action(L"Save helipad here", UI.saveHelipad)
+  UI.heli:action(L"Remove last saved helipad", UI.removeLastHelipad)
   UI.heli:action(L"Export helipads", UI.exportHelipads)
   UI.heli:action(L"Use this car as police car", UI.markPolice)
   UI.heli:info(string.format(L"Pay $%d-%d, x%g at 100%% condition", round(Heli.PAY.base * S.heliMult),

@@ -2472,10 +2472,10 @@ test("air ambulance: the set-up menu entries are gone, the useful ones stay", fu
   setup()
   local labels = table.concat(fake.labels("ViceJobs: air ambulance"), " | ")
   for _, gone in ipairs({"Identify", "Compare", "Part explorer", "Replace plain paint", "Helicopter model", "Look (", "Use this look",
-      "Save this helicopter as", "Export saved colours", "Use this helicopter", "Save helipad here", "Save landing zone here"}) do
+      "Save this helicopter as", "Export saved colours", "Use this helicopter", "Save landing zone here"}) do
     ok(not labels:find(gone, 1, true), gone .. " is gone: " .. labels)
   end
-  for _, kept in ipairs({"Spawn helicopter", "Colour", "Export helipads", "Helipad landing radius", "Use this car as police car"}) do
+  for _, kept in ipairs({"Spawn helicopter", "Colour", "Save helipad here", "Export helipads", "Helipad landing radius", "Use this car as police car"}) do
     ok(labels:find(kept, 1, true), kept .. " stays")
   end
 end)
@@ -2767,4 +2767,20 @@ test("air ambulance: an ICU transfer patient boards at once (the crew never left
   ok(j.ped ~= nil, "the patient came out")
   eq(j.bs, nil, "no door sequence")
   ok(j.phase == "to_drop", "aboard: " .. tostring(j.phase))
+end)
+
+test("air ambulance: Save helipad here saves where you are once, names it by the hospital, and can be undone", function()
+  setup()
+  fake.enter(nil)
+  local H = fake.env.VICEJOBS.heli
+  local before = #H.pads
+  fake.select("ViceJobs: air ambulance", "Save helipad here")
+  eq(#H.pads, before + 1, "one helipad saved")
+  fake.select("ViceJobs: air ambulance", "Save helipad here")
+  eq(#H.pads, before + 1, "not twice in the same place")
+  ok(fake.files["save.txt"]:find("helipad=", 1, true), "it is in the save file")
+  fake.select("ViceJobs: air ambulance", "Export helipads")
+  ok(fake.files["helipads_export.txt"]:find("|", 1, true), "and exported")
+  fake.select("ViceJobs: air ambulance", "Remove last saved helipad")
+  eq(#H.pads, before, "removed again")
 end)

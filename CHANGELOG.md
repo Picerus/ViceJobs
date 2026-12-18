@@ -6,6 +6,7 @@
 - **Air ambulance text:** in a helicopter the same start button (N / L3) is called "raise landing gear" in the notices; the other jobs still say horn.
 - **Swift colours built in:** `heli_colours.txt` ships the white, yellow and dark blue Swift part lists.
 - **New: Donor Transfer.** A random hospital with a helipad has a nurse with a cool box waiting: land on the pad, she walks to the helicopter and boards; fly her to another hospital with a helipad before the time limit. There she gets out with the cool box and hands over to the hospital team as at an accident. (Replaces the old virtual organ box.) Menu: Air ambulance > Call type forces Any / Accident / Critical accident / ICU transfer / Donor transfer (donor transfers are 20 % of calls by default).
+- **Save helipad here is back (temporary)** on the Air ambulance page, with Remove last saved helipad, until the list of hospital helipads is complete and exported to `helipads.txt`.
 - **New: Teleport to a helipad.** Menu: Air ambulance > Teleport to a helipad puts you in a new Swift on one of the known hospital helipads (a different one each time; helicopters on the pad are removed). Take off and raise the landing gear for a job.
 - **Air calls from the whole map by default.** The scene range is now 0.5 miles to "Whole map" (40 miles); you can still narrow it in the menu. A save from an earlier build gets the new default once.
 - **Bug fixes (crew, staff, scene, destinations).**
