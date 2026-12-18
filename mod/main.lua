@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.15"
+local VERSION = "0.8.0-fire.16"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2184,6 +2184,46 @@ function Truck.saveBodies()
   vh.write_file("trailer_bodies.txt", table.concat(out, "\n") .. "\n")
 end
 
+-- Trailer catalog (Diagnostics): the player sits in a truck the game made, with its trailer hooked; the trailer
+-- behind is found (GET_CLOSEST_VEHICLE behind the cab, not the truck itself), and its model, its parts and what the
+-- player says it is (type from the list, a note typed in: colour, cargo) go into trailer_catalog.txt.
+Truck.CAT_TYPE = 1
+function Truck.trailerBehind(v)
+  for _, back in ipairs({-9.0, -13.0, -6.0, -17.0}) do
+    local t = native("VEHICLE::GET_CLOSEST_VEHICLE", offset(v, 0.0, back, 0.0), 7.0, 0, 70)
+    if t and t ~= v and exists(t) then return t, back end
+  end
+  return nil
+end
+
+function Truck.catalogSave(note)
+  local p = me()
+  local v = p and vehicleOf(p)
+  if not v then say("[ViceJobs] Sit in the truck with its trailer hooked.") return end
+  local t, back = Truck.trailerBehind(v)
+  if not t then say("[ViceJobs] No trailer found behind this truck.") return end
+  local key = vh.model_key(t)
+  local ok, parts = pcall(vh.vehicle_parts, t)
+  parts = ok and type(parts) == "table" and parts or {}
+  local hx = {}
+  for i, id in ipairs(parts) do hx[i] = string.format("%08X", id) end
+  local hooked = native("ENTITY::GET_ENTITY_ATTACHED_TO", t) == v
+  local kind = (DATA.bodies[Truck.CAT_TYPE] or "Other")
+  local line = string.format("%s|%s|%s|%016X|%s|%s|%s", kind, (note or ""):gsub("|", "/"), vh.model_name(key) or "?", key,
+    vh.model_name(vh.model_key(v)) or "?", hooked and "hooked" or "behind", table.concat(hx, " "))
+  local old = vh.read_file("trailer_catalog.txt") or "# ViceJobs: trailers seen in game. type|note|trailer model|model key|truck|hooked|parts\n"
+  vh.write_file("trailer_catalog.txt", old .. line .. "\n")
+  local n = select(2, old:gsub("\n[^#]", "")) + 1
+  vh.log("ViceJobs trailer catalog: " .. line:sub(1, 200))
+  say(string.format("[ViceJobs] Saved #%d: %s, %s (%s, %d parts, %s)", n, kind, note ~= "" and note or "-",
+    vh.model_name(key) or "?", #parts, hooked and "hooked" or "behind"))
+end
+
+function Truck.catalogAsk()
+  if vh.ask_text then vh.ask_text("Trailer note (colour, cargo...)", "", function(text) Truck.catalogSave(text or "") end)
+  else Truck.catalogSave("") end
+end
+
 function Truck.matches(t, want)
   local ok, parts = pcall(vh.vehicle_parts, t)
   if not ok or type(parts) ~= "table" or #parts == 0 then return nil end   -- not streamed yet
@@ -3976,6 +4016,13 @@ build = function()
     if job then say("[ViceJobs] Finish the job first.") return end
     FIRE.ring()
   end)
+  UI.diag:choice("Trailer catalog: type", (function()
+    local t = {}
+    for i, n in ipairs(DATA.bodies) do t[i] = n end
+    t[#t + 1] = "Other"
+    return t
+  end)(), Truck.CAT_TYPE, function(i) Truck.CAT_TYPE = i end)
+  UI.diag:action("Trailer catalog: save the trailer behind", Truck.catalogAsk)
   UI.diag:choice("Next taxi fare", {"normal", "group of 2", "group of 3", "thief"}, Scene.FORCE_I or 1, function(i)
     Scene.FORCE_I = i
     Scene.FORCE = ({false, "two", "three", "thief"})[i] or nil

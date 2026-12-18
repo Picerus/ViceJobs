@@ -1579,3 +1579,15 @@ test("fire rescue: honk in a fire truck, the call, the fire out, back to the sta
   eq(stats().fire, 1, "fire calls")
   ok(stats().earned >= 80, "paid: " .. stats().earned)
 end)
+
+test("trailer catalog: the trailer behind the truck is saved with its type, note, model and parts", function()
+  setup()
+  local V = fake.env.VICEJOBS
+  local v = inCar(STANIER)
+  local t = fake.vehicle(STANIER, {x = v.pos.x, y = v.pos.y - 9, z = 5}, 0)
+  fake.natives["VEHICLE::GET_CLOSEST_VEHICLE"] = function() return t end
+  V.truck.CAT_TYPE = 4
+  V.truck.catalogSave("white, frozen food")
+  local text = fake.files["trailer_catalog.txt"] or ""
+  ok(text:find("Reefer|white, frozen food|", 1, true) ~= nil, "saved: " .. text)
+end)
