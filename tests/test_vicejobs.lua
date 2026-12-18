@@ -2531,3 +2531,137 @@ test("air ambulance: a crew member whose seat is taken is given another free one
   W.seats[v][0], W.seats[v][2] = "x", "y"
   ok(H.medicSeat(j, v, m1) == nil, "nobody sent when every seat is taken")
 end)
+
+-- A little terrain for the shape tests: flat ground at z = 0, solid boxes {x1, x2, y1, y2, z1, z2}, optional steep ground.
+local function terrain(boxes, steep)
+  local vh = fake.env.vh
+  vh.buffer = function()
+    local b = {cells = {}, bytes = {}}
+    function b:i64(o) return self.cells[o] or 0 end
+    function b:set_i64(o, v) self.cells[o] = v end
+    function b:u8(o) return self.bytes[o] or 0 end
+    function b:set_u8(o, v) self.bytes[o] = v end
+    function b:vector(o) return self.vec or {x = 0, y = 0, z = 0} end
+    return b
+  end
+  local function inBox(x, y, z)
+    for _, bx in ipairs(boxes or {}) do
+      if x >= bx[1] and x <= bx[2] and y >= bx[3] and y <= bx[4] and z >= bx[5] and z <= bx[6] then return bx end
+    end
+  end
+  local last
+  fake.natives["SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE"] = function(a, b) last = {a = a, b = b} return 1 end
+  fake.natives["SHAPETEST::GET_SHAPE_TEST_RESULT"] = function(h, hit, e, n)
+    local a, b = last.a, last.b
+    local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+    local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+    local steps = math.max(1, math.floor(len / 0.25))
+    local prev = false
+    for i = 0, steps do
+      local t = i / steps
+      local x, y, z = a.x + dx * t, a.y + dy * t, a.z + dz * t
+      local solid = inBox(x, y, z)
+      local ground = z <= 0 and a.z >= 0 and t > 0
+      if i == 0 then prev = solid and true or false
+      elseif (solid and not prev) or (ground and not prev) then
+        hit:set_u8(0, 1)
+        e.vec = {x = x, y = y, z = ground and not solid and 0 or z}
+        n.vec = {x = 0, y = 0, z = (ground and not solid and steep) and 0.6 or 1.0}
+        return 2
+      end
+      prev = solid and true or false
+    end
+    hit:set_u8(0, 0)
+    return 2
+  end
+end
+
+test("air ambulance: a scene is checked for room to land (25 m flat, open) and for buildings", function()
+  setup()
+  plugin()
+  run(1200)
+  terrain({})
+  local v = inCar(HELI)
+  W.height[v] = 60
+  local j = callIn()
+  ok(j and j.kind == "heli", "air ambulance job")
+  j.pickup.z = 0.0
+  local H = fake.env.VICEJOBS.heli
+  drive(v, {x = j.pickup.x + 300, y = j.pickup.y, z = 65})
+  run(1500)
+  ok(j.sited and j.landSpot, "open flat ground: room to land")
+  ok(j.staged, "and then the scene is staged")
+  eq(#H.bad, 0, "nothing rejected")
+end)
+
+test("air ambulance: a scene inside a building is replaced by another", function()
+  setup()
+  plugin()
+  run(1200)
+  local v = inCar(HELI)
+  W.height[v] = 60
+  local j = callIn()
+  local old = j.pickup
+  old.z = 0.0
+  terrain({{old.x - 20, old.x + 20, old.y - 20, old.y + 20, 0, 12}})   -- a building over the incident
+  drive(v, {x = old.x + 300, y = old.y, z = 65})
+  run(2500)
+  local H = fake.env.VICEJOBS.heli
+  eq(#H.bad, 1, "the scene was marked bad")
+  ok(j.pickup.x ~= old.x or j.pickup.y ~= old.y, "a new scene")
+  ok(j.pickup.radius == 60, "the new scene has the landing radius")
+  ok(shown("NEW LOCATION"), "the player is told")
+end)
+
+test("air ambulance: a tree beside the incident: the landing disc is found farther out", function()
+  setup()
+  plugin()
+  run(1200)
+  local v = inCar(HELI)
+  W.height[v] = 60
+  local j = callIn()
+  local at = j.pickup
+  at.z = 0.0
+  terrain({{at.x + 9, at.x + 11, at.y - 1, at.y + 1, 0, 9}})
+  drive(v, {x = at.x + 300, y = at.y, z = 65})
+  run(2500)
+  ok(j.sited and j.pickup == at, "the scene stays")
+  ok(j.landSpot and (j.landSpot.x ~= at.x or j.landSpot.y ~= at.y), "the disc is not centred on the incident (the tree is 10 m from it)")
+end)
+
+test("air ambulance: steep ground everywhere: replacement stops after four, the last scene stays", function()
+  setup()
+  plugin()
+  run(1200)
+  local v = inCar(HELI)
+  W.height[v] = 60
+  local j = callIn()
+  j.pickup.z = 0.0
+  terrain({}, true)
+  drive(v, {x = j.pickup.x + 300, y = j.pickup.y, z = 65})
+  for _ = 1, 12 do
+    if j.pickup.z == nil then j.pickup.z = 0.0 end
+    drive(v, {x = j.pickup.x + 300, y = j.pickup.y, z = 65})
+    run(2500)
+  end
+  ok(j.sited, "it settles")
+  ok(j.repicks and j.repicks <= 5, "at most five rejections: " .. tostring(j.repicks))
+end)
+
+test("air ambulance: a spot under a roof or in an interior counts as covered", function()
+  setup()
+  terrain({{-10, 10, -10, 10, 5, 8}})
+  local H = fake.env.VICEJOBS.heli
+  ok(H.coveredAt({x = 0, y = 0, z = 0.6}, 0.0), "under a roof")
+  ok(not H.coveredAt({x = 50, y = 50, z = 0.6}, 0.0), "in the open")
+  fake.natives["INTERIOR::GET_INTERIOR_AT_COORDS"] = function() return 7 end
+  ok(H.coveredAt({x = 50, y = 50, z = 0.6}, 0.0), "in an interior")
+end)
+
+test("air ambulance: a rejected scene is remembered (120 m)", function()
+  setup()
+  local H = fake.env.VICEJOBS.heli
+  H.bad[#H.bad + 1] = {x = 100, y = 100}
+  ok(H.isBad({x = 150, y = 100}), "50 m away is the same place")
+  ok(not H.isBad({x = 300, y = 100}), "200 m away is another")
+end)

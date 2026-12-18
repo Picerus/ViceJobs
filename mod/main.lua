@@ -2212,9 +2212,176 @@ function Heli.order(cats)
   return out
 end
 
+-- ---- landing sites ----------------------------------------------------------------------------------------------
+-- A scene needs room for a helicopter: flat, open ground, 25 m in every direction, within the landing radius of the
+-- incident, and the incident itself must not be in a building (or under a roof or a bridge, or in a tree). The game's
+-- collision is only there when the helicopter is near, so each scene is tested on the way in (Heli.siteCheck, from 650 m,
+-- before anything is spawned); one that fails is replaced by another (Heli.repick) and remembered as bad. Lines are
+-- probed with the game's shape tests (down to find the ground and what is above it, sideways for obstacles). Where the
+-- tests give no answer at all (no ViceHook buffers, collision not loaded), the scene is accepted as it was.
+Heli.bad = {}
+Heli.DISC = 25          -- the clear radius a helicopter needs
+Heli.ROOF = 3.5         -- more than this above the ground below it is a roof, a canopy or a bridge deck
+
+function Heli.isBad(t)
+  for _, b in ipairs(Heli.bad) do if dist2(b, t) < 120 then return true end end
+  return false
+end
+
+-- One probe: nil = the game cannot do it, false = nothing hit, else the height and the up-component of the surface.
+function Heli.ray(a, b, flags)
+  if Heli.noProbe then return nil end
+  local ok, hit, z, nz = pcall(function()
+    Heli.pbuf = Heli.pbuf or {vh.buffer(32), vh.buffer(32), vh.buffer(32), vh.buffer(32)}
+    local B = Heli.pbuf
+    B[1]:set_u8(0, 0)
+    local h = native("SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE", a, b, flags, nil, 7)
+    if not h then return false end
+    local st = native("SHAPETEST::GET_SHAPE_TEST_RESULT", h, B[1], B[2], B[3], B[4], false)
+    if st ~= 2 or B[1]:u8(0) == 0 then return false end
+    local e, n = B[2]:vector(0), B[3]:vector(0)
+    return true, e.z, n.z
+  end)
+  if not ok then
+    Heli.noProbe = true
+    vh.log("ViceJobs: shape tests are not available (" .. tostring(hit) .. "): landing sites are not checked")
+    return nil
+  end
+  if hit then return z, nz end
+  return false
+end
+
+-- The ground at x, y seen from TOP: its height, its up-component, and whether something is over it. false = no ground.
+function Heli.column(x, y, top)
+  local z1, n1 = Heli.ray(vec(x, y, top), vec(x, y, top - 500), 273)   -- the map, props and foliage
+  if z1 == nil then return nil end
+  if z1 == false then return false end
+  local z2 = Heli.ray(vec(x, y, z1 - 0.8), vec(x, y, z1 - 40), 17)   -- below that surface: ground under a roof?
+  if z2 and z1 - z2 > Heli.ROOF then return z2, n1, true end
+  return z1, n1, false
+end
+
+-- At a known ground height GZ: is this spot inside a building, or under a roof, a bridge or a tree?
+function Heli.coveredAt(pt, gz)
+  local i = try("INTERIOR::GET_INTERIOR_AT_COORDS", pt)
+  if type(i) == "number" and i ~= 0 then return true end
+  local z1 = Heli.ray(vec(pt.x, pt.y, gz + 40), vec(pt.x, pt.y, gz - 5), 273)
+  return z1 and z1 > gz + Heli.ROOF or false
+end
+
+-- A disc of radius R round (cx, cy): true = flat and open, false + reason = not, nil = no answer from the game.
+function Heli.discOk(cx, cy, top, R)
+  local pts = {{0, 0}}
+  for k = 0, 7 do
+    local a = k * math.pi / 4
+    pts[#pts + 1] = {math.cos(a) * R * 0.5, math.sin(a) * R * 0.5}
+    pts[#pts + 1] = {math.cos(a) * R, math.sin(a) * R}
+  end
+  local res, miss = {}, 0
+  for i, q in ipairs(pts) do
+    local z, nz, cov = Heli.column(cx + q[1], cy + q[2], top)
+    if z == nil then return nil end
+    if z == false then
+      miss = miss + 1
+    else
+      if cov then return false, "something over the ground" end
+      res[#res + 1] = {z = z, nz = nz or 1.0, first = i == 1}
+    end
+  end
+  if miss == #pts then return nil end   -- no collision anywhere: no answer
+  if miss > 0 then return false, "no ground (an edge or water)" end
+  local zc = res[1].z
+  for _, r in ipairs(res) do
+    if math.abs(r.z - zc) > 2.5 then return false, "uneven" end
+    if r.nz < 0.9 then return false, "steep" end
+  end
+  for k = 0, 15 do   -- sideways at the height of a wall, a post or a tree trunk, and at crown height
+    local a = k * math.pi / 8
+    local to = vec(cx + math.cos(a) * R, cy + math.sin(a) * R, 0)
+    for _, h in ipairs({{1.5, 17}, {4.0, 273}}) do
+      local hit = Heli.ray(vec(cx, cy, zc + h[1]), vec(to.x, to.y, zc + h[1]), h[2])
+      if hit then return false, "an obstacle" end
+    end
+  end
+  return true
+end
+
+-- On the way in: true once the scene may be staged. One candidate disc per call: the scene itself first, then ring after ring.
+function Heli.siteCheck(j, v, now, here, d)
+  if j.sited then return true end
+  local at = j.pickup
+  local s = j.site
+  if not s then
+    s = {t0 = now, i = 0, cands = {{at.x, at.y}}}
+    j.site = s
+    for k = 0, 7 do s.cands[#s.cands + 1] = {at.x + math.cos(k * math.pi / 4) * 30, at.y + math.sin(k * math.pi / 4) * 30} end
+    for k = 0, 7 do s.cands[#s.cands + 1] = {at.x + math.cos(k * math.pi / 4 + math.pi / 8) * 50, at.y + math.sin(k * math.pi / 4 + math.pi / 8) * 50} end
+  end
+  try("STREAMING::REQUEST_COLLISION_AT_COORD", vec(at.x, at.y, at.z or here.z))
+  if try("ENTITY::HAS_COLLISION_LOADED_AROUND_POSITION", vec(at.x, at.y, at.z or here.z)) == false then
+    if now - s.t0 < 9000 and d > 250 then return false end   -- not loaded yet: wait, a while
+    j.sited = true
+    vh.log("ViceJobs: air ambulance: the ground at the scene did not load in time; the scene is not checked")
+    return true
+  end
+  local top = math.max(here.z, at.z or here.z) + 60
+  if s.i == 0 then   -- the incident itself: not in a building, not under anything
+    s.i = 1
+    local z, _, cov = Heli.column(at.x, at.y, top)
+    if z == nil or z == false then
+      if z == nil then j.sited = true return true end   -- the game gives no answer
+    elseif cov then
+      return Heli.repick(j, here, now, "inside a building or under a roof")
+    end
+    local i = try("INTERIOR::GET_INTERIOR_AT_COORDS", vec(at.x, at.y, (z or here.z) + 1.0))
+    if type(i) == "number" and i ~= 0 then return Heli.repick(j, here, now, "in an interior") end
+  end
+  local c = s.cands[s.i]
+  if not c then return Heli.repick(j, here, now, "no flat open ground of " .. Heli.DISC .. " m radius near it (last: " .. tostring(s.why) .. ")") end
+  local ok, why = Heli.discOk(c[1], c[2], top, Heli.DISC)
+  if ok == nil then
+    j.sited = true
+    vh.log("ViceJobs: air ambulance: the shape tests gave no answer; the scene is not checked")
+    return true
+  end
+  if ok then
+    j.sited, j.landSpot = true, {x = c[1], y = c[2]}
+    vh.log(string.format("ViceJobs: air ambulance: room to land at %.0f %.0f, %.0f m from the incident (candidate %d)", c[1], c[2], dist2({x = c[1], y = c[2]}, at), s.i))
+    return true
+  end
+  s.why = why
+  s.i = s.i + 1
+  return false
+end
+
+-- The scene cannot take a helicopter: another one, from where the helicopter is now. After four, the last is kept.
+function Heli.repick(j, here, now, why)
+  local at = j.pickup
+  Heli.bad[#Heli.bad + 1] = {x = at.x, y = at.y}
+  j.repicks = (j.repicks or 0) + 1
+  vh.log(string.format("ViceJobs: air ambulance: scene at %.0f %.0f rejected: %s (%d)", at.x, at.y, why, j.repicks))
+  local j2 = {}
+  if j.repicks > 4 or not Heli.start(j2, here, "scene") then
+    j.sited = true
+    vh.log("ViceJobs: air ambulance: no other scene: this one stays")
+    return true
+  end
+  j.pickup, j.hospital, j.dest = j2.pickup, j2.hospital, j2.dest
+  j.estPickup, j.estDrop, j.straight = j2.estPickup, j2.estDrop, j2.straight
+  j.event = j2.event
+  j.call = (j.rush and "CRITICAL: " or "") .. tostring(j2.call):gsub("^CRITICAL: ", "")
+  j.sideSpawn, j.site, j.sited = true, nil, nil
+  remember(j.pickup)
+  j.pickup.radius = j.landRadius or DATA.heliLandRadius
+  j.deadline = math.max(j.deadline or 0, now + math.max(240, j.estPickup * 3) * 1000)
+  routeTo(j.pickup, here.z)
+  show("radio", L"DISPATCH → NEW LOCATION", j.call .. " (" .. distText(j.pickup.d) .. ")", nil, 7000)
+  return false
+end
+
 -- Scenes: landing zones the player saved (4), highways learned while driving (3), open yards (2), then any road
 -- point or place (1) as before. A helicopter needs room, so open ground comes first.
-function Heli.start(j, p)
+function Heli.start(j, p, only)
   local total = 0
   for _, k in ipairs({"scene", "critical", "transfer", "organ"}) do total = total + (Heli.mix[k] or 0) end
   local roll, kind = math.random() * total, "scene"
@@ -2222,6 +2389,7 @@ function Heli.start(j, p)
     roll = roll - (Heli.mix[k] or 0)
     if roll < 0 then kind = k break end
   end
+  if only then kind = only end
   if (kind == "transfer" or kind == "organ") and Heli.transfer(j, p, kind) then return true end
   local lo, hi = S.heliMin * MILE, S.heliMax * MILE
   for _, r in ipairs({{lo, hi}, {lo * 0.6, hi * 1.5}, {math.min(200, lo), hi * 3}}) do
@@ -2239,7 +2407,7 @@ function Heli.start(j, p)
       local scene = choose(list, {}, function(t)
         local _, hd = Heli.drop(t)
         local zone = t.name and tostring(t.name):find("^Landing zone")
-        return hd >= 500 and hd <= Heli.maxDist and (zone or Heli.clear(t))
+        return hd >= 500 and hd <= Heli.maxDist and (zone or Heli.clear(t)) and not Heli.isBad(t)
       end, 1)
       if scene then
         scene.d = dist2(scene, p)
@@ -2339,6 +2507,7 @@ function Heli.lookStep(now)
 end
 
 function Heli.crew(j, at, face, models)   -- a paramedic or officer standing by a vehicle, if the game knows such a model
+  if Heli.coveredAt(at, at.z - 0.6) then return nil end   -- never inside a building
   for _, n in ipairs(shuffle({table.unpack(models or DATA.crewPeds)})) do
     local key = vh.find_model(n)
     local ped = key and vh.spawn_ped(key, at, face or 0.0)
@@ -2967,6 +3136,7 @@ function Heli.stage(j, v, here)
   local patient
   if at.road and Scene.ROAD[j.event] then patient = Scene.site(j, lane, side, gz) end
   patient = patient or spot(3, 0)
+  if Heli.coveredAt(patient, gz) then patient = spot(3, 0) end
   local crew = {}
   local ambKeys = {}
   for k in pairs(AMBULANCE_MODELS) do ambKeys[#ambKeys + 1] = k end
@@ -2975,7 +3145,9 @@ function Heli.stage(j, v, here)
   local function put(keys, a, b, heading)
     for _, bb in ipairs({b, b * 0.5, 0}) do
       local pt = spot(a, bb)
-      if not at.road or roadCheck.state ~= "works" or onRoad(pt) then
+      if Heli.coveredAt(pt, gz) then
+        vh.log(string.format("ViceJobs: air ambulance scene: %.0f m / %.1f m is in a building or under a roof, vehicle left out", a, bb))
+      elseif not at.road or roadCheck.state ~= "works" or onRoad(pt) then
         local e, key = Scene.vehicle(keys, pt, heading)
         if e then
           Scene.keep(j, e)
@@ -3034,7 +3206,7 @@ function Heli.stage(j, v, here)
   end
   vh.log(string.format("ViceJobs: air ambulance scene %s at %.1f %.1f: %d vehicles, patient %s, road block %s", tostring(j.event),
     at.x, at.y, #crew, tostring(j.ped ~= nil), tostring(j.block ~= nil)))
-  if j.block then show("status", L"Police and paramedics on scene", L"Traffic is held until you leave.", nil, 5000) end
+  if j.block then show("status", L"Scene secured, traffic held", nil, nil, 5000) end
   return true
 end
 
@@ -3062,7 +3234,8 @@ function Heli.update(j, p, v, now, here)
   Heli.padSweep(j, v, here, now)
   if j.phase == "to_pickup" then
     local d = dist2(here, j.pickup)
-    if d < (j.pickup.z and 450 or 220) and not j.staged then Heli.stage(j, v, here) end   -- a spot without a known ground height: only from close up, over the same ground
+    if not j.sited and not j.staged and d < 650 then Heli.siteCheck(j, v, now, here, d) end   -- room to land? (before anything is spawned)
+    if j.sited and d < (j.pickup.z and 450 or 220) and not j.staged then Heli.stage(j, v, here) end   -- a spot without a known ground height: only from close up, over the same ground
     Heli.settle(j, here, now)
     if d <= j.pickup.radius and Heli.landed(v) then
       if Heli.treat(j, v, now, here) then return end

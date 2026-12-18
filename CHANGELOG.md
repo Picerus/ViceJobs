@@ -8,6 +8,8 @@
 - **Bug fixes (crew, staff, scene, destinations).**
   - The helicopter crew, on board and at the scene, are always paramedics (the EMT models only; the medicalstaff models are nurses). The hospital team on the pad are nurses, one time in four a paramedic.
   - Boarding order: the crew walk back beside the patient; EMT 1 (rear left) opens the patient's door and gets in, the patient climbs in, EMT 2 shuts the door and takes the front passenger seat. A crew member checks his seat is free first; if it is taken he is given another free passenger seat, never the pilot's (and stays out if there is none).
+  - Landing room: every scene is tested on the way in (from 650 m, before anything is spawned) for a flat, open disc of 25 m radius within the landing radius, and the incident itself must not be in a building, under a roof or a bridge, or in a tree. A scene that fails is replaced by another one (after four replacements the last stays) and remembered as bad for the session; the log says what was found (`room to land at ...` / `scene at ... rejected: ...`). Where the game's shape tests give no answer, the scene is accepted as before. Vehicles and people at a scene are never placed in a building or under a roof.
+  - The "Police and paramedics on scene" banner is shorter so it stays inside its box.
   - Destinations: a scene's hospital is drawn from every helipad within 8 km of the nearest one (nearer more often), never one of the last two used.
   - Helipad at the destination: any helicopter within 40 m, or any other vehicle within 14 m, of the pad is removed as you approach; the log lists what the sweep sees.
   - Scene vehicles that hang in the air or lie tilted after the ground has loaded are put on the ground, or removed (the log says so).
