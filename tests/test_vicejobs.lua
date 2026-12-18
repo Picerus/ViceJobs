@@ -1756,16 +1756,17 @@ test("air ambulance: land on the helipad: built-in pads, saved pads, the hospita
   eq(#V.heli.defaults, 1, "one built-in helipad")
   local d, dist = V.heli.drop({x = -1000, y = 1100, z = 6})
   ok(d.name == "Vice City Hospital helipad" and d.radius == 20 and d.z == 22.0, "the helipad, not the entrance: " .. d.name)
-  -- a scene next to St. Vitus (far from that pad): the hospital entrance
+  -- a scene next to St. Vitus, the only pad far away: still a pad (pads are always the drop-off)
   local far = V.heli.drop({x = 1020, y = 2070, z = 3})
-  ok(far.name:find("St. Vitus", 1, true), "no pad near: the hospital entrance: " .. far.name)
-  -- a pad a little farther than the entrance still wins (within 1.5 km)
+  eq(far.name, "Vice City Hospital helipad", "the helipad even when a hospital entrance is nearer")
+  -- the nearest pad wins
   V.heli.pads[#V.heli.pads + 1] = {x = 1026.8 + 900, y = 2078.6, z = 12, name = "St. Vitus helipad"}
   local near = V.heli.drop({x = 1020, y = 2070, z = 3})
-  eq(near.name, "St. Vitus helipad", "a pad within the margin wins")
-  V.heli.pads[#V.heli.pads].x = 1026.8 + 2500
-  local beyond = V.heli.drop({x = 1020, y = 2070, z = 3})
-  ok(beyond.name:find("St. Vitus Medical", 1, true), "a pad 2.5 km farther does not: " .. beyond.name)
+  eq(near.name, "St. Vitus helipad", "the nearest pad wins")
+  -- no pads at all: the hospital entrance
+  V.heli.pads, V.heli.defaults = {}, {}
+  local none = V.heli.drop({x = 1020, y = 2070, z = 3})
+  ok(none.name:find("St. Vitus", 1, true) and not none.pad, "no pad known: the hospital entrance: " .. none.name)
 end)
 
 test("air ambulance: a flight ends on the helipad, and the helicopter must land there", function()
@@ -2070,7 +2071,7 @@ test("air ambulance: donor transfer: a nurse with a cool box boards at the pad a
   run(8000)
   ok(j.ped and not j.virtual, "the nurse is there")
   ok(#fake.called("ENTITY::ATTACH_ENTITY_TO_ENTITY") >= 1 and j.box, "with a cool box in her hand")
-  ok(not fake.called("TASK::TASK_LEAVE_VEHICLE")[1], "the paramedics stay aboard (nobody to treat)")
+  ok(fake.called("TASK::TASK_LEAVE_VEHICLE")[1], "the paramedics got out to meet the nurse")
   for _ = 1, 8 do plugin() run(4000) end
   eq(j.phase, "to_drop", "the nurse is aboard: " .. tostring(j.phase))
   ok(j.limitAt ~= nil and shown("Cool box on board"), "the clock starts, and the player is told")
@@ -2752,7 +2753,7 @@ test("air ambulance: Teleport to a helipad puts the player in a Swift on a known
   eq(#fake.spawned, before, "no known helipads: nothing happens")
 end)
 
-test("air ambulance: an ICU transfer patient boards at once (the crew never left, so no door ritual)", function()
+test("air ambulance: an ICU transfer: the crew get out to meet the patient at the pad and come back with them", function()
   local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n-6870 -120 10|Capri helipad\n"
   setup({mix = {transfer = 1}, pads = PADS})
   plugin()
@@ -2763,10 +2764,13 @@ test("air ambulance: an ICU transfer patient boards at once (the crew never left
   ok(j and j.event == "transfer", "a transfer")
   W.height[v] = 0
   drive(v, {x = j.pickup.x + 3, y = j.pickup.y, z = j.pickup.z or 30})
-  for _ = 1, 6 do plugin() run(3000) end
+  plugin()
+  run(1000)
   ok(j.ped ~= nil, "the patient came out")
-  eq(j.bs, nil, "no door sequence")
+  ok(#fake.called("TASK::TASK_LEAVE_VEHICLE") >= 2, "both paramedics got out")
+  for _ = 1, 10 do plugin() run(4000) end
   ok(j.phase == "to_drop", "aboard: " .. tostring(j.phase))
+  for _, m in ipairs(j.medics) do ok(W.seats[v][m.seat] == m.ped, "paramedic back in seat " .. m.seat) end
 end)
 
 test("air ambulance: Save helipad here saves where you are once, names it by the hospital, and can be undone", function()

@@ -2143,15 +2143,15 @@ function Heli.drop(from, vary)
       if d < pd then pad, pd = c, d end
     end
   end
-  if not (pad and pd <= hd + Heli.padMargin) then return best, hd end
+  if not pad then return best, hd end   -- no helipad known: the hospital entrance. With pads, a pad is always the drop-off.
   if vary then
     Heli.lastDrops = Heli.lastDrops or {}
     for skip = 2, 0, -1 do   -- avoid the last two; with few pads only the last one; with one pad, none
       local pool, total, recent = {}, 0, {}
       for i = 1, skip do recent[Heli.lastDrops[i] or ""] = true end
       for _, e in ipairs(pads) do
-        if e.d <= pd + 8000 and not recent[e.pad.name] and e.d <= Heli.maxDist then
-          e.w = 1 / (1 + (e.d - pd) / 4000)
+        if e.d <= Heli.maxDist and not recent[e.pad.name] then
+          e.w = 1 / (1 + (e.d - pd) / 8000)
           pool[#pool + 1] = e
           total = total + e.w
         end
@@ -2618,6 +2618,21 @@ end
 -- Landed at the scene with the patient waiting there: the paramedics get out and walk to them. true = they did.
 function Heli.treat(j, v, now, here)
   local med = Heli.medicsAlive(j)
+  -- A transfer: the patient (or the donor nurse) waits at the pad. Spawned now, beside the helicopter, so that the crew
+  -- get out and meet them as at an accident.
+  if j.sideSpawn and not j.ped and not j.virtual and (j.event == "transfer" or j.event == "organ") and #med > 0 then
+    local at = offset(v, 9.0, 7.0, -0.3)
+    if j.donor then
+      j.ped = Heli.donorPed(j, at, posOf(v))
+    else
+      j.ped = acquirePed(at, 0.0, posOf(v))
+      if j.ped then Scene.limp(j.ped) end
+    end
+    if j.ped then
+      j.sideSpawn = false
+      try("TASK::TASK_STAND_STILL", j.ped, 600000)
+    end
+  end
   if #med == 0 or j.virtual or not j.ped or not alive(j.ped) then
     if not j.stayLogged then
       j.stayLogged = true
@@ -2629,7 +2644,7 @@ function Heli.treat(j, v, now, here)
   j.treatD = dist2(here, posOf(j.ped))   -- the patient may be up to 60 m away: everything below scales with it
   for _, m in ipairs(med) do try("TASK::TASK_LEAVE_VEHICLE", m.ped, v, 0, nil, 0, 0) end
   vh.log(string.format("ViceJobs: paramedics go to the patient, %.0f m", j.treatD))
-  show("info", L"Paramedics are going to the patient", nil, nil, 4000)
+  show("info", j.donor and L"Paramedics are going to meet the nurse" or L"Paramedics are going to the patient", nil, nil, 4000)
   return true
 end
 
@@ -2792,9 +2807,9 @@ function Heli.treating(j, v, now, here)
     if near == #med or t > lim then
       j.attendAt = now
       for _, m in ipairs(med) do try("TASK::TASK_TURN_PED_TO_FACE_ENTITY", m.ped, j.ped, 7000, 0.0, 0.0, 0.0) end
-      show("info", L"Paramedics are treating the patient", nil, nil, 5000)
+      if not j.donor then show("info", L"Paramedics are treating the patient", nil, nil, 5000) end
     end
-  elseif j.attendAt and now - j.attendAt > 7000 then
+  elseif j.attendAt and now - j.attendAt > (j.donor and 2500 or 7000) then
     Heli.treatEnd(j, v, now)
   end
 end
@@ -3098,12 +3113,14 @@ end
 function Heli.transfer(j, p, kind)
   local lo, hi = math.min(200, S.heliMin * MILE), S.heliMax * MILE * 1.5
   local sites = {}
-  for _, h in ipairs(HOSPITALS) do
-    local q = h.points[1]
-    local site = Heli.drop(q)
-    site.hname, site.harea = h.name, h.area
-    if site.pad then sites[#sites + 1] = site end   -- only hospitals with a helipad: nobody lands at a front door with a box
+  for _, list in ipairs({Heli.defaults, Heli.pads}) do   -- every known helipad is a hospital to start from or fly to
+    for i, q in ipairs(list) do
+      local name = q.name or ("Helipad " .. i)
+      sites[#sites + 1] = {x = q.x, y = q.y, z = q.z, name = name, area = "", radius = Heli.padRadius, pad = true,
+        hname = (name:gsub(" helipad$", "")), harea = ""}
+    end
   end
+  if #sites < 2 then return false end
   for _, a in ipairs(shuffle(sites)) do
     local d = dist2(a, p)
     if d >= lo and d <= hi then
@@ -3279,6 +3296,12 @@ function Heli.update(j, p, v, now, here)
     if j.sited and d < (j.pickup.z and 450 or 220) and not j.staged then Heli.stage(j, v, here) end   -- a spot without a known ground height: only from close up, over the same ground
     Heli.settle(j, here, now)
     if d <= j.pickup.radius and Heli.landed(v) then
+      if not j.staged then   -- landed before the scene was set up (the room check was still running): set it up now
+        j.sited = true
+        vh.log("ViceJobs: air ambulance: landed before the scene was staged; staging it now")
+        Heli.stage(j, v, here)
+      end
+      if not j.ped and not j.virtual and j.staged then vh.log(string.format("ViceJobs: air ambulance: landed at the scene, no patient yet (event %s)", tostring(j.event))) end
       if Heli.treat(j, v, now, here) then return end
       j.phase, j.boardAt, j.boardPos = "boarding", now, here
     end
