@@ -214,7 +214,7 @@ int main(int argc, char** argv) {
     if (running != 1) { printf("FAIL: %d passed, %d failed\n", g_pass, g_fail); return 1; }
     auto& m = *h.mods()[0];
     check("manifest name", m.name == "ViceJobs", m.name);
-    check("eight pages", m.pages.size() == 8, std::to_string(m.pages.size()));
+    check("thirteen pages", m.pages.size() == 13, std::to_string(m.pages.size()));
     check("hotkey N", h.bound('N'));
     check("no cancel hotkey (a 3 s horn cancels)", !h.bound(VK_NEXT));
     check("welcome note", noted(w, "to start jobs"));
@@ -309,7 +309,7 @@ int main(int argc, char** argv) {
     h.hotkey('N');
     run(w, h, 13000);
     check("taxi job", eval(m2, "local j = VICEJOBS.job() return j and j.kind") == "taxi", eval(m2, "local j = VICEJOBS.job() return j and j.kind"));
-    selectItem(h, 0, "ViceJobs: diagnostics", "Vehicle report");
+    selectItem(h, 0, "Diagnostics: general", "Vehicle report");
     check("vehicle report: taxi", noted(w, "Taxi: yes (TAXI parts: 2, parts list complete)"));
     selectItem(h, 0, "ViceJobs", "Stop jobs");
     run(w, h, 200);

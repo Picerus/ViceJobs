@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.16"
+local VERSION = "0.8.0-fire.17"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -4005,57 +4005,23 @@ build = function()
   end
 
   UI.diag:clear()
-  UI.diag:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
-  UI.diag:action("Fire test: save this truck's look", FIRE.saveLook)
-  UI.diag:choice("Next fire call", {"random", "car fire", "house fire", "dumpster fire", "person trapped", "gang ambush"},
-    FIRE.FORCE_I or 1, function(i)
-      FIRE.FORCE_I = i
-      FIRE.FORCE = ({false, "car", "house", "dumpster", "trapped", "ambush"})[i] or nil
-    end)
-  UI.diag:action("Fire dispatcher: call me now", function()
-    if job then say("[ViceJobs] Finish the job first.") return end
-    FIRE.ring()
-  end)
-  UI.diag:choice("Trailer catalog: type", (function()
-    local t = {}
-    for i, n in ipairs(DATA.bodies) do t[i] = n end
-    t[#t + 1] = "Other"
-    return t
-  end)(), Truck.CAT_TYPE, function(i) Truck.CAT_TYPE = i end)
-  UI.diag:action("Trailer catalog: save the trailer behind", Truck.catalogAsk)
-  UI.diag:choice("Next taxi fare", {"normal", "group of 2", "group of 3", "thief"}, Scene.FORCE_I or 1, function(i)
+  UI.diag:link("Taxi tests", UI.dTaxi)
+  UI.diag:link("Ambulance tests", UI.dAmb)
+  UI.diag:link("Fire rescue tests", UI.dFire)
+  UI.diag:link("Truck and trailer tests", UI.dTruck)
+  UI.diag:link("General: GPS, bank, roads, log", UI.dGen)
+  UI.diag:info(string.format("ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
+  UI.diag:info(Bank.line())
+
+  UI.dTaxi:clear()
+  UI.dTaxi:choice("Next taxi fare", {"normal", "group of 2", "group of 3", "thief"}, Scene.FORCE_I or 1, function(i)
     Scene.FORCE_I = i
     Scene.FORCE = ({false, "two", "three", "thief"})[i] or nil
   end)
-  UI.diag:action("Passenger chat test: next line", function() FIRE.chatTest(1) end)
-  UI.diag:action("Passenger chat test: same again", function() FIRE.chatTest(0) end)
-  UI.diag:action("Fire test: start a fire ahead", FIRE.testFire)
-  UI.diag:action("Fire test: crew out to the fire", FIRE.crewOut)
-  UI.diag:action("Fire test: spawn a cat", FIRE.cat)
-  UI.diag:action("Fire test: phone call", FIRE.phoneTest)
-  UI.diag:info(string.format("ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
-  UI.diag:info(string.format(L"Places %d, roads %d", #PLACES, #ROADS))
-  UI.diag:info(Bank.line())
-  UI.diag:action(L"Vehicle report", UI.vehicleReport)
-  UI.diag:action(L"Is there a road here?", UI.roadReport)
-  UI.diag:action(L"Bank plugin status", Bank.report)
-  UI.diag:action(L"Test transfer $1", function()
-    Bank.queue(1, S.payTo)
-    say(string.format(L"[Bank] Test transfer of $1 to %s sent to the plugin.", Bank.targetName(S.payTo)))
-    build()
-  end)
-  UI.diag:action(L"Retry failed transfers", Bank.retry)
-  UI.diag:action(L"GPS route test", gps.test)
-  UI.diag:action(L"Blip test", UI.blipTest)
-  UI.diag:action(L"Passenger test", Test.start)
-  UI.diag:action(L"Banner and sound test", function()
-    if not fxReady() then
-      say(string.format(L"[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.", tostring(Bank.version)))
-    end
-    show("done", L"JOB COMPLETE", "+" .. money(480), L"On-screen banner test", 6000)
-    sound("done")
-  end)
-  UI.diag:action(L"Passenger voice test", function()
+  UI.dTaxi:action("Passenger chat test: next line", function() FIRE.chatTest(1) end)
+  UI.dTaxi:action("Passenger chat test: same again", function() FIRE.chatTest(0) end)
+  UI.dTaxi:action(L"Passenger test", Test.start)
+  UI.dTaxi:action(L"Passenger voice test", function()
     local p = me()
     local v = p and vehicleOf(p)
     if not v then say(L"[Diagnostics] Get into a vehicle with a passenger.") return end
@@ -4065,8 +4031,9 @@ build = function()
     end
     say(L"[Diagnostics] No passenger in the vehicle.")
   end)
-  UI.diag:action(L"Report to ViceHook.log", UI.logReport)
-  UI.diag:action(L"Door test (next door)", function()
+
+  UI.dAmb:clear()
+  UI.dAmb:action(L"Door test (next door)", function()
     local p = me()
     local v = p and vehicleOf(p)
     if not v then say(L"[Diagnostics] You are not in a vehicle.") return end
@@ -4075,7 +4042,57 @@ build = function()
     try("VEHICLE::SET_VEHICLE_DOOR_OPEN", v, UI.door, false, false)
     say(string.format(L"[Diagnostics] Door %d open.", UI.door))
   end)
-  UI.diag:action(L"Clear learned roads", function()
+
+  UI.dFire:clear()
+  UI.dFire:action("Fire test: spawn fire truck + crew", FIRE.spawnTruck)
+  UI.dFire:action("Fire test: save this truck's look", FIRE.saveLook)
+  UI.dFire:choice("Next fire call", {"random", "car fire", "house fire", "dumpster fire", "person trapped", "gang ambush"},
+    FIRE.FORCE_I or 1, function(i)
+      FIRE.FORCE_I = i
+      FIRE.FORCE = ({false, "car", "house", "dumpster", "trapped", "ambush"})[i] or nil
+    end)
+  UI.dFire:action("Fire dispatcher: call me now", function()
+    if job then say("[ViceJobs] Finish the job first.") return end
+    FIRE.ring()
+  end)
+  UI.dFire:action("Fire test: start a fire ahead", FIRE.testFire)
+  UI.dFire:action("Fire test: crew out to the fire", FIRE.crewOut)
+  UI.dFire:action("Fire test: spawn a cat", FIRE.cat)
+  UI.dFire:action("Fire test: phone call", FIRE.phoneTest)
+
+  UI.dTruck:clear()
+  UI.dTruck:choice("Trailer catalog: type", (function()
+    local t = {}
+    for i, n in ipairs(DATA.bodies) do t[i] = n end
+    t[#t + 1] = "Other"
+    return t
+  end)(), Truck.CAT_TYPE, function(i) Truck.CAT_TYPE = i end)
+  UI.dTruck:action("Trailer catalog: save the trailer behind", Truck.catalogAsk)
+
+  UI.dGen:clear()
+  UI.dGen:info(string.format("ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
+  UI.dGen:info(string.format(L"Places %d, roads %d", #PLACES, #ROADS))
+  UI.dGen:info(Bank.line())
+  UI.dGen:action(L"Vehicle report", UI.vehicleReport)
+  UI.dGen:action(L"Is there a road here?", UI.roadReport)
+  UI.dGen:action(L"Bank plugin status", Bank.report)
+  UI.dGen:action(L"Test transfer $1", function()
+    Bank.queue(1, S.payTo)
+    say(string.format(L"[Bank] Test transfer of $1 to %s sent to the plugin.", Bank.targetName(S.payTo)))
+    build()
+  end)
+  UI.dGen:action(L"Retry failed transfers", Bank.retry)
+  UI.dGen:action(L"GPS route test", gps.test)
+  UI.dGen:action(L"Blip test", UI.blipTest)
+  UI.dGen:action(L"Banner and sound test", function()
+    if not fxReady() then
+      say(string.format(L"[Diagnostics] An old ViceJobsBank plugin is running (%s): restart the game to load the new one.", tostring(Bank.version)))
+    end
+    show("done", L"JOB COMPLETE", "+" .. money(480), L"On-screen banner test", 6000)
+    sound("done")
+  end)
+  UI.dGen:action(L"Report to ViceHook.log", UI.logReport)
+  UI.dGen:action(L"Clear learned roads", function()
     ROADS, roadGrid = {}, {}
     saveRoads()
     say(L"[Diagnostics] Learned roads cleared.")
@@ -4187,6 +4204,11 @@ local function init()
   UI.taxi = guard(vh.page(L"ViceJobs: taxi"))
   UI.tow = guard(vh.page(L"ViceJobs: tow truck"))
   UI.diag = guard(vh.page(L"ViceJobs: diagnostics"))
+  UI.dTaxi = guard(vh.page("Diagnostics: taxi"))
+  UI.dAmb = guard(vh.page("Diagnostics: ambulance"))
+  UI.dFire = guard(vh.page("Diagnostics: fire rescue"))
+  UI.dTruck = guard(vh.page("Diagnostics: trucks and trailers"))
+  UI.dGen = guard(vh.page("Diagnostics: general"))
   if DATA.trucking then
     UI.truck = guard(vh.page(L"ViceJobs: truck"))
     UI.trail = guard(vh.page(L"ViceJobs: car trailers"))
