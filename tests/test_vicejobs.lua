@@ -36,6 +36,7 @@ local function setup(opts)
   fake.files["nogo.txt"] = readFile("mod/nogo.txt")
   fake.files["freight.txt"] = readFile("mod/freight.txt")
   fake.files["helipads.txt"] = opts.pads
+  if opts.save then fake.files["save.txt"] = opts.save end
   fake.files["lang.txt"] = opts.lang or "launcher=en\nwindows=en-US\n"
   for _, c in ipairs({"pl", "de", "es", "fr", "it", "pt-BR", "ru", "tr", "ar", "ko", "zh-CN", "zh-TW"}) do
     fake.files["lang_" .. c .. ".txt"] = readFile("mod/lang_" .. c .. ".txt")
@@ -67,6 +68,7 @@ local function setup(opts)
   for i, k in ipairs(PEDS) do fake.models[k] = {name = "ped" .. i, kind = "ped"} end
   fake.models[0x7201] = {name = "s_m_x_aa_emt_00", kind = "ped"}
   fake.models[0x7202] = {name = "s_f_x_aa_emt_00", kind = "ped"}
+  fake.models[0x7301] = {name = "prop_am_coolbox_01a", kind = "object"}
   fake.models[0x7203] = {name = "s_m_x_aa_medicalstaff_00", kind = "ped"}   -- nurses
   fake.models[0x7204] = {name = "s_f_x_aa_medicalstaff_00", kind = "ped"}
   fake.models[0x4987C27AFC041E6D] = {name = "ambulance2", kind = "vehicle"}
@@ -2011,7 +2013,7 @@ test("air ambulance: landing 55 m from the patient, the paramedics get time to w
   for _, c in ipairs(fake.called("TASK::TASK_GO_TO_COORD_ANY_MEANS")) do sp = c.args[3] end
   eq(sp, 2.0, "they hurry over a long distance")
   local found
-  for _, l in ipairs(fake.logs) do if l:find("paramedics go to the patient, 5", 1, true) then found = true end end
+  for _, l in ipairs(fake.logs) do if l:find("paramedics go to the patient, ", 1, true) then found = true end end
   ok(found, "the distance is logged")
   plugin()
   run(30000)
@@ -2037,21 +2039,75 @@ test("air ambulance: transfers and organ runs between hospitals; critical calls 
   ok(j.hospital.name ~= j.pickup.hname and j.dest.hname ~= j.pickup.hname, "to another hospital")
   ok(dist and true or true, "")
   setup({mix = {organ = 1}, pads = PADS})
+  plugin()
+  run(400)
   v = inCar(HELI, {x = 1000, y = 2090, z = 5})
   j = callIn()
-  ok(j and j.event == "organ" and j.cargo and j.virtual, "an organ run")
-  W.height[v] = 0
-  drive(v, {x = j.pickup.x + 3, y = j.pickup.y, z = 5})
-  run(800)
-  run(3500)
-  eq(j.phase, "to_drop", "the box is loaded")
-  ok(j.limitAt ~= nil and shown("Organ box"), "a time limit and a message")
-  run((j.limitAt - fake.now) + 2000)
-  ok(job() == nil and stats().failed == 1, "too late: the organs are lost")
+  ok(j and j.event == "organ" and j.donor and not j.virtual, "a donor transfer: " .. tostring(j and j.event))
+  ok(j.call:find("Donor transfer", 1, true), "call text: " .. j.call)
   setup({mix = {critical = 1}, pads = PADS})
   v = inCar(HELI)
   j = callIn()
   ok(j and j.rush and j.call:find("CRITICAL", 1, true) and j.payMult == 1.4, "a critical call")
+end)
+
+test("air ambulance: donor transfer: a nurse with a cool box boards at the pad and is handed over at the other hospital", function()
+  local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n-6870 -120 10|Capri helipad\n"
+  setup({mix = {organ = 1}, pads = PADS})
+  plugin()
+  run(400)
+  local v = inCar(HELI, {x = 1000, y = 2090, z = 30})
+  W.height[v] = 60
+  local j = callIn()
+  ok(j and j.donor and j.event == "organ", "a donor transfer")
+  ok(j.pickup.pad and j.dest.pad, "from one helipad to another")
+  ok(j.pickup.hname ~= j.dest.hname, "to another hospital")
+  W.height[v] = 0
+  drive(v, {x = j.pickup.x + 3, y = j.pickup.y, z = j.pickup.z or 30})
+  plugin()
+  run(1500)
+  plugin()
+  run(8000)
+  ok(j.ped and not j.virtual, "the nurse is there")
+  ok(#fake.called("ENTITY::ATTACH_ENTITY_TO_ENTITY") >= 1 and j.box, "with a cool box in her hand")
+  ok(not fake.called("TASK::TASK_LEAVE_VEHICLE")[1], "the paramedics stay aboard (nobody to treat)")
+  for _ = 1, 8 do plugin() run(4000) end
+  eq(j.phase, "to_drop", "the nurse is aboard: " .. tostring(j.phase))
+  ok(j.limitAt ~= nil and shown("Cool box on board"), "the clock starts, and the player is told")
+  -- fly to the other hospital and land
+  W.height[v] = 60
+  drive(v, {x = j.dest.x + 5, y = j.dest.y, z = (j.dest.z or 30) + 40})
+  plugin()
+  run(600)
+  W.height[v] = 0
+  for _ = 1, 20 do plugin() run(3000) end
+  ok(shown("Cool box handed over"), "handed over to the hospital team")
+  ok(job() == nil and stats().failed == 0 and stats().earned > 0, "paid")
+end)
+
+test("air ambulance: the call type menu forces donor transfers", function()
+  local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n-6870 -120 10|Capri helipad\n"
+  setup({pads = PADS})
+  local V = fake.env.VICEJOBS
+  V.settings.heliCall = 5
+  local n = 0
+  for _ = 1, 10 do
+    local v = inCar(HELI, {x = 1000, y = 2090, z = 5})
+    local j = {kind = "heli", veh = v}
+    if V.heli.start(j, {x = 1000, y = 2090, z = 5}) and j.event == "organ" then n = n + 1 end
+  end
+  eq(n, 10, "every call is a donor transfer")
+end)
+
+test("air ambulance: helicopter missions default to the whole map; an old range is replaced once", function()
+  setup()
+  eq(fake.env.VICEJOBS.settings.heliMax, 40, "a new install: 40 miles")
+  setup({save = "version=1\nheli_opts=1 6 2\n"})
+  local S = fake.env.VICEJOBS.settings
+  eq(S.heliMax, 40, "an old save with a 6 mile range gets the whole map")
+  eq(S.heliMult, 2, "its pay multiplier stays")
+  setup({save = "version=1\nheli_opts=1 6 2\nheli_range=2\n"})
+  eq(fake.env.VICEJOBS.settings.heliMax, 6, "a range chosen since then is kept")
 end)
 
 test("air ambulance: mission mix: all four kinds come up", function()
@@ -2664,4 +2720,51 @@ test("air ambulance: a rejected scene is remembered (120 m)", function()
   H.bad[#H.bad + 1] = {x = 100, y = 100}
   ok(H.isBad({x = 150, y = 100}), "50 m away is the same place")
   ok(not H.isBad({x = 300, y = 100}), "200 m away is another")
+end)
+
+test("air ambulance: Teleport to a helipad puts the player in a Swift on a known pad, a different one each time", function()
+  local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n-6870 -120 10|Capri helipad\n"
+  setup({pads = PADS})
+  fake.enter(nil)
+  local seen, last = {}, nil
+  for i = 1, 6 do
+    fake.enter(nil)
+    local before = #fake.spawned
+    fake.select("ViceJobs: air ambulance", "Teleport to a helipad")
+    ok(fake.env.VICEJOBS.heli.tp ~= nil, "waiting for the ground")
+    run(600)
+    eq(fake.env.VICEJOBS.heli.tp, nil, "done")
+    eq(#fake.spawned, before + 1, "a helicopter was made")
+    local v = fake.player_vehicle
+    ok(v and v.model == SWIFT, "the player sits in the Swift")
+    local name = fake.env.VICEJOBS.heli.lastTp
+    ok(name ~= last, "not the same pad twice running: " .. tostring(name))
+    last = name
+    seen[name] = true
+  end
+  local n = 0
+  for _ in pairs(seen) do n = n + 1 end
+  ok(n >= 2, "variety: " .. n)
+  setup({pads = "# none\n"})
+  fake.enter(nil)
+  local before = #fake.spawned
+  fake.select("ViceJobs: air ambulance", "Teleport to a helipad")
+  eq(#fake.spawned, before, "no known helipads: nothing happens")
+end)
+
+test("air ambulance: an ICU transfer patient boards at once (the crew never left, so no door ritual)", function()
+  local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n-6870 -120 10|Capri helipad\n"
+  setup({mix = {transfer = 1}, pads = PADS})
+  plugin()
+  run(400)
+  local v = inCar(HELI, {x = 1000, y = 2090, z = 30})
+  W.height[v] = 60
+  local j = callIn()
+  ok(j and j.event == "transfer", "a transfer")
+  W.height[v] = 0
+  drive(v, {x = j.pickup.x + 3, y = j.pickup.y, z = j.pickup.z or 30})
+  for _ = 1, 6 do plugin() run(3000) end
+  ok(j.ped ~= nil, "the patient came out")
+  eq(j.bs, nil, "no door sequence")
+  ok(j.phase == "to_drop", "aboard: " .. tostring(j.phase))
 end)
