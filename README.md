@@ -37,6 +37,15 @@ ViceJobs is a mod for GTA VI (Xbox Series build **1.0.2.1**) running under **VOD
 - The drop-off is the curb in front of the police station; you can save your own spot there (3 m radius).
 - The police ignore you during the job. The Tow truck page can spawn a tow truck.
 
+**Air ambulance (helicopter, experimental)**
+
+- Spawn a helicopter (Air ambulance page > Spawn helicopter) or use your own, and press the horn button (in a helicopter it is the landing gear button: there is no horn). Dispatch sends you to a scene up to 6 miles away: a highway, a farm, a quarry or a landing zone you saved. An ambulance and police are already there, with the wrecks on a road call. You fly the whole way.
+- Land near the scene (hovering does not count). The patient comes out beside the helicopter and climbs in. Land on the helipad of the nearest hospital (or at its entrance when none is known).
+- Pay is $150-600 by distance, speed and care, x1.5 if the patient arrives at 100 %, nothing at 35 % damage.
+- You land on a helipad when one is known (`helipads.txt`; helipads and landing zones saved by an older version still load, and **Export helipads** lists them). Otherwise you land at the hospital entrance. Any helicopter parked on the pad you are about to land on is removed (needs the Bank plugin).
+- Paramedics fly with you (with the plugin), treat the patient at the scene and ride back. On a road call the police close the road until you leave. Some calls are critical, hospital transfers or donor-organ runs.
+- **Air ambulance helicopter:** Spawn helicopter on the Air ambulance page spawns the Swift (the only model it offers) with its own livery parts. The game paints every helicopter in a random colour, so the colour is forced: **Colour** picks White, Yellow or Dark blue (default: any of the three; Game's own (random) turns it off). The parts lists are in `heli_colours.txt`.
+
 **For all jobs**
 - The game's own GPS route (waypoint) leads you to every target.
 - A centre-screen banner, dispatch radio sound, start and end sounds, and a "mission passed" style screen when a job is done.

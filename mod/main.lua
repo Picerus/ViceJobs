@@ -4,6 +4,7 @@
 -- How to play: get into an ambulance or a taxi (a Stanier G2, Minivan or Vivanite with a TAXI sign) as the driver and
 -- honk (N, VODKA's default horn; change it in ViceMenu > Lua mods > ViceJobs > Settings). Dispatch sends a job and
 -- the game draws the GPS route to the target (waypoint).
+--   Air ambulance: in a helicopter the same button is "raise landing gear" (there is no horn there).
 --   Ambulance: you must not be wanted. Drive to the scene (up to ~5 min away), stop by the injured person and take
 --            them to the nearest hospital. Pay $200-500: speed, distance, patient condition (no damage).
 --            No pay when the vehicle is badly damaged (25 % or more).
@@ -12,7 +13,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.7.2"
+local VERSION = "0.7.4"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -78,6 +79,8 @@ local S = {
   taxiMult = 1,                   -- taxi pay multiplier
   ambMin = 0.2, ambMax = 1.6,     -- ambulance: the scene, miles away (~5 min driving at most by default)
   ambMult = 1,
+  heliMin = 1, heliMax = 6,       -- air ambulance: the scene, miles away
+  heliMult = 1,
   towMin = 0.3, towMax = 5,       -- tow truck: the car, miles away
   towMult = 1,
   armed = 8,                      -- % of car owners with a gun in the day (x2 at night, x1.5 for an expensive car)
@@ -121,7 +124,6 @@ local HOSPITALS = {
 }
 local HOSPITAL_RADIUS = {game = 35, approx = 45, own = 15}
 local MEDPOINTS = {}         -- own medical points (clinics etc.) the player saved away from the hospitals
-local HOSPITAL_MAX_DISTANCE = 9000   -- dispatch takes no calls farther than this from every hospital
 
 -- Taxis: in GTA VI these are not separate models but the Stanier G2 or Minivan in their "Taxi" version (game part kits:
 -- "Stanier G2 Taxi" C9034744, "Minivan Taxi" 000EFAC4). Fares only in a car of that model with taxi parts
@@ -159,6 +161,51 @@ local AMB_CALLS = {
   {"Shooting: a passer-by with a gunshot wound", "shooting"}, {"Street fight: a man with a knife wound", "fight"},
   {"Two cars collided at a junction", "crash"},
 }
+-- Air ambulance (helicopter). ViceHook's native database has no IS_THIS_MODEL_A_HELI, so a helicopter is found by
+-- model name (a guess from GTA V names, not checked against GTA VI). Pay, distances and the landing rules are first numbers to tune.
+-- Helicopter models in the game's vehicle table (gta6-runtime-hashes, vehicles.tsv: class "Aircraft"): maverick,
+-- supervolito, swift, seasparrow, volatus (not checked which of these fly like a helicopter), and polmav, buzzard.
+DATA.heliList = {"maverick", "supervolito", "swift", "polmav", "volatus"}   -- spawn order
+DATA.heliNames = {buzzard = true, seasparrow = true}
+for _, n in ipairs(DATA.heliList) do DATA.heliNames[n] = true end
+-- Police at a scene: in GTA VI a police car is a plain model with a preset applied (Kerosene src/vehpresets.cpp: tested
+-- in game on the Lowline; vehicles.txt lists the presets). {model, {presets}}: the first preset is used.
+DATA.policeCars = {{"lowline", {0x25A217E7, 0xFEB8CA15}}}
+-- Officers (ped models from Kerosene's peds.txt, "Police & Law"; the game rejects some: whatever is unknown is skipped).
+DATA.crewPeds = {"ci_up_mmcops_m_00", "ci_up_mmcops_f_00", "ie_copsc_m_02", "ie_copsc_f_01"}
+-- Paramedics who fly with you (ped models from Kerosene's peds.txt, "Fire & Medical"; unknown ones are skipped).
+DATA.medicPeds = {"s_m_x_aa_emt_00", "s_f_x_aa_emt_00"}   -- strictly paramedics (the medicalstaff models are nurses)
+-- The helicopters Spawn helicopter can give, each with the part(s) that make its air ambulance livery. The Maverick's
+-- Fast Pass EMS is its own part C9DD5B18 (found in game). The Swift's are its two unnamed own parts seen on the one found
+-- in game (D0AD321F, D116A506): the same kind of part, not yet confirmed by eye.
+DATA.heliColours = {{key = "white", label = "White"}, {key = "yellow", label = "Yellow"}, {key = "blue", label = "Dark blue"}}
+DATA.heliLooks = {
+  {name = "swift", label = "Swift", kind = "parts", ids = {0xD0AD321F, 0xD116A506}},
+}
+DATA.padRadii = {20, 30, 45}
+DATA.heliLandRadius = 60   -- land within this many metres of a scene (the patient walks over to the helicopter)
+DATA.hospitalMax = 9000   -- dispatch takes no calls farther than this from every hospital (an ambulance)
+local Heli = {pads = {}, zones = {}, police = {}, defaults = {}, presets = {},
+  padRadius = 20, padMargin = 1500, colourPick = 0, riders = {}, checks = {}, grace = 0,
+  mix = {scene = 55, critical = 20, transfer = 15, organ = 10}}   -- padMargin: a helipad up to this much (m) farther than the hospital entrance still wins   -- air ambulance jobs (functions below, after the tow truck code)
+Heli.calls = {   -- {text, scene event}: on a road the police and an ambulance are there already, with the wrecks
+  road = {
+    {"Highway pile-up: the ground crew needs an air transfer", "crash"},
+    {"Motorcyclist down on a fast road: helicopter needed", "moto"},
+    {"Pedestrian hit on a fast road: helicopter requested", "hit"},
+  },
+  open = {
+    {"Hiker with a broken leg: no way out by road", "witness"},
+    {"Farm accident, crushed arm: air transfer requested", "witness"},
+    {"Quarry accident: the site medics need a helicopter", "witness"},
+    {"Cyclist badly hurt on a country track: air transport", "witness"},
+  },
+}
+Heli.PAY = {base = 150, perMile = 30, mileCap = 8, speed = 100, care = 100, max = 600, heavy = 0.35, bonus = 1.5,
+  cruise = 45}            -- cruise: m/s the pay timer expects (~160 km/h)
+Heli.maxDist = 20000   -- no air calls farther than this from every hospital and helipad
+Heli.landHeight = 2.5      -- m above the ground at most, and speed below 1.5 m/s: landed
+-- Heli.pads / Heli.zones: helipads and landing zones from older saves (the menu no longer saves new ones)
 -- Tow truck jobs (repossession): the reason dispatch gives.
 DATA.towCalls = {
   "Repossession: the owner stopped paying for the car", "Repossession: a leased car was not returned",
@@ -201,6 +248,8 @@ local MILE = 1609.34
 -- data/vehicle_parts.txt and research/vehicles/NOTES.md). The pages let the player pick a version; the spawn uses it.
 DATA.looks = {
   amb = {{"ambulance", 0x7F996E99}, {"ambulance", 0x2AB73B9F}},   -- tested: the others repeat these, or lack the livery
+  -- the ambulance at an air ambulance scene, by model name (Kerosene: ambulance2's only kit part is the preset FA358EC9)
+  ambScene = {ambulance = {0x7F996E99, 0x2AB73B9F}, ambulance2 = {0xFA358EC9}},
   tow = {{"towtruck", 0xC9BD063C}, {"towtruck", 0x689467FE}, {"towtruck", 0xA2B88B4D},   -- tested in game: the
     {"towtruck", 0x0BC580F5}, {"towtruck", 0x61F6022A}, {"towtruck", 0xACB622E5}, {"towtruck", 0x938581E5},   -- plain
     {"towtruck", 0xA2D2ECC9}, {"towtruck", 0xFFBA5E01}, {"towtruck", 0x471963A4}},   -- truck and two repeats left out
@@ -210,7 +259,7 @@ DATA.looks = {
 
 -- Taxi settings (Taxi page): customer distance, fare length (miles) and the pay multiplier.
 DATA.taxiOpt = {pick = {0.1, 0.2, 0.3, 0.5, 0.6, 0.8, 1, 1.5, 2, 3}, trip = {0.5, 1, 2, 3, 5, 7, 10, 15},
-  amb = {0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.6, 2, 3, 5}, tow = {0.1, 0.3, 0.5, 1, 2, 3, 5, 7, 10},
+  amb = {0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.6, 2, 3, 5}, heli = {0.5, 1, 2, 3, 5, 8, 12}, tow = {0.1, 0.3, 0.5, 1, 2, 3, 5, 7, 10},
   armed = {0, 2, 5, 8, 10, 15, 25, 50},
   mult = {0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10}}
 local FAST_ROAD = 24                 -- m/s (86 km/h): a road point learned faster than this is a highway
@@ -324,7 +373,7 @@ end
 
 -- ---- save ---------------------------------------------------------------------------------------------------
 
-local stats = {earned = 0, amb = 0, taxi = 0, tow = 0, truck = 0, failed = 0, best = 0, driven = 0, paid = 0}
+local stats = {earned = 0, amb = 0, taxi = 0, tow = 0, truck = 0, heli = 0, failed = 0, best = 0, driven = 0, paid = 0}
 local history = {}           -- najnowsze pierwsze: "kind|pay|text"
 local hospFix = {}           -- [hospital index] = {x, y, z}: drop-off saved by the player
 -- Payouts through ViceJobsBank.asi (below). list: transfers {id, amount, target, state = pending | done | failed, info}.
@@ -336,7 +385,7 @@ local keep = {}              -- lines from a newer version, written back unchang
 
 local BOOL_KEYS = {{"pad_horn", "padHorn"}, {"real_peds", "realPeds"}, {"gps", "gps"}, {"blips2", "blips"}, {"any_car_fares", "anyCar"}, {"hitch_jobs", "hitchJobs"},
   {"learn", "learn"}}
-local NUM_STATS = {{"earned", "earned"}, {"jobs_amb", "amb"}, {"jobs_taxi", "taxi"}, {"jobs_tow", "tow"}, {"jobs_truck", "truck"},
+local NUM_STATS = {{"earned", "earned"}, {"jobs_amb", "amb"}, {"jobs_taxi", "taxi"}, {"jobs_tow", "tow"}, {"jobs_truck", "truck"}, {"jobs_heli", "heli"},
   {"failed", "failed"},
   {"best", "best"}, {"driven", "driven"}, {"paid", "paid"}}
 local OLD_KEYS = {taxi = true, taxi_any = true, blips = true}  -- from 0.1.0: taxis marked by hand, marker on by default
@@ -360,6 +409,7 @@ local function save()
   out[#out + 1] = "lang=" .. S.lang
   out[#out + 1] = string.format("taxi_opts=%g %g %g %g %g", S.pickMin, S.pickMax, S.tripMin, S.tripMax, S.taxiMult)
   out[#out + 1] = string.format("amb_opts=%g %g %g", S.ambMin, S.ambMax, S.ambMult)
+  out[#out + 1] = string.format("heli_opts=%g %g %g", S.heliMin, S.heliMax, S.heliMult)
   out[#out + 1] = string.format("looks=%d %d %d", S.look.amb, S.look.tow, S.look.taxi)
   out[#out + 1] = string.format("tow_opts=%g %g %g", S.towMin, S.towMax, S.towMult)
   out[#out + 1] = "armed=" .. S.armed
@@ -375,6 +425,11 @@ local function save()
     out[#out + 1] = string.format("transfer=%s %d %s %s %s", t.id, t.amount, t.target, t.state, t.info or "-")
   end
   for _, q in ipairs(MEDPOINTS) do out[#out + 1] = string.format("medpoint=%.1f %.1f %.1f", q.x, q.y, q.z) end
+  for _, q in ipairs(Heli.pads) do out[#out + 1] = string.format("helipad=%.1f %.1f %.1f", q.x, q.y, q.z) end
+  for _, q in ipairs(Heli.zones) do out[#out + 1] = string.format("heli_zone=%.1f %.1f %.1f", q.x, q.y, q.z) end
+  for _, k in ipairs(sortedKeys(Heli.police)) do out[#out + 1] = string.format("police_model=%X", k) end
+  out[#out + 1] = "heli_pad_radius=" .. Heli.padRadius
+  out[#out + 1] = "heli_colourpick=" .. Heli.colourPick
   for _, i in ipairs(sortedKeys(hospFix)) do
     local p = hospFix[i]
     out[#out + 1] = string.format("hosp=%d %.1f %.1f %.1f", i, p.x, p.y, p.z)
@@ -416,11 +471,34 @@ local function load()
       local a, b, c = v:match("^(%d+) (%d+) (%d+)$")
       S.look = {amb = math.min(tonumber(a) or 1, #DATA.looks.amb), tow = math.min(tonumber(b) or 1, #DATA.looks.tow),
         taxi = math.min(tonumber(c) or 1, #DATA.looks.taxi)}
-    elseif k == "amb_opts" or k == "tow_opts" then
+    elseif k == "amb_opts" or k == "tow_opts" or k == "heli_opts" then
       local a, b, m = v:match("^(%S+) (%S+) (%S+)$")
       a, b, m = tonumber(a), tonumber(b), tonumber(m)
       if a and b and m and a < b and m > 0 then
-        if k == "amb_opts" then S.ambMin, S.ambMax, S.ambMult = a, b, m else S.towMin, S.towMax, S.towMult = a, b, m end
+        if k == "amb_opts" then S.ambMin, S.ambMax, S.ambMult = a, b, m
+        elseif k == "heli_opts" then S.heliMin, S.heliMax, S.heliMult = a, b, m
+        else S.towMin, S.towMax, S.towMult = a, b, m end
+      end
+    elseif k == "heli_colourpick" then
+      local n = tonumber(v)
+      if n and n >= 0 and n <= #DATA.heliColours + 1 then Heli.colourPick = math.floor(n) end
+    elseif k == "heli_pad_radius" then
+      local r = tonumber(v)
+      if r and r >= 10 and r <= 60 then Heli.padRadius = r end
+    elseif k == "police_model" then
+      local key = tonumber(v, 16)
+      if key then Heli.police[key] = true end
+    elseif k == "heli_zone" then
+      local x, y, z = v:match("^(%S+) (%S+) (%S+)$")
+      x, y, z = tonumber(x), tonumber(y), tonumber(z)
+      if x and y and z then Heli.zones[#Heli.zones + 1] = vec(x, y, z) end
+    elseif k == "helipad" then
+      local x, y, z = v:match("^(%S+) (%S+) (%S+)$")
+      x, y, z = tonumber(x), tonumber(y), tonumber(z)
+      if x and y and z then
+        local pad = vec(x, y, z)
+        pad.name = Heli.padName(pad, #Heli.pads + 1)
+        Heli.pads[#Heli.pads + 1] = pad
       end
     elseif k == "taxi_opts" then
       local a, b, c, d, m = v:match("^(%S+) (%S+) (%S+) (%S+) (%S+)$")
@@ -965,7 +1043,7 @@ local function ring(from, minD, maxD, noFast)
   for _, r in ipairs(ROADS) do
     local d = dist2(r, from)
     if d >= minD and d <= maxD and not wasRecent(r) and not (noFast and r.fast) and not NOGO.has(r.x, r.y) then
-      roads[#roads + 1] = {x = r.x, y = r.y, z = r.z, cx = r.cx, cy = r.cy, road = true, d = d}
+      roads[#roads + 1] = {x = r.x, y = r.y, z = r.z, cx = r.cx, cy = r.cy, road = true, d = d, fast = r.fast}
     end
   end
   for _, p in ipairs(PLACES) do
@@ -1002,7 +1080,7 @@ local function chooseScene(from)
     local roads, places = ring(from, r[1], r[2], true)
     local scene = choose(roads, places, function(t)
       local _, hd = nearestHospital(t)
-      return hd >= 400 and hd <= HOSPITAL_MAX_DISTANCE and (t.road or #ROADS < 300 or nearestRoad(t.x, t.y, 60) ~= nil)
+      return hd >= 400 and hd <= DATA.hospitalMax and (t.road or #ROADS < 300 or nearestRoad(t.x, t.y, 60) ~= nil)
     end)
     if scene then return scene end
   end
@@ -1309,6 +1387,7 @@ local function jobVehicleKind(v)
   if AMBULANCE_MODELS[key] then return "amb" end
   local name = vh.model_name(key)
   if name and name:lower():find("ambul") then return "amb" end
+  if name and (DATA.heliNames[name:lower()] or name:lower():find("heli", 1, true)) then return "heli" end
   if MODELS.tow[key] then return "tow" end
   if DATA.trucking and MODELS.truck[key] then return "truck" end
   if DATA.trucking and S.hitchJobs and not MODELS.tow[key] and Truck.hasHitch(v) then return "truck" end
@@ -1318,12 +1397,12 @@ local function jobVehicleKind(v)
 end
 
 local function kindName(k)
-  return ({amb = L"Ambulance", tow = L"Tow truck", truck = L"Truck"})[k] or L"Taxi"
+  return ({amb = L"Ambulance", tow = L"Tow truck", truck = L"Truck", heli = L"Air ambulance"})[k] or L"Taxi"
 end
 
 local function targetIcon()
   if not job then return nil end
-  if job.phase == "to_pickup" or job.phase == "boarding" then return job.kind == "amb" and ICON.patient or ICON.fare end
+  if job.phase == "to_pickup" or job.phase == "boarding" then return (job.kind == "amb" or job.kind == "heli") and ICON.patient or ICON.fare end
   return ICON.goal
 end
 
@@ -1349,6 +1428,7 @@ local function finish(ok, text, pay, now, endDuty)
   job = nil
   lastJobEnd = now
   if j.owner and alive(j.owner) then wanderOff(j.owner) end
+  if j.kind == "heli" then Heli.medicsRelease(j, now) Heli.grace = now + 90000 end
   Scene.release(j)
   blipHide()
   gps.clear()
@@ -1371,7 +1451,7 @@ local function finish(ok, text, pay, now, endDuty)
   stats.driven = stats.driven + j.driven
   addHistory(j.kind, pay, text)
   duty = nil   -- the next job only after another honk
-  if not endDuty then show("status", L"Honk to take the next job", nil, nil, 7000) end
+  if not endDuty then show("status", (j and j.kind == "heli") and L"Raise the landing gear to take the next job" or L"Honk to take the next job", nil, nil, 7000) end
   save()
   if build then build() end
 end
@@ -1402,6 +1482,8 @@ local function startJob(kind, v, now)
     j.call, j.event = call[1], call[2]
     j.estPickup, j.estDrop = est(scene.d), est(hd)
     j.straight = scene.d + hd
+  elseif kind == "heli" then
+    if not Heli.start(j, p) then show("status", L"Dispatch: no air calls in this area", L"Fly closer to a city.", nil, 5000) return false end
   elseif kind == "truck" then
     if not Truck.start(j, p) then show("status", L"Dispatch: no freight in this area", L"Head to an industrial area.", nil, 5000) return false end
   elseif kind == "tow" then
@@ -1419,11 +1501,16 @@ local function startJob(kind, v, now)
   j.pickup.radius = 25
   j.deadline = now + math.max(120, j.estPickup * (kind == "amb" and 2.5 or 3.0)) * 1000
   if kind == "tow" or kind == "truck" then j.pickup.radius = 60 end
+  if kind == "heli" then
+    j.pickup.radius = j.landRadius or DATA.heliLandRadius
+    j.deadline = now + math.max(240, j.estPickup * 3) * 1000
+  end
   if kind == "truck" then j.deadline = now + math.max(300, j.estPickup * 3.5) * 1000 end
   job = j
+  if kind == "heli" then Heli.crewUp(j, v) end
   routeTo(j.pickup, p.z)
   sound("radio")
-  show("radio", ({amb = L"DISPATCH → AMBULANCE", tow = L"DISPATCH → TOW TRUCK", truck = L"DISPATCH → TRUCK"})[kind] or L"DISPATCH → TAXI", L(j.call) .. ".", L"Location: " .. describe(j.pickup) ..
+  show("radio", ({amb = L"DISPATCH → AMBULANCE", heli = L"DISPATCH → AIR AMBULANCE", tow = L"DISPATCH → TOW TRUCK", truck = L"DISPATCH → TRUCK"})[kind] or L"DISPATCH → TAXI", L(j.call) .. ".", L"Location: " .. describe(j.pickup) ..
     " (" .. distText(j.pickup.d) .. ")", 9000)
   if build then build() end
   return true
@@ -1525,14 +1612,14 @@ local function boarded(j, now)
   else
     j.deadline = nil
     j.decayAfter = now + (j.estDrop * 1.6 + 30) * 1000
-    show("info", L"Patient on board", string.format(L"Drive to: %s. Patient condition: 100%%", j.dest.name), nil, 5000)
+    show("info", L"Patient on board", string.format(j.kind == "heli" and L"Fly to: %s. Patient condition: 100%%" or L"Drive to: %s. Patient condition: 100%%", j.dest.name), nil, 5000)
   end
   routeTo(j.dest, z)
   if build then build() end
 end
 
 local function updateBoarding(j, v, now)
-  if not stopped(v) then
+  if not (stopped(v) and (j.kind ~= "heli" or Heli.landed(v))) then
     if dist2(posOf(v), j.boardPos) > 30 then
       j.phase = "to_pickup"
       if j.ped and not j.virtual then try("TASK::TASK_STAND_STILL", j.ped, 600000) end
@@ -1541,9 +1628,9 @@ local function updateBoarding(j, v, now)
     return
   end
   if j.sideSpawn and not j.ped and not j.virtual then   -- the ped comes from behind the car once the player stops
-    j.ped = acquirePed(offset(v, 3.0, -1.0, 0.0), 0.0, posOf(v))
+    j.ped = acquirePed(j.kind == "heli" and offset(v, 6.0, 3.0, -0.5) or offset(v, 3.0, -1.0, 0.0), 0.0, posOf(v))
     if not j.ped then j.virtual = true end
-    if j.ped and j.kind == "amb" then Scene.limp(j.ped) end
+    if j.ped and (j.kind == "amb" or j.kind == "heli") then Scene.limp(j.ped) end
   end
   if j.virtual then
     if now - j.boardAt > 2500 then boarded(j, now) end
@@ -1555,21 +1642,25 @@ local function updateBoarding(j, v, now)
     if at then j.seat = at boarded(j, now) return end
   end
   if not j.enterAt then
-    j.seat = freeSeat(v, j.kind == "amb" and {1, 2, 0} or {2, 1, 0})   -- ambulance: at the back (rear doors)
+    if j.kind == "heli" then
+      j.seat = Heli.patientSeat(j, v)   -- a rear seat that is not a paramedic's
+    else
+      j.seat = freeSeat(v, j.kind == "amb" and {1, 2, 0} or {2, 1, 0})   -- ambulance: at the back (rear doors)
+    end
     if not j.seat then wanderOff(j.ped) j.ped, j.virtual = nil, true return end
     if j.kind == "amb" then   -- the patient walks round to the open rear doors and climbs in there
       Scene.rearDoors(v, true)
       j.rear = Scene.rearPoint(v)
       try("TASK::TASK_GO_TO_COORD_ANY_MEANS", j.ped, j.rear, 1.0, nil, false, 0, -1.0)
     else
-      try("TASK::TASK_ENTER_VEHICLE", j.ped, v, 20000, j.seat, 1.0, 1)
+      try("TASK::TASK_ENTER_VEHICLE", j.ped, v, 20000 + math.floor((j.treatD or 0) * 800), j.seat, (j.treatD or 0) > 25 and 1.6 or 1.0, 1)
     end
     j.enterAt = now
     vh.log(string.format("ViceJobs: ped %s gets into seat %d", tostring(j.ped), j.seat))
   elseif j.rear and not j.warped and (dist2(posOf(j.ped), j.rear) < 1.8 or now - j.enterAt > 18000) then
     try("PED::SET_PED_INTO_VEHICLE", j.ped, v, j.seat)
     j.warped, j.shutAt = now, now + 1200
-  elseif not j.warped and now - j.enterAt > 22000 then
+  elseif not j.warped and now - j.enterAt > (j.kind == "heli" and 30000 + (j.treatD or 0) * 800 or 22000) then
     vh.log("ViceJobs: the ped did not get in within 22 s: SET_PED_INTO_VEHICLE")
     try("PED::SET_PED_INTO_VEHICLE", j.ped, v, j.seat)
     j.warped = now
@@ -1635,8 +1726,12 @@ end
 local function arrive(j, now)
   j.phase = "dropoff"
   j.dropAt = now
-  local to = j.kind == "amb" and vec(j.hospital.x, j.hospital.y, j.hospital.z or posOf(j.veh).z)
+  local to = (j.kind == "amb" or j.kind == "heli") and vec(j.hospital.x, j.hospital.y, j.hospital.z or posOf(j.veh).z)
     or (j.dest.ox and vec(j.dest.ox, j.dest.oy, posOf(j.veh).z)) or nil
+  if j.kind == "heli" then   -- the hospital staff wait on the pad: the patient is walked over to them
+    Heli.meetStaff(j, j.veh, posOf(j.veh), true)
+    to = j.meet or to
+  end
   if j.ped and not j.virtual and seatedIn(j.ped, j.veh, j.seat) then
     if j.kind == "amb" then   -- out through the rear doors, then into the hospital
       Scene.rearDoors(j.veh, true)
@@ -1660,7 +1755,20 @@ local function arrive(j, now)
 end
 
 local function complete(j, now)
-  if j.kind == "amb" then
+  if j.kind == "heli" then
+    local pay, parts = Heli.pay(j, now)
+    if pay > 0 then
+      show("done", L"JOB COMPLETE", "+" .. money(pay), parts.bonus and (j.cargo and L"Flawless flight: the organs arrived intact" or L"Flawless flight: patient delivered at 100%") or
+        (j.cargo and string.format(L"Organ box handed over (condition %d%%)", round(j.condition)) or
+        string.format(L"Patient handed over (condition %d%%)", round(j.condition))), 7000)
+      sound("done")
+      finish(true, L"Air ambulance: " .. j.dest.name, pay, now)
+    else
+      show("fail", L"PATIENT DELIVERED", L"No pay", string.format(L"helicopter badly damaged (%d%%)", round(j.damage * 100)), 6000)
+      sound("fail")
+      finish(true, L"Delivered, helicopter damaged", 0, now)
+    end
+  elseif j.kind == "amb" then
     local pay, parts = ambulancePay(j, now)
     if pay > 0 then
       show("done", L"JOB COMPLETE", "+" .. money(pay), parts.bonus and L"x2 bonus: patient delivered at 100%" or
@@ -1687,7 +1795,7 @@ local function onHit(j, now, step)
   if j.phase ~= "to_drop" or j.kind == "tow" or j.kind == "truck" then return end
   if not j.lastSpeech or now - j.lastSpeech > 5000 then
     j.lastSpeech = now
-    if j.kind == "amb" then
+    if j.kind == "amb" or j.kind == "heli" then
       speak(j.seat, "scared")
       if j.ped then try("AUDIO::PLAY_PAIN", j.ped, 1, 0.0, false, false) end
     else
@@ -1930,6 +2038,1069 @@ function Tow.update(j, p, v, now, here)
     end
     Scene.drop(j.car)
     finish(true, L"Towed: " .. j.carName .. ", " .. j.dest.name, pay, now)
+  end
+end
+
+-- ---- air ambulance (helicopter) ----------------------------------------------------------------------------------
+-- The horn in a helicopter starts duty. Dispatch sends you to a scene (a map place or a learned road point, highways
+-- and open ground included) up to heliMax miles away. YOU fly: land within 60 m of the scene (under 2.5 m above the
+-- ground, nearly still); the patient comes out beside the helicopter and climbs in; fly to the nearest hospital or
+-- helipad you saved and land within its radius. Pay by distance, speed and care (damage, patient condition).
+function Heli.est(d) return d / Heli.PAY.cruise + 40 end   -- rough flying time (s)
+
+-- On the ground: low enough above it. If the game does not answer the height, IS_ENTITY_IN_AIR decides; if that fails
+-- too, the helicopter never counts as landed (better no landing than a landing in mid-air).
+function Heli.onGround(v)
+  local h = try("ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND", v, true)
+  if type(h) == "number" then return h < Heli.landHeight end
+  return try("ENTITY::IS_ENTITY_IN_AIR", v) == false
+end
+function Heli.landed(v) return Heli.onGround(v) and speedOf(v) < 1.5 end
+
+-- The nearest place to land with a patient: a hospital point, or a helipad the player saved.
+-- Colours: mod/heli_colours.txt ("model|colour|HEX,HEX,..." a line: the parts list of a helicopter of that colour).
+-- Spawn helicopter only ever uses one of those, or the game's own colour when the file has none.
+Heli.colourDefaults = {}
+function Heli.loadColours()
+  Heli.colourDefaults = {}
+  for line in (vh.read_file("heli_colours.txt") or ""):gmatch("[^\r\n]+") do
+    local n, key, list = line:match("^%s*(%w+)|(%a+)|([%x,]+)%s*$")
+    if n and not line:find("^%s*#") then
+      local ids = {}
+      for h in list:gmatch("%x+") do ids[#ids + 1] = tonumber(h, 16) end
+      if #ids > 0 then Heli.colourDefaults[n] = Heli.colourDefaults[n] or {} Heli.colourDefaults[n][key] = ids end
+    end
+  end
+end
+
+function Heli.colourOf(name, key)
+  return Heli.colourDefaults[name] and Heli.colourDefaults[name][key]
+end
+
+-- The parts list to put on a new helicopter of this model, and the colour key (nil: leave the game's own).
+function Heli.colourList(name)
+  local pick = Heli.colourPick
+  if pick == #DATA.heliColours + 1 then return nil end
+  if pick == 0 then
+    local keys = {}
+    for _, c in ipairs(DATA.heliColours) do if Heli.colourOf(name, c.key) then keys[#keys + 1] = c.key end end
+    if #keys == 0 then return nil end
+    local k = keys[math.random(#keys)]
+    return Heli.colourOf(name, k), k
+  end
+  local c = DATA.heliColours[pick]
+  if not c then return nil end
+  return Heli.colourOf(name, c.key), c.key
+end
+
+-- Helipads: mod/helipads.txt ("x y z|name" a line, positions read from the game by hand) and the ones the player saved.
+function Heli.loadDefaults()
+  Heli.defaults = {}
+  for line in (vh.read_file("helipads.txt") or ""):gmatch("[^\r\n]+") do
+    local x, y, z, name = line:match("^%s*(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)|?(.*)$")
+    if x and not line:find("^%s*#") then
+      Heli.defaults[#Heli.defaults + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(z),
+        name = (name ~= "" and name) or "Helipad"}
+    end
+  end
+end
+
+-- Where a pad is: the hospital within 600 m names it.
+function Heli.padName(pos, n)
+  local h, d = nearestHospital(pos)
+  if h and d < 600 then return h.name .. " helipad" end
+  return "Helipad " .. n
+end
+
+-- The place to land with a patient: a helipad (a default one or one the player saved) when one is within padMargin of
+-- the nearest hospital entrance, else the hospital entrance.
+-- The drop-off for a scene at FROM: the nearest helipad (or the hospital entrance when no pad is near). VARY: one of the
+-- pads not much further than the nearest (within 4 km of it, nearer ones more often), never the one used last.
+-- The drop-off for a scene at FROM: the nearest helipad (or the hospital entrance when no pad is near). VARY: any pad
+-- within 8 km of the nearest one, nearer ones more often, but never one of the last two used.
+function Heli.drop(from, vary)
+  local hosp, hd = nearestHospital(from)
+  local best = {x = hosp.x, y = hosp.y, z = hosp.z, name = hosp.name, area = hosp.area,
+    radius = hosp.radius <= 15 and 15 or 45}
+  local pads, pad, pd = {}, nil, math.huge
+  for _, list in ipairs({Heli.defaults, Heli.pads}) do
+    for i, q in ipairs(list) do
+      local d = dist2(q, from)
+      local c = {x = q.x, y = q.y, z = q.z, name = q.name or ("Helipad " .. i), area = "", radius = Heli.padRadius, pad = true}
+      pads[#pads + 1] = {pad = c, d = d}
+      if d < pd then pad, pd = c, d end
+    end
+  end
+  if not (pad and pd <= hd + Heli.padMargin) then return best, hd end
+  if vary then
+    Heli.lastDrops = Heli.lastDrops or {}
+    for skip = 2, 0, -1 do   -- avoid the last two; with few pads only the last one; with one pad, none
+      local pool, total, recent = {}, 0, {}
+      for i = 1, skip do recent[Heli.lastDrops[i] or ""] = true end
+      for _, e in ipairs(pads) do
+        if e.d <= pd + 8000 and not recent[e.pad.name] and e.d <= Heli.maxDist then
+          e.w = 1 / (1 + (e.d - pd) / 4000)
+          pool[#pool + 1] = e
+          total = total + e.w
+        end
+      end
+      if #pool > 0 then
+        local r, pick = math.random() * total, pool[#pool]
+        for _, e in ipairs(pool) do
+          r = r - e.w
+          if r <= 0 then pick = e break end
+        end
+        table.insert(Heli.lastDrops, 1, pick.pad.name)
+        Heli.lastDrops[3] = nil
+        return pick.pad, pick.d
+      end
+    end
+  end
+  return pad, pd
+end
+
+-- Open ground for landing: farms, quarries, building sites and ports from freight.txt (big yards).
+function Heli.yards()
+  if Heli.yardList then return Heli.yardList end
+  local list = {}
+  for line in (vh.read_file("freight.txt") or ""):gmatch("[^\r\n]+") do
+    local x, y, types, name, area = line:match("^%s*(%-?[%d%.]+)%s+(%-?[%d%.]+)|([%w,]+)|([^|]*)|?(.*)$")
+    if x and not line:find("^%s*#") and (types:find("farm") or types:find("quarry") or types:find("heavy")
+        or types:find("build") or types:find("port")) then
+      list[#list + 1] = {x = tonumber(x), y = tonumber(y), name = name, area = area or ""}
+    end
+  end
+  Heli.yardList = list
+  return list
+end
+
+-- A scene is never at a hospital (a call right outside the doors makes no sense): 700 m from every hospital entrance, 400 m from every pad.
+function Heli.clear(t)
+  local _, hd = nearestHospital(t)
+  if hd < 700 then return false end
+  for _, list in ipairs({Heli.defaults, Heli.pads}) do
+    for _, q in ipairs(list) do if dist2(q, t) < 400 then return false end end
+  end
+  return true
+end
+
+function Heli.within(list, from, lo, hi)
+  local out = {}
+  for _, q in ipairs(list) do
+    local d = dist2(q, from)
+    if d >= lo and d <= hi and not wasRecent(q) and not NOGO.has(q.x, q.y) then
+      out[#out + 1] = {x = q.x, y = q.y, z = q.z, name = q.name, area = q.area or "", road = false, d = d}
+    end
+  end
+  return shuffle(out)
+end
+
+-- The categories in a random order, the heavier ones first more often. CATS: {{list, weight}, ...}
+function Heli.order(cats)
+  local pool, out = {}, {}
+  for _, c in ipairs(cats) do if #c[1] > 0 then pool[#pool + 1] = c end end
+  while #pool > 0 do
+    local total = 0
+    for _, c in ipairs(pool) do total = total + c[2] end
+    local r, idx = math.random() * total, 1
+    for i, c in ipairs(pool) do
+      r = r - c[2]
+      if r <= 0 then idx = i break end
+    end
+    out[#out + 1] = table.remove(pool, idx)[1]
+  end
+  return out
+end
+
+-- Scenes: landing zones the player saved (4), highways learned while driving (3), open yards (2), then any road
+-- point or place (1) as before. A helicopter needs room, so open ground comes first.
+function Heli.start(j, p)
+  local total = 0
+  for _, k in ipairs({"scene", "critical", "transfer", "organ"}) do total = total + (Heli.mix[k] or 0) end
+  local roll, kind = math.random() * total, "scene"
+  for _, k in ipairs({"scene", "critical", "transfer", "organ"}) do
+    roll = roll - (Heli.mix[k] or 0)
+    if roll < 0 then kind = k break end
+  end
+  if (kind == "transfer" or kind == "organ") and Heli.transfer(j, p, kind) then return true end
+  local lo, hi = S.heliMin * MILE, S.heliMax * MILE
+  for _, r in ipairs({{lo, hi}, {lo * 0.6, hi * 1.5}, {math.min(200, lo), hi * 3}}) do
+    local roads, places = ring(p, r[1], r[2], false)
+    local highways, rest = {}, {}
+    for _, q in ipairs(roads) do
+      if q.fast then highways[#highways + 1] = q else rest[#rest + 1] = q end
+    end
+    for _, q in ipairs(places) do rest[#rest + 1] = q end
+    local zoneList = {}
+    for i, z in ipairs(Heli.zones) do zoneList[i] = {x = z.x, y = z.y, z = z.z, name = "Landing zone " .. i} end
+    local cats = {{Heli.within(zoneList, p, r[1], r[2]), 4}, {highways, 3},
+      {Heli.within(Heli.yards(), p, r[1], r[2]), 2}, {shuffle(rest), 1}}
+    for _, list in ipairs(Heli.order(cats)) do
+      local scene = choose(list, {}, function(t)
+        local _, hd = Heli.drop(t)
+        local zone = t.name and tostring(t.name):find("^Landing zone")
+        return hd >= 500 and hd <= Heli.maxDist and (zone or Heli.clear(t))
+      end, 1)
+      if scene then
+        scene.d = dist2(scene, p)
+        local drop, hd = Heli.drop(scene, true)
+        j.pickup, j.hospital, j.dest = scene, drop, drop
+        local call = pick(scene.road and Heli.calls.road or Heli.calls.open)
+        j.call, j.event = call[1], call[2]
+        j.estPickup, j.estDrop = Heli.est(scene.d), Heli.est(hd)
+        j.straight = scene.d + hd
+        j.sideSpawn = true   -- until the scene is staged: then the patient waits at the incident
+        if kind == "critical" then
+          j.rush, j.payMult = true, 1.4
+          j.call = "CRITICAL: " .. j.call
+        end
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- Ground crew and incident, spawned when the helicopter is ~450 m away (needs the plugin: nothing spawned here could be
+-- removed again without it; without it the patient comes out beside the landed helicopter). An ambulance and police
+-- cars stand back along the road with their hazard lights on. A road call also has the wrecks (Scene.site).
+-- Lights on the responders: the flashing emergency lights, without the siren noise. The game's SET_VEHICLE_SIREN has no
+-- name in the native list; it is the (vehicle, bool) native 1B9107B9A2DDFF65 (found by ViceMenu 0.14's Siren stages, which
+-- turned a car's siren on in game), and muted sirens make it "lights only". ViceHook.log gets the answer ("scene car ... siren=").
+function Heli.lights(e)
+  if not e then return end
+  try("VEHICLE::SET_VEHICLE_ENGINE_ON", e, true, true, true)
+  try("VEHICLE::SET_VEHICLE_LIGHTS", e, 2)                   -- 2 = forced on
+  try("VEHICLE::SET_VEHICLE_HAS_MUTED_SIRENS", e, true)       -- lights, no noise
+  try("VEHICLE::_0x1B9107B9A2DDFF65", e, true)                -- the siren on: with the sound muted, the flashing lights
+end
+
+function Heli.chosenLook() return DATA.heliLooks[1] end   -- the Swift only
+
+function Heli.queueLook(v, e, at)   -- put the look on a spawned helicopter once it is streamed in
+  for _, dt in ipairs({0, 1500, 4000}) do   -- again later: the game may still be assembling the helicopter at the first try
+    Heli.presets[#Heli.presets + 1] = {v = v, parts = e.ids, at = at + dt}
+  end
+end
+
+function Heli.policeCars()
+  local out, seen = {}, {}
+  for _, c in ipairs(DATA.policeCars) do
+    local k = vh.find_model(c[1])
+    if k and not seen[k] then seen[k] = true out[#out + 1] = {key = k, preset = c[2][1]} end
+  end
+  for _, k in ipairs(sortedKeys(Heli.police)) do   -- models the player marked (Use this car as police car): the plain model, no preset
+    if not seen[k] then seen[k] = true out[#out + 1] = {key = k} end
+  end
+  return out
+end
+
+-- Presets and look parts go on a spawned vehicle a moment later, once it is streamed in (as UI.lookStep does for the
+-- spawn buttons). Also: report whether the siren natives did anything, and let paramedics out of a helicopter that
+-- is on the ground after its job.
+-- A livery preset on a scene vehicle: tried three times, the game may still be assembling the vehicle at the first try.
+function Heli.queuePreset(v, id, at)
+  for _, dt in ipairs({0, 1500, 4000}) do Heli.presets[#Heli.presets + 1] = {v = v, id = id, at = at + dt} end
+end
+
+function Heli.lookStep(now)
+  for i = #Heli.presets, 1, -1 do
+    local e = Heli.presets[i]
+    if now >= e.at then
+      table.remove(Heli.presets, i)
+      if exists(e.v) then
+        if e.parts then
+          local n = 0
+          local have = vh.vehicle_parts(e.v) or {}
+          for _, id in ipairs(e.parts) do if vh.add_part(e.v, id) then n = n + 1 end end
+          local after, got, missing = vh.vehicle_parts(e.v) or {}, {}, {}
+          for _, id in ipairs(after) do got[id] = true end
+          for _, id in ipairs(e.parts) do if not got[id] then missing[#missing + 1] = string.format("%08X", id) end end
+          vh.log(string.format("ViceJobs: air ambulance look: had %d, added %d of %d, now %d, missing after: %s",
+            #have, n, #e.parts, #after, #missing == 0 and "none" or table.concat(missing, ",")))
+        else
+          try("_UNNAMED::_0x6641A3E95C5A9BCF", e.v, e.id)
+          if not e.plain then Heli.lights(e.v) end
+          if not e.plain and #Heli.checks < 8 then Heli.checks[#Heli.checks + 1] = {v = e.v, at = now + 1500} end
+        end
+      end
+    end
+  end
+  for i = #Heli.checks, 1, -1 do
+    local c = Heli.checks[i]
+    if now >= c.at then
+      table.remove(Heli.checks, i)
+      if exists(c.v) then
+        vh.log(string.format("ViceJobs: scene car %s siren=%s audio=%s", tostring(c.v),
+          tostring(try("VEHICLE::IS_VEHICLE_SIREN_ON", c.v)), tostring(try("VEHICLE::IS_VEHICLE_SIREN_AUDIO_ON", c.v))))
+      end
+    end
+  end
+end
+
+function Heli.crew(j, at, face, models)   -- a paramedic or officer standing by a vehicle, if the game knows such a model
+  for _, n in ipairs(shuffle({table.unpack(models or DATA.crewPeds)})) do
+    local key = vh.find_model(n)
+    local ped = key and vh.spawn_ped(key, at, face or 0.0)
+    if ped then
+      setupPed(ped)
+      try("TASK::TASK_STAND_STILL", ped, 600000)
+      Heli.hold1(j, ped)   -- held in place until the ground is loaded (Heli.settle)
+      return Scene.keep(j, ped)
+    end
+  end
+  return nil
+end
+
+-- A scene vehicle or ped is frozen where it was put until the helicopter is close: the ground far away is not loaded
+-- yet, and anything spawned on it falls through the world or ends up off the terrain.
+function Heli.hold1(j, e, isVehicle)
+  try("ENTITY::FREEZE_ENTITY_POSITION", e, true)
+  j.frozen = j.frozen or {}
+  j.frozen[#j.frozen + 1] = {e = e, veh = isVehicle == true}
+end
+
+function Heli.settle(j, here, now)
+  if not j.frozen or not j.pickup or dist2(here, j.pickup) > 150 then return end
+  if not j.settleAt then
+    j.settleAt = now
+    for _, f in ipairs(j.frozen) do
+      if exists(f.e) then
+        try("ENTITY::FREEZE_ENTITY_POSITION", f.e, false)
+        if f.veh then try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", f.e, false, 0, false) end
+      end
+    end
+  elseif now - j.settleAt > 1500 then   -- with the ground certainly there: on it, not above it, not on its side
+    j.settlePass = (j.settlePass or 0) + 1
+    for _, f in ipairs(j.frozen) do
+      if exists(f.e) and f.veh then
+        try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", f.e, false, 0, false)
+        local h = try("ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND", f.e, true)
+        if type(h) == "number" and h > 0.9 then try("ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY", f.e, false) end
+        if j.settlePass >= 3 then   -- last pass: one that still hangs in the air or lies tilted goes
+          h = try("ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND", f.e, true)
+          local up = try("ENTITY::GET_ENTITY_UPRIGHT_VALUE", f.e)
+          if (type(h) == "number" and h > 1.6) or (type(up) == "number" and up < 0.85) then
+            vh.log(string.format("ViceJobs: air ambulance scene: a vehicle was %s (%.1f m up, upright %.2f) and was removed",
+              h > 1.6 and "floating" or "tilted", tonumber(h) or 0, tonumber(up) or 1))
+            Scene.drop(f.e)
+          else
+            try("VEHICLE::SET_VEHICLE_HANDBRAKE", f.e, true)
+          end
+        end
+      end
+    end
+    if j.settlePass >= 3 then j.frozen = nil else j.settleAt = now - 600 end
+  end
+end
+
+-- ---- paramedics: they fly with you, go out to the patient and come back with them -------------------------------
+function Heli.crewUp(j, v)
+  if j.medics or not fxReady() then return end   -- without the plugin nothing spawned could be removed again
+  j.medics = {}
+  local keep = Heli.crewKeep
+  Heli.crewKeep = nil
+  if keep and keep.veh == v then   -- the paramedics from the last job are still on board
+    for _, m in ipairs(keep.list) do
+      if alive(m.ped) and seatedIn(m.ped, v, m.seat) then j.medics[#j.medics + 1] = {ped = m.ped, seat = m.seat} end
+    end
+    if #j.medics > 0 then vh.log(string.format("ViceJobs: air ambulance: %d paramedics already on board", #j.medics)) return end
+  end
+  local free = {}
+  for _, seat in ipairs({1, 0, 2}) do   -- EMT 1 in the rear left (he opens the patient's door), EMT 2 up front, the patient rear right
+    if native("VEHICLE::IS_VEHICLE_SEAT_FREE", v, seat) then free[#free + 1] = seat end
+  end
+  local names = shuffle({table.unpack(DATA.medicPeds)})
+  for i = 1, math.min(2, #free - 1) do   -- one seat stays free for the patient
+    local ped
+    for _, n in ipairs(names) do
+      local key = vh.find_model(n)
+      ped = key and vh.spawn_ped(key, offset(v, 4.0, 0.0, 0.0), 0.0)
+      if ped then break end
+    end
+    if not ped then break end
+    setupPed(ped)
+    try("PED::SET_PED_INTO_VEHICLE", ped, v, free[i])
+    j.medics[#j.medics + 1] = {ped = Scene.keep(j, ped), seat = free[i]}
+  end
+  vh.log(string.format("ViceJobs: air ambulance: %d paramedics on board", #j.medics))
+end
+
+function Heli.medicsAlive(j)
+  local out = {}
+  for _, m in ipairs(j.medics or {}) do if not m.out and alive(m.ped) then out[#out + 1] = m end end
+  return out
+end
+
+-- Landed at the scene with the patient waiting there: the paramedics get out and walk to them. true = they did.
+function Heli.treat(j, v, now, here)
+  local med = Heli.medicsAlive(j)
+  if #med == 0 or j.virtual or not j.ped or not alive(j.ped) then
+    if not j.stayLogged then
+      j.stayLogged = true
+      vh.log(string.format("ViceJobs: paramedics stay aboard: medics=%d virtual=%s patient=%s", #med, tostring(j.virtual), tostring(j.ped ~= nil and alive(j.ped))))
+    end
+    return false
+  end
+  j.phase, j.treatAt, j.boardPos, j.sent, j.attendAt = "treating", now, here, nil, nil
+  j.treatD = dist2(here, posOf(j.ped))   -- the patient may be up to 60 m away: everything below scales with it
+  for _, m in ipairs(med) do try("TASK::TASK_LEAVE_VEHICLE", m.ped, v, 0, nil, 0, 0) end
+  vh.log(string.format("ViceJobs: paramedics go to the patient, %.0f m", j.treatD))
+  show("info", L"Paramedics are going to the patient", nil, nil, 4000)
+  return true
+end
+
+-- Back into the helicopter: the game walks each medic to his own seat (TASK_ENTER_VEHICLE: through the passenger doors,
+-- which are opened for him; the pilot's door never is). A medic who goes for the pilot's door (seat -1) or who has not
+-- made it by LIMIT ms is put into his seat. true = everybody is in.
+Heli.DOOR = {[0] = 1, [1] = 2, [2] = 3}   -- seat -> door (front right, rear left, rear right)
+
+-- A passenger seat for medic M: his own when it is free (or he is in it) and not the patient's, else another one that
+-- nobody holds or is in; nil when there is none. Never the pilot's.
+function Heli.medicSeat(j, v, m)
+  local held = {}
+  if j.seat then held[j.seat] = true end
+  for _, o in ipairs(j.medics or {}) do if o ~= m and not o.out and not o.noSeat then held[o.seat] = true end end
+  local function ok(sn) return sn >= 0 and not held[sn] and (seatedIn(m.ped, v, sn) or try("VEHICLE::IS_VEHICLE_SEAT_FREE", v, sn) == true) end
+  if ok(m.seat) then return m.seat end
+  for _, sn in ipairs({1, 0, 2}) do
+    if ok(sn) then
+      vh.log(string.format("ViceJobs: air ambulance: a paramedic's seat %d is taken, he gets seat %d", m.seat, sn))
+      m.seat = sn
+      return sn
+    end
+  end
+  return nil
+end
+
+function Heli.warpMedic(j, m, v, why)
+  local sn = Heli.medicSeat(j, v, m)
+  if not sn then m.noSeat = true vh.log("ViceJobs: air ambulance: no free seat for a paramedic, he stays out") return end
+  try("PED::SET_PED_INTO_VEHICLE", m.ped, v, sn)
+  vh.log(string.format("ViceJobs: air ambulance: a paramedic was put into seat %d (%s)", sn, why))
+end
+
+-- One medic into his seat; true = he is in (or has no seat to go to).
+function Heli.boardOne(j, v, m, now, limit, shut)
+  if m.noSeat then return true end
+  if seatedIn(m.ped, v, m.seat) then
+    if m.door and shut ~= false then try("VEHICLE::SET_VEHICLE_DOOR_SHUT", v, m.door, false) m.door = nil end
+    return true
+  end
+  local e = m.enter
+  if not e then
+    local sn = Heli.medicSeat(j, v, m)
+    if not sn then m.noSeat = true vh.log("ViceJobs: air ambulance: no free seat for a paramedic, he stays out") return true end
+    e = {t0 = now}
+    m.enter = e
+    try("TASK::TASK_ENTER_VEHICLE", m.ped, v, 30000, sn, 1.0, 1)
+  end
+  local door = Heli.DOOR[m.seat]
+  if door and not m.door and dist2(posOf(m.ped), posOf(v)) < 6 then
+    m.door = door
+    try("VEHICLE::SET_VEHICLE_DOOR_OPEN", v, door, false, false)
+  end
+  if try("PED::GET_SEAT_PED_IS_TRYING_TO_ENTER", m.ped) == -1 then   -- heading for the pilot's door
+    e.pilotAt = e.pilotAt or now
+    if now - e.pilotAt > 2500 then Heli.warpMedic(j, m, v, "he went for the pilot's door") end
+  else
+    e.pilotAt = nil
+  end
+  if now - e.t0 > limit then Heli.warpMedic(j, m, v, "too slow") end
+  return false
+end
+
+function Heli.boardMedics(j, v, now, limit, shut)
+  local all = true
+  for _, m in ipairs(Heli.medicsAlive(j)) do
+    if not Heli.boardOne(j, v, m, now, limit, shut) then all = false end
+  end
+  return all
+end
+
+-- The spot beside the patient's door, a step away from the helicopter.
+function Heli.doorPoint(v, seat)
+  return offset(v, seat == 1 and -2.6 or 2.6, seat == 0 and 0.6 or -1.2, 0.0)
+end
+
+-- The crew walk beside the patient (one each side, a step behind) until the patient is in.
+function Heli.escort(j, v, now)
+  if j.ped and alive(j.ped) and not j.virtual and now - (j.escortAt or -99999) > 8000 then
+    j.escortAt = now
+    for i, m in ipairs(Heli.medicsAlive(j)) do
+      if not seatedIn(m.ped, v, m.seat) then
+        try("TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY", m.ped, j.ped, vec(i == 1 and -1.1 or 1.1, -0.9, 0.0), 1.0, -1, 1.3, true, true, false, false, false)
+      end
+    end
+  end
+end
+
+-- Boarding with a crew: they walk back with the patient; at the helicopter EMT 1 opens the patient's door and gets in,
+-- then the patient (updateBoarding), then (Heli.seatMedics) EMT 2 shuts the door and takes the front seat.
+function Heli.patientSeat(j, v)
+  local taken = {}
+  for _, m in ipairs(j.medics or {}) do if not m.out then taken[m.seat] = true end end
+  local prefs = {}
+  for _, q in ipairs({2, 1}) do if not taken[q] then prefs[#prefs + 1] = q end end
+  for _, q in ipairs({2, 1, 0}) do if taken[q] then prefs[#prefs + 1] = q end end
+  return freeSeat(v, prefs)
+end
+
+function Heli.boardFlow(j, v, now)
+  local bs = j.bs
+  if bs and bs.stage == "patient" then updateBoarding(j, v, now) return end
+  if not (stopped(v) and Heli.landed(v)) then   -- as in updateBoarding: you flew off
+    if dist2(posOf(v), j.boardPos) > 30 then
+      j.phase, j.bs = "to_pickup", nil
+      if j.ped and not j.virtual then try("TASK::TASK_STAND_STILL", j.ped, 600000) end
+      for _, m in ipairs(j.medics or {}) do m.enter = nil end
+    end
+    return
+  end
+  if not bs then
+    j.seat = Heli.patientSeat(j, v)
+    if not j.seat then j.bs = {stage = "patient"} return end
+    bs = {stage = "walk", t0 = now}
+    j.bs = bs
+    try("TASK::TASK_GO_TO_COORD_ANY_MEANS", j.ped, Heli.doorPoint(v, j.seat), (j.treatD or 0) > 25 and 1.6 or 1.0, nil, false, 0, -1.0)
+    vh.log(string.format("ViceJobs: air ambulance: the patient walks back to the helicopter (seat %d)", j.seat))
+  end
+  if not alive(j.ped) then j.bs = {stage = "patient"} return end
+  Heli.escort(j, v, now)
+  if bs.stage == "walk" then
+    if dist2(posOf(j.ped), posOf(v)) < 6 or now - bs.t0 > 30000 + (j.treatD or 0) * 800 then
+      bs.stage, bs.t1 = "emt1", now
+      try("VEHICLE::SET_VEHICLE_DOOR_OPEN", v, Heli.DOOR[j.seat], false, false)   -- the patient's door, opened by EMT 1
+      local med = Heli.medicsAlive(j)
+      bs.m1 = med[1]
+    end
+  elseif bs.stage == "emt1" then
+    local m1 = bs.m1
+    if not m1 or Heli.boardOne(j, v, m1, now, 15000, false) or now - bs.t1 > 20000 then
+      bs.stage = "patient"
+      vh.log("ViceJobs: air ambulance: EMT 1 is in, the patient boards")
+    end
+  end
+end
+
+
+function Heli.treatEnd(j, v, now)   -- back into the helicopter, then the patient boards as always
+  j.phase, j.boardAt, j.boardPos, j.backAt, j.enterAt = "boarding", now, posOf(v), now, nil
+  j.bs = nil
+  for _, m in ipairs(Heli.medicsAlive(j)) do m.enter = nil end
+end
+
+function Heli.treating(j, v, now, here)
+  local med = Heli.medicsAlive(j)
+  local t = now - j.treatAt
+  local target = alive(j.ped) and posOf(j.ped) or nil
+  local lim = 25000 + (j.treatD or 0) * 700     -- time to get there: a 60 m walk takes about a minute
+  if not target or #med == 0 or t > lim + 20000 or dist2(here, j.boardPos) > 60 or not Heli.onGround(v) then
+    Heli.treatEnd(j, v, now)
+    return
+  end
+  if t > 2500 and not j.sent then
+    j.sent = true
+    for _, m in ipairs(med) do try("TASK::TASK_GO_TO_COORD_ANY_MEANS", m.ped, target, (j.treatD or 0) > 20 and 2.0 or 1.6, nil, false, 0, -1.0) end
+  end
+  if j.sent and not j.attendAt then
+    local near = 0
+    for _, m in ipairs(med) do if dist2(posOf(m.ped), target) < 3.5 then near = near + 1 end end
+    if near == #med or t > lim then
+      j.attendAt = now
+      for _, m in ipairs(med) do try("TASK::TASK_TURN_PED_TO_FACE_ENTITY", m.ped, j.ped, 7000, 0.0, 0.0, 0.0) end
+      show("info", L"Paramedics are treating the patient", nil, nil, 5000)
+    end
+  elseif j.attendAt and now - j.attendAt > 7000 then
+    Heli.treatEnd(j, v, now)
+  end
+end
+
+-- Medics who have not made it back: in at once when the helicopter lifts off, else through the doors (Heli.boardMedics).
+function Heli.seatMedics(j, v, now)
+  if not j.backAt then return end
+  if not Heli.onGround(v) or speedOf(v) > 3 then
+    for _, m in ipairs(j.medics or {}) do
+      if not m.out and not m.noSeat and alive(m.ped) and not seatedIn(m.ped, v, m.seat) then Heli.warpMedic(j, m, v, "lift-off") end
+    end
+    return
+  end
+  local bs = j.bs
+  if bs and bs.stage ~= "patient" then return end   -- EMT 1 and the walk: Heli.boardFlow
+  local patientIn = j.cargo or j.virtual or not j.ped or not alive(j.ped) or seatedIn(j.ped, v, j.seat or 2)
+  if not patientIn then
+    if not bs then Heli.escort(j, v, now) end   -- no flow: on the way back they walk beside the patient
+    return
+  end
+  if bs and bs.stage == "patient" and j.seat then
+    local door = Heli.DOOR[j.seat]
+    local m2
+    for _, m in ipairs(Heli.medicsAlive(j)) do if not m.noSeat and not seatedIn(m.ped, v, m.seat) then m2 = m break end end
+    if not bs.seated then   -- the game shuts the door behind the patient: open again, EMT 2 walks to it to shut it
+      bs.seated = now
+      if m2 then
+        try("VEHICLE::SET_VEHICLE_DOOR_OPEN", v, door, false, false)
+        try("TASK::TASK_GO_TO_COORD_ANY_MEANS", m2.ped, Heli.doorPoint(v, j.seat), 1.4, nil, false, 0, -1.0)
+      else
+        bs.shutAt = now
+      end
+    elseif not bs.shutAt and (now - bs.seated > 2500 and (not m2 or dist2(posOf(m2.ped), Heli.doorPoint(v, j.seat)) < 3.5 or now - bs.seated > 9000)) then
+      try("VEHICLE::SET_VEHICLE_DOOR_SHUT", v, door, false)
+      bs.shutAt = now
+      vh.log("ViceJobs: air ambulance: EMT 2 shut the patient's door")
+    end
+    if not bs.shutAt then return end
+  end
+  Heli.boardMedics(j, v, now, 25000 + (j.treatD or 0) * 700)
+end
+
+
+function Heli.medicsRelease(j, now)   -- the job is over: medics on board stay for the next one, the rest wander off
+  Heli.crewKeep = {veh = j.veh, list = {}}
+  for _, m in ipairs(j.medics or {}) do
+    if alive(m.ped) then
+      if exists(j.veh) and seatedIn(m.ped, j.veh, m.seat) then Heli.crewKeep.list[#Heli.crewKeep.list + 1] = m
+      else wanderOff(m.ped) end
+    end
+  end
+end
+
+-- ---- hospital staff meet the patient on the pad ---------------------------------------------------------------
+DATA.staffNurses = {"s_m_x_aa_medicalstaff_00", "s_f_x_aa_medicalstaff_00"}   -- the hospital team: nurses, now and then a paramedic
+DATA.staffMedics = DATA.medicPeds
+
+-- Two staff wait beside the pad. Spawned when the helicopter is over the pad (the ground is known to be there: a ped
+-- spawned on a roof from afar could fall through before it is loaded), or at landing when FORCE is set.
+function Heli.meetStaffWhy(j, why)   -- say once per reason why nobody waits yet (ViceHook.log)
+  if j.staffWhy == why then return end
+  j.staffWhy = why
+  vh.log("ViceJobs: air ambulance staff: not spawned: " .. why)
+end
+
+function Heli.meetStaff(j, v, here, force)
+  if (j.staff and #j.staff > 0) or j.noStaff then return end
+  local now = vh.ticks()
+  if now < (j.staffNext or 0) then return end
+  if not fxReady() then Heli.meetStaffWhy(j, "the Bank plugin is not running") return end
+  local dest = j.dest
+  local padZ = dest.pad and dest.z or nil          -- a helipad's own height: never the ground under a roof
+  local h = try("ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND", v, true)
+  if type(h) ~= "number" then h = math.max(0, here.z - (dest.z or here.z)) end   -- no height from the game: height above the pad
+  local up = padZ and (here.z - padZ) or h
+  local centre = force and here or dest
+  if not force and (dist2(here, dest) > 60 or up > 40) then
+    Heli.meetStaffWhy(j, string.format("waiting: %.0f m from the pad, %.0f m up", dist2(here, dest), up))
+    return
+  end
+  local ent = nearestHospital(dest)
+  local dx, dy = ent.x - centre.x, ent.y - centre.y
+  local n = math.sqrt(dx * dx + dy * dy)
+  if n < 12 then dx, dy, n = 0, 1, 1 end
+  dx, dy = dx / n, dy / n
+  local gz = padZ or (here.z - h)
+  local meet = vec(centre.x + dx * 9, centre.y + dy * 9, gz + 0.3)
+  local staff, tried = {}, {}
+  for i = 1, 2 do
+    local ped
+    local nurses, medics = shuffle({table.unpack(DATA.staffNurses)}), shuffle({table.unpack(DATA.staffMedics)})
+    local names = {}
+    for _, list in ipairs(math.random() < 0.25 and {medics, nurses} or {nurses, medics}) do   -- nurses preferred
+      for _, nm in ipairs(list) do names[#names + 1] = nm end
+    end
+    for _, nm in ipairs(names) do
+      local key = vh.find_model(nm)
+      ped = key and vh.spawn_ped(key, vec(meet.x - dy * (i - 1.5) * 1.3, meet.y + dx * (i - 1.5) * 1.3, meet.z), 0.0)
+      if ped then break end
+      tried[#tried + 1] = nm .. (key and "(refused)" or "(unknown)")
+    end
+    if not ped then break end
+    setupPed(ped)
+    try("TASK::TASK_STAND_STILL", ped, 600000)
+    staff[#staff + 1] = Scene.keep(j, ped)
+  end
+  if #staff == 0 then   -- nothing was created: try again in 3 s, a few times (a half-loaded roof refuses peds)
+    j.staffTries = (j.staffTries or 0) + 1
+    j.staffNext = now + 3000
+    vh.log(string.format("ViceJobs: air ambulance staff: no ped created at %.1f %.1f %.1f (try %d: %s)", meet.x, meet.y, meet.z,
+      j.staffTries, table.concat(tried, ", ")))
+    if j.staffTries >= 8 then j.noStaff = true end
+    return
+  end
+  j.staff, j.meet = staff, meet
+  vh.log(string.format("ViceJobs: air ambulance: %d hospital staff waiting at %.1f %.1f %.1f (pad height %s, %.0f m up)", #staff,
+    meet.x, meet.y, meet.z, tostring(padZ), up))
+end
+
+-- After landing: the paramedics get out, walk the patient to the staff, hand over, and climb back in. Then the pay.
+function Heli.dropoff(j, now)
+  local v = j.veh
+  if not exists(v) then complete(j, now) return end
+  local med = Heli.medicsAlive(j)
+  if not j.hand then
+    j.hand = {t0 = now}
+    j.hand.old = not (j.meet and j.staff and #j.staff > 0) and #med == 0
+    for _, m in ipairs(med) do try("TASK::TASK_LEAVE_VEHICLE", m.ped, v, 0, nil, 0, 0) end
+  end
+  local h = j.hand
+  if h.old or not j.meet then   -- no plugin, nobody to meet: as for an ambulance
+    if not j.ped or j.virtual or leavingDone(j.ped) or now - j.dropAt > 12000 then complete(j, now) end
+    return
+  end
+  if not Heli.onGround(v) then   -- lifted off: everybody who is still out goes back in at once
+    for _, m in ipairs(med) do if not seatedIn(m.ped, v, m.seat) then try("PED::SET_PED_INTO_VEHICLE", m.ped, v, m.seat) end end
+    complete(j, now)
+    return
+  end
+  local t = now - h.t0
+  if not h.walk and t > 2500 then
+    h.walk = now
+    for i, m in ipairs(med) do   -- the paramedics escort the patient: one each side, a step behind
+      if j.ped and alive(j.ped) and not j.virtual then
+        try("TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY", m.ped, j.ped, vec(i == 1 and -1.1 or 1.1, -0.9, 0.0), 1.0, -1, 1.3, true, true, false, false, false)
+      else
+        try("TASK::TASK_GO_TO_COORD_ANY_MEANS", m.ped, j.meet, 1.2, nil, false, 0, -1.0)
+      end
+    end
+  end
+  if h.walk and not h.handed then
+    local near = not j.ped or j.virtual or not alive(j.ped) or dist2(posOf(j.ped), j.meet) < 4.5
+    if near or now - h.walk > 22000 then
+      h.handed = now
+      local ent = nearestHospital(j.dest)
+      local to = vec(ent.x, ent.y, ent.z or j.meet.z)
+      local patient = j.ped and alive(j.ped) and not j.virtual and j.ped or nil
+      if patient then   -- the patient walks to the entrance, a nurse on each side
+        try("TASK::TASK_GO_TO_COORD_ANY_MEANS", patient, to, 1.0, nil, false, 0, -1.0)
+        leaving[#leaving + 1] = {ped = patient, veh = v, seat = 9, t0 = now, step = 0, to = to, walking = now}
+      end
+      for i, e in ipairs(j.staff) do
+        if alive(e) then
+          if patient then
+            try("TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY", e, patient, vec(i == 1 and -1.0 or 1.0, -0.8, 0.0), 1.0, -1, 1.2, true, true, false, false, false)
+          else
+            try("TASK::TASK_GO_TO_COORD_ANY_MEANS", e, to, 1.0, nil, false, 0, -1.0)
+          end
+          leaving[#leaving + 1] = {ped = e, veh = v, seat = 9, t0 = now, step = 0, to = to, walking = now}
+        end
+      end
+      show("info", L"Patient handed over", L"The hospital staff take over.", nil, 4000)
+    end
+  end
+  if h.handed and not h.back and now - h.handed > 4000 then
+    h.back = now
+    for _, m in ipairs(med) do m.enter = nil end
+  end
+  if h.back then
+    local all = Heli.boardMedics(j, v, now, 25000)
+    if all or now - h.back > 32000 then complete(j, now) end
+  elseif t > 80000 then
+    complete(j, now)
+  end
+end
+
+-- ---- road block ----------------------------------------------------------------------------------------------
+-- Traffic near the incident is halted again and again until you leave. The vehicles come from the game's own nearby list
+-- (PED::GET_PED_NEARBY_VEHICLES on YOUR ped, the call Kerosene uses: the list holds about 16 and reaches as far as you
+-- are close). VEHICLE::GET_CLOSEST_VEHICLE is NOT used: it crashes this game build (0xC0000005). The array pointer the game
+-- hands back is read with vh.mem_read, which gives nil instead of crashing; without vh.buffer / vh.mem_read (ViceHook
+-- before 0.12) there is no hold, only thinner traffic.
+function Heli.nearby()
+  if Heli.noNearby or not (vh.buffer and vh.mem_read) then return {} end
+  local ped = me()
+  if not ped then return {} end
+  local ok, out = pcall(function()
+    local buf = vh.buffer(64)
+    try("PED::GET_PED_NEARBY_VEHICLES", ped, buf)
+    local arr = buf:i64(0)
+    if not arr or arr == 0 then return {} end
+    local hdr = vh.mem_read(arr, 0x30)
+    if not hdr or #hdr < 0x18 then return {} end
+    local count = string.unpack("<I8", hdr, 0x11)
+    if count == 0 or count > 200 then return {} end
+    local body = vh.mem_read(arr + 0x28, count * 16)
+    if not body or #body < count * 16 then return {} end
+    local list, tmp = {}, vh.buffer(16)
+    for k = 0, count - 1 do
+      local a, b = string.unpack("<i8i8", body, k * 16 + 1)
+      tmp:set_i64(0, a)
+      tmp:set_i64(8, b)
+      local e = tmp:entity(0)
+      if e then list[#list + 1] = e end
+    end
+    return list
+  end)
+  if not ok then Heli.noNearby = true vh.log("ViceJobs: the nearby vehicle list could not be read: traffic hold off") return {} end
+  return out
+end
+
+function Heli.hold(j, now, here)
+  local b = j.block
+  if not b then return end
+  local d = dist2(here, b)
+  if d < 400 then try("VEHICLE::SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME", 0.15) end
+  if now < (j.holdAt or 0) or d > 300 then return end
+  j.holdAt = now + 400
+  local mine = {[tostring(j.veh)] = true}
+  for _, e in ipairs(j.props or {}) do mine[tostring(e)] = true end
+  for _, e in ipairs(Heli.nearby()) do
+    if not mine[tostring(e)] and exists(e) and try("ENTITY::IS_ENTITY_A_VEHICLE", e) == true and dist2(posOf(e), b) < 220 then
+      try("VEHICLE::BRING_VEHICLE_TO_HALT", e, 6.0, 1500, false, false)
+      if not j.held then vh.log("ViceJobs: air ambulance scene: traffic held") end
+      j.held = (j.held or 0) + 1
+    end
+  end
+end
+
+-- Police protection also for a helicopter on a hospital roof or a helipad (landing there must not count as trespass):
+-- the job's own protection ends with the job, so this covers the last landing and the minutes after it.
+function Heli.guard(v, now)
+  if not v or jobVehicleKind(v) ~= "heli" then return false end
+  if now < Heli.grace then return true end
+  local at = posOf(v)
+  local _, hd = nearestHospital(at)
+  if hd < 350 then return true end
+  for _, list in ipairs({Heli.defaults, Heli.pads}) do
+    for _, q in ipairs(list) do if dist2(q, at) < 250 then return true end end
+  end
+  return false
+end
+
+-- A helicopter parked on the pad we are about to land on (the game parks some on hospital roofs, and they come back):
+-- the plugin deletes it, and its pilot, while we are within 400 m. Needs the plugin and the nearby vehicle list.
+function Heli.padSweep(j, v, here, now)
+  if now < (j.sweepAt or 0) then return end
+  local t = (j.phase == "to_drop" and j.dest) or (j.phase == "to_pickup" and (j.event == "transfer" or j.event == "organ") and j.pickup) or nil
+  if not t or not t.pad or dist2(here, t) > 400 then return end
+  j.sweepAt = now + 1000
+  local pilot = me()
+  local pv = pilot and vehicleOf(pilot)
+  local seen, near = 0, nil
+  for _, e in ipairs(Heli.nearby()) do
+    if e ~= v and e ~= pv and exists(e) and try("ENTITY::IS_ENTITY_A_VEHICLE", e) == true then
+      seen = seen + 1
+      local q = posOf(e)
+      local d = dist2(q, t)
+      local name = vh.model_name(vh.model_key(e)) or "?"
+      if not near or d < near.d then near = {d = d, name = name} end
+      -- a pad is some 20-30 m across and its saved point may be off-centre: any helicopter within 40 m, anything else
+      -- within 14 m, at roof height
+      local heli = jobVehicleKind(e) == "heli"
+      if math.abs(q.z - (t.z or q.z)) < 20 and ((heli and d < 40) or d < 14) then
+        if not fxReady() then
+          if not j.sweepNoted then j.sweepNoted = true vh.log("ViceJobs: a vehicle is parked on the pad, but the Bank plugin is not running to remove it") end
+        else
+          local drv = try("VEHICLE::GET_PED_IN_VEHICLE_SEAT", e, -1)
+          Scene.drop(e)
+          if drv and drv ~= pilot and exists(drv) then Scene.drop(drv) end
+          vh.log(string.format("ViceJobs: air ambulance: removed a %s parked on the pad at %.0f %.0f (%.0f m from its centre)", name, q.x, q.y, d))
+        end
+      end
+    end
+  end
+  if now - (j.sweepLog or -99999) > 5000 and dist2(here, t) < 150 then   -- what the sweep sees, for the log
+    j.sweepLog = now
+    vh.log(string.format("ViceJobs: pad sweep: %d vehicles listed, nearest to the pad: %s", seen, near and string.format("%s at %.0f m", near.name, near.d) or "none"))
+  end
+end
+
+
+function Heli.relight(j, now)
+  if not j.emv or now < (j.lightAt or 0) then return end
+  j.lightAt = now + 4000
+  for _, e in ipairs(j.emv) do if exists(e) then Heli.lights(e) end end
+end
+
+-- Hospital to hospital: an intensive-care transfer (a patient waits at the pad) or a donor-organ run (a box, a strict
+-- time limit). The pickup is the helipad or entrance of one hospital, the drop the pad or entrance of another.
+function Heli.transfer(j, p, kind)
+  local lo, hi = math.min(200, S.heliMin * MILE), S.heliMax * MILE * 1.5
+  local sites = {}
+  for _, h in ipairs(HOSPITALS) do
+    local q = h.points[1]
+    local site = Heli.drop(q)
+    site.hname, site.harea = h.name, h.area
+    if site.pad then sites[#sites + 1] = site end   -- only hospitals with a helipad: nobody lands at a front door with a box
+  end
+  for _, a in ipairs(shuffle(sites)) do
+    local d = dist2(a, p)
+    if d >= lo and d <= hi then
+      for _, b in ipairs(shuffle({table.unpack(sites)})) do
+        local leg = dist2(a, b)
+        if b.hname ~= a.hname and leg >= 1500 and leg <= Heli.maxDist then
+          a.d = d
+          j.pickup, j.hospital, j.dest = a, b, b
+          j.landRadius = math.max(a.radius, 20)
+          j.estPickup, j.estDrop = Heli.est(d), Heli.est(leg)
+          j.straight = d + leg
+          j.event = kind
+          j.staged, j.sideSpawn = true, true   -- nothing to stage: the patient comes out beside the helicopter
+          if kind == "organ" then
+            j.cargo, j.virtual, j.payMult = true, true, 1.3
+            j.call = "Donor organs: " .. (a.area ~= "" and a.area or a.hname) .. " to " .. (b.harea or b.hname) .. ", against the clock"
+          else
+            j.payMult = 1.1
+            j.call = "ICU transfer: " .. (a.harea or a.hname) .. " to " .. (b.harea or b.hname)
+          end
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
+function Heli.stage(j, v, here)
+  j.staged = true
+  if not fxReady() then return false end
+  local at = j.pickup
+  local height = try("ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND", v, true)
+  local gz = at.z or (type(height) == "number" and here.z - height or nil)
+  if not gz then return false end   -- the ground level is unknown: spawn nothing in mid-air
+  local lane = vec(at.x, at.y, gz)
+  local side = at.road and vec(at.cx, at.cy, gz) or vec(at.x, at.y + 1, gz)
+  local nx, ny = side.x - lane.x, side.y - lane.y
+  local n = math.sqrt(nx * nx + ny * ny)
+  if n > 0.1 then nx, ny = nx / n, ny / n else nx, ny = 0, 1 end
+  local rx, ry = -ny, nx
+  local along = math.atan(-rx, ry)
+  local function spot(a, b) return vec(lane.x + rx * a + nx * b, lane.y + ry * a + ny * b, gz + 0.6) end
+  local patient
+  if at.road and Scene.ROAD[j.event] then patient = Scene.site(j, lane, side, gz) end
+  patient = patient or spot(3, 0)
+  local crew = {}
+  local ambKeys = {}
+  for k in pairs(AMBULANCE_MODELS) do ambKeys[#ambKeys + 1] = k end
+  -- Every vehicle is at least ~9 m from the next along the road, a lane apart across it, on a road point on road calls
+  -- (a spot that is not on the road moves towards the lane, or the vehicle stays out), and held until the ground is loaded.
+  local function put(keys, a, b, heading)
+    for _, bb in ipairs({b, b * 0.5, 0}) do
+      local pt = spot(a, bb)
+      if not at.road or roadCheck.state ~= "works" or onRoad(pt) then
+        local e, key = Scene.vehicle(keys, pt, heading)
+        if e then
+          Scene.keep(j, e)
+          Heli.hold1(j, e, true)
+          crew[#crew + 1] = e
+        end
+        return e, key
+      end
+    end
+    vh.log(string.format("ViceJobs: air ambulance scene: no road at %.0f m / %.1f m, vehicle left out", a, b))
+    return nil
+  end
+  local amb, ambKey = put(ambKeys, -18, 3.0, along + 0.15)
+  if amb then   -- whichever of the two models came out gets its own livery (ambulance2 is plain white without its preset)
+    local liv = DATA.looks.ambScene[AMBULANCE_MODELS[ambKey] or ""]
+    if liv then Heli.queuePreset(amb, liv[math.random(#liv)], vh.ticks() + 600) end
+  end
+  local cops = Heli.policeCars()
+  local officers = {}
+  if #cops > 0 then
+    local places = {{-30, 1.2, along - 0.15, true}, {16, 3.0, along + 3.3, true}}
+    if at.road then   -- a pair on each approach, one lane each and staggered so they never touch: both lanes are shut
+      places[#places + 1] = {-46, 0.6, along + 0.5, true}
+      places[#places + 1] = {-40.5, -3.0, along + 0.5, false}
+      places[#places + 1] = {34, 0.6, along + math.pi - 0.5, true}
+      places[#places + 1] = {39.5, -3.0, along + math.pi - 0.5, false}
+    end
+    for i, w in ipairs(places) do
+      local c = cops[(i - 1) % #cops + 1]
+      local e = put({c.key}, w[1], w[2], w[3])
+      if e then
+        if c.preset then Heli.queuePreset(e, c.preset, vh.ticks() + 600) end
+        if w[4] then officers[#officers + 1] = {w[1] + 1.5, w[2] - 2.6, w[3]} end   -- an officer beside it, on the verge side
+      end
+    end
+  end
+  j.emv = crew
+  for _, e in ipairs(crew) do Heli.lights(e) end
+  if at.road then j.block = {x = lane.x, y = lane.y, z = gz, rx = rx, ry = ry} end
+  for _, o in ipairs(officers) do Heli.crew(j, spot(o[1], o[2]), o[3] + math.pi) end
+  if amb then   -- two paramedics by the ambulance
+    Heli.crew(j, spot(-14.5, 5.4), along, DATA.medicPeds)
+    Heli.crew(j, spot(-21.5, 5.4), along, DATA.medicPeds)
+  end
+  if not j.ped and not j.virtual then
+    local ped = acquirePed(vec(patient.x, patient.y, patient.z + 0.3), along + math.pi, here)
+    if ped then
+      j.ped = ped
+      try("TASK::TASK_STAND_STILL", ped, 600000)
+      Scene.limp(ped)
+      Heli.hold1(j, ped)
+      j.pickSpot = {x = patient.x, y = patient.y, z = patient.z}
+      j.sideSpawn = false
+      routeTo(j.pickSpot, here.z)
+    end
+  end
+  vh.log(string.format("ViceJobs: air ambulance scene %s at %.1f %.1f: %d vehicles, patient %s, road block %s", tostring(j.event),
+    at.x, at.y, #crew, tostring(j.ped ~= nil), tostring(j.block ~= nil)))
+  if j.block then show("status", L"Police and paramedics on scene", L"Traffic is held until you leave.", nil, 5000) end
+  return true
+end
+
+function Heli.pay(j, now)
+  if j.damage >= Heli.PAY.heavy then return 0, nil end
+  local elapsed = math.max(1, (now - j.t0 - j.waitMs) / 1000)
+  local expected = j.estPickup + j.estDrop + 30
+  local speed = clamp((expected / elapsed - 0.6) / 0.8, 0, 1)
+  local miles = math.min(j.straight / MILE, Heli.PAY.mileCap)
+  local care = clamp(1 - j.damage / Heli.PAY.heavy, 0, 1) * clamp(j.condition / 100, 0, 1)
+  local parts = {speed = round(speed * Heli.PAY.speed), dist = round(miles * Heli.PAY.perMile), care = round(care * Heli.PAY.care)}
+  local total = clamp(Heli.PAY.base + parts.dist + parts.speed + parts.care, Heli.PAY.base, Heli.PAY.max)
+  parts.bonus = j.condition >= 99.5
+  if parts.bonus then total = total * Heli.PAY.bonus end
+  return round(total * S.heliMult * (j.payMult or 1)), parts
+end
+
+function Heli.update(j, p, v, now, here)
+  if j.deadline and now > j.deadline and j.phase == "to_pickup" then
+    fail(L"Too late: another air ambulance took the patient.", now)
+    return
+  end
+  Heli.relight(j, now)
+  Heli.hold(j, now, here)
+  Heli.padSweep(j, v, here, now)
+  if j.phase == "to_pickup" then
+    local d = dist2(here, j.pickup)
+    if d < (j.pickup.z and 450 or 220) and not j.staged then Heli.stage(j, v, here) end   -- a spot without a known ground height: only from close up, over the same ground
+    Heli.settle(j, here, now)
+    if d <= j.pickup.radius and Heli.landed(v) then
+      if Heli.treat(j, v, now, here) then return end
+      j.phase, j.boardAt, j.boardPos = "boarding", now, here
+    end
+  elseif j.phase == "treating" then
+    Heli.treating(j, v, now, here)
+  elseif j.phase == "boarding" then
+    if j.cargo then   -- a box of organs: loaded in a moment, nobody to wait for
+      if Heli.landed(v) and now - j.boardAt > 2500 then
+        boarded(j, now)
+        j.limitAt = now + (j.estDrop * 1.5 + 60) * 1000
+        show("info", L"Organ box loaded", string.format(L"Deliver to %s in %d minutes", j.dest.name, math.ceil((j.limitAt - now) / 60000)), nil, 6000)
+      end
+    elseif j.kind == "heli" and j.ped and not j.virtual and alive(j.ped) and #Heli.medicsAlive(j) > 0 then
+      Heli.boardFlow(j, v, now)
+    else
+      updateBoarding(j, v, now)
+    end
+    Heli.seatMedics(j, v, now)
+  elseif j.phase == "to_drop" then
+    Heli.seatMedics(j, v, now)
+    if j.block and dist2(here, j.pickup) > 160 then j.block = nil end   -- traffic flows again once you have left
+    if j.rush and not j.rushed then   -- a critical patient starts to lose condition almost at once
+      j.rushed = true
+      j.decayAfter = (j.loadAt or now) + (j.estDrop * 0.9 + 10) * 1000
+    end
+    if j.limitAt and now > j.limitAt then fail(L"The organs did not arrive in time.", now) return end
+    Heli.meetStaff(j, v, here, false)
+    if j.ped and not j.virtual and not seatedIn(j.ped, v, j.seat) then
+      j.outOfSeat = j.outOfSeat or now
+      if now - j.outOfSeat > 3000 then fail(L"The patient fell out of the helicopter!", now) return end
+    else
+      j.outOfSeat = nil
+    end
+    updateCondition(j, now)
+    if j.condition <= 0 then fail(j.cargo and L"The organs were damaged beyond use." or L"The patient died in transport.", now) return end
+    if dist2(here, j.dest) <= j.dest.radius and Heli.landed(v) then arrive(j, now) return end
   end
 end
 
@@ -2264,6 +3435,7 @@ local function updateJob(now, p, v, isDriver)
     return
   end
   if j.phase == "dropoff" then
+    if j.kind == "heli" then Heli.dropoff(j, now) return end
     if not j.ped or j.virtual or leavingDone(j.ped) or now - j.dropAt > 12000 then complete(j, now) end
     return
   end
@@ -2291,6 +3463,11 @@ local function updateJob(now, p, v, isDriver)
     onHit(j, now, d)
   end
 
+  if j.kind == "heli" then
+    Heli.update(j, p, v, now, here)
+    if job == j then keepRoute(j, v, now) end
+    return
+  end
   if j.kind == "truck" then
     Truck.update(j, p, v, now, here)
     if job == j then keepRoute(j, v, now) end
@@ -2379,8 +3556,8 @@ end
 local function startDuty(kind, v, now)
   duty = {kind = kind, veh = v, since = now}
   nextCallIn(now, true)
-  show("info", ({amb = L"AMBULANCE JOBS ON", tow = L"TOW TRUCK JOBS ON", truck = L"TRUCK JOBS ON"})[kind] or L"TAXI JOBS ON", L"Wait for a call from dispatch.",
-    L"Hold the horn for 3 s to stop.", 6000)
+  show("info", ({amb = L"AMBULANCE JOBS ON", heli = L"AIR AMBULANCE JOBS ON", tow = L"TOW TRUCK JOBS ON", truck = L"TRUCK JOBS ON"})[kind] or L"TAXI JOBS ON", L"Wait for a call from dispatch.",
+    kind == "heli" and L"Hold the landing gear button for 3 s to stop." or L"Hold the horn for 3 s to stop.", 6000)
   sound("start")
   if build then build() end
 end
@@ -2471,7 +3648,13 @@ end
 -- An ambulance on a job drives "with sirens": the police ignore it (like "Police ignore you" in ViceMenu).
 local function updatePolice(p)
   local v = vehicleOf(p)
-  local on = (job ~= nil and (job.kind == "amb" or job.kind == "tow")) or (v and jobVehicleKind(v) == "amb")   -- always in an ambulance
+  local on = (job ~= nil and (job.kind == "amb" or job.kind == "tow" or job.kind == "heli")) or (v and jobVehicleKind(v) == "amb")   -- always in an ambulance
+  local guard = not on and Heli.guard(v, vh.ticks())
+  if guard ~= (Heli.guarding or false) then
+    Heli.guarding = guard
+    vh.log("ViceJobs: air ambulance near a hospital or helipad: police protection " .. (guard and "on" or "off"))
+  end
+  on = on or guard
   if on then
     try("PLAYER::SET_POLICE_IGNORE_PLAYER", p, true)
     try("PLAYER::SET_EVERYONE_IGNORE_PLAYER", p, true)
@@ -2744,9 +3927,9 @@ local function statusLines()
   local tow = job.kind == "tow"
   if job.kind == "truck" then return kindName("truck") .. ": " .. Truck.phaseText(job) end
   local phase = ({dispatch = L"connecting to dispatch",
-    to_pickup = tow and L"driving to the car" or (job.kind == "amb" and L"driving to the patient" or L"picking up the customer"),
+    to_pickup = tow and L"driving to the car" or (job.kind == "heli" and L"flying to the patient" or (job.kind == "amb" and L"driving to the patient" or L"picking up the customer")),
     boarding = L"getting in",
-    to_drop = tow and L"towing to the impound lot" or (job.kind == "amb" and L"driving to the hospital" or L"driving to the destination"),
+    to_drop = tow and L"towing to the impound lot" or (job.kind == "heli" and L"flying to the hospital" or (job.kind == "amb" and L"driving to the hospital" or L"driving to the destination")),
     dropoff = L"passenger getting out"})[job.phase] or job.phase
   return kindName(job.kind) .. ": " .. phase
 end
@@ -2810,6 +3993,52 @@ function UI.lookChoice(page, what)
     if v and vh.model_key(v) == vh.find_model(DATA.looks[what][i][1]) then UI.look(v, what) end
     save()
   end)
+end
+
+-- Spawn helicopter: the Swift in front of the player, with its livery and one of the colours from heli_colours.txt.
+function UI.spawnHeli()
+  local p = me()
+  if not p then return end
+  if vehicleOf(p) then say(L"[ViceJobs] Get out of the vehicle first.") return end
+  local look = Heli.chosenLook()
+  local key = vh.find_model(look.name)
+  if not key then say(L"[ViceJobs] This game has no Swift model.") return end
+  local heading = (try("ENTITY::GET_ENTITY_HEADING", p) or 0.0) * math.pi / 180
+  local v = vh.spawn_vehicle(key, offset(p, 0.0, 12.0, 1.0), heading)
+  if not v then say(L"[ViceJobs] The game did not create the vehicle (details in ViceHook.log).") return end
+  try("VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY", v, false, 0, false)
+  try("PED::SET_PED_INTO_VEHICLE", p, v, -1)
+  -- the colour's whole parts list first, the livery's own parts on top of it
+  local colour, ckey = Heli.colourList(look.name)
+  local ids = look.ids
+  if colour then
+    ids = {table.unpack(colour)}
+    for _, id in ipairs(look.ids) do ids[#ids + 1] = id end
+  elseif Heli.colourPick ~= #DATA.heliColours + 1 then
+    say(L"[ViceJobs] No colour is set up for this helicopter: it has the game's own colour.")
+  end
+  Heli.queueLook(v, {ids = ids}, vh.ticks() + 600)
+  vh.log(string.format("ViceJobs: spawned helicopter %s, colour %s", look.name, tostring(ckey or "game's own")))
+end
+
+function UI.markPolice()
+  local p = me()
+  local v = p and vehicleOf(p)
+  if not v then say(L"[ViceJobs] Get into the police car first.") return end
+  Heli.police[vh.model_key(v)] = true
+  save()
+  say(L"[ViceJobs] This model will be the police at air ambulance scenes.")
+end
+
+-- All saved helipads, one a line in the format of helipads.txt, into ViceHook.log and helipads_export.txt.
+function UI.exportHelipads()
+  local lines = {}
+  for i, q in ipairs(Heli.pads) do
+    lines[#lines + 1] = string.format("%.1f %.1f %.1f|%s", q.x, q.y, q.z, q.name or Heli.padName(q, i))
+  end
+  for _, l in ipairs(lines) do vh.log("ViceJobs: HELIPAD " .. l) end
+  vh.write_file("helipads_export.txt", "# ViceJobs: saved helipads, paste into mod/helipads.txt\n" .. table.concat(lines, "\n") .. "\n")
+  say(string.format(L"[ViceJobs] %d helipads written to ViceHook.log and helipads_export.txt.", #lines))
 end
 
 function UI.fixHospital()
@@ -2961,6 +4190,7 @@ end
 build = function()
   UI.set:title(L"ViceJobs: settings")
   UI.amb:title(L"ViceJobs: ambulance")
+  UI.heli:title(L"ViceJobs: air ambulance")
   UI.taxi:title(L"ViceJobs: taxi")
   UI.tow:title(L"ViceJobs: tow truck")
   UI.hist:title(L"ViceJobs: recent jobs")
@@ -2993,6 +4223,7 @@ build = function()
   UI.main:action(L"Start jobs", function() horn("menu") end)
   UI.main:action(L"Stop jobs", function() cancelJob() end)
   UI.main:link(L"Ambulance", UI.amb)
+  UI.main:link(L"Air ambulance", UI.heli)
   UI.main:link(L"Taxi", UI.taxi)
   UI.main:link(L"Tow truck", UI.tow)
   if DATA.trucking then
@@ -3014,6 +4245,23 @@ build = function()
   for _ in pairs(hospFix) do own = own + 1 end
   UI.amb:info(string.format(L"Pay $%d-%d, x2 at 100%% condition", round(80 * S.ambMult), round(250 * S.ambMult)))
   UI.amb:info(string.format(L"Own hospital drop-offs: %d", own))
+
+  UI.heli:clear()
+  range(UI.heli, L"Scene from", L"Scene up to", DATA.taxiOpt.heli, "heliMin", "heliMax")
+  mult(UI.heli, "heliMult")
+  UI.heli:action(L"Spawn helicopter", UI.spawnHeli)
+  local cols = {L"Any colour"}
+  for i, c in ipairs(DATA.heliColours) do cols[i + 1] = c.label end
+  cols[#cols + 1] = L"Game's own (random)"
+  UI.heli:choice(L"Colour", cols, Heli.colourPick + 1, function(i) Heli.colourPick = i - 1 save() build() end)
+  local radii, ri = {}, 1
+  for i, r in ipairs(DATA.padRadii) do radii[i] = r .. " m" if r == Heli.padRadius then ri = i end end
+  UI.heli:choice(L"Helipad landing radius", radii, ri, function(i) Heli.padRadius = DATA.padRadii[i] save() build() end)
+  UI.heli:action(L"Export helipads", UI.exportHelipads)
+  UI.heli:action(L"Use this car as police car", UI.markPolice)
+  UI.heli:info(string.format(L"Pay $%d-%d, x%g at 100%% condition", round(Heli.PAY.base * S.heliMult),
+    round(Heli.PAY.max * Heli.PAY.bonus * S.heliMult), Heli.PAY.bonus))
+  UI.heli:info(string.format(L"Helipads: %d (+%d built in), landing zones: %d", #Heli.pads, #Heli.defaults, #Heli.zones))
 
   UI.taxi:clear()
   range(UI.taxi, L"Customer from", L"Customer up to", DATA.taxiOpt.pick, "pickMin", "pickMax")
@@ -3198,6 +4446,7 @@ local function frame(now)
   updatePolice(p)
   updateWantedNotice(now, p, v, isDriver)
   UI.lookStep(now)
+  Heli.lookStep(now)
   Truck.tick(now)
   Scene.cleanup(now, posOf(v or p))
   FX.fuel(now, v, isDriver)
@@ -3248,6 +4497,8 @@ local function init()
   LANG.pick(S.lang)
   loadPlaces()
   NOGO.load()
+  Heli.loadDefaults()
+  Heli.loadColours()
   Truck.load()
   Truck.loadBodies()
   loadRoads()
@@ -3260,6 +4511,7 @@ local function init()
   UI.main = guard(vh.page("ViceJobs"))
   UI.set = guard(vh.page(L"ViceJobs: settings"))
   UI.amb = guard(vh.page(L"ViceJobs: ambulance"))
+  UI.heli = guard(vh.page(L"ViceJobs: air ambulance"))
   UI.hist = guard(vh.page(L"ViceJobs: recent jobs"))
   UI.taxi = guard(vh.page(L"ViceJobs: taxi"))
   UI.tow = guard(vh.page(L"ViceJobs: tow truck"))
@@ -3295,7 +4547,7 @@ local function init()
   if introSession ~= vh.session() then
     introSession = vh.session()
     save()
-    say(string.format(L"ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs.", VERSION, S.hornKey))
+    say(string.format(L"ViceJobs %s: honk (%s) in an ambulance or a taxi to start jobs. Helicopter: raise the landing gear.", VERSION, S.hornKey))
   end
 end
 
@@ -3306,4 +4558,4 @@ VICEJOBS = {joaat = joaat, money = money, distText = distText,
   ambulancePay = ambulancePay, taxiPay = taxiPay, job = function() return job end, places = PLACES, roads = ROADS,
   hospitals = HOSPITALS, pool = pool, settings = S, stats = stats, roadCheck = roadCheck, bank = Bank, gps = gps,
   taxiInfo = taxiInfo, nearestHospital = nearestHospital, duty = function() return duty end, fx = FX, pedKeys = pedKeys,
-  nogo = NOGO, truck = Truck, models = MODELS, impounds = DATA.impounds, scene = Scene}
+  nogo = NOGO, truck = Truck, heli = Heli, helipads = Heli.pads, heliCalls = Heli.calls, models = MODELS, impounds = DATA.impounds, scene = Scene}
