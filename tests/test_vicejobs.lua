@@ -1586,8 +1586,12 @@ test("trailer catalog: the trailer behind the truck is saved with its type, note
   local v = inCar(STANIER)
   local t = fake.vehicle(STANIER, {x = v.pos.x, y = v.pos.y - 9, z = 5}, 0)
   fake.natives["VEHICLE::GET_CLOSEST_VEHICLE"] = function() return t end
-  V.truck.CAT_TYPE = 4
-  V.truck.catalogSave("white, frozen food")
+  V.truck.catKind.semi = 4
+  V.truck.catalogSave("semi", "white, frozen food")
   local text = fake.files["trailer_catalog.txt"] or ""
-  ok(text:find("Reefer|white, frozen food|", 1, true) ~= nil, "saved: " .. text)
+  ok(text:find("Semi-trailers|Reefer|white, frozen food|", 1, true) ~= nil, "saved: " .. text)
+  V.truck.catKind.box = 1
+  V.truck.catalogSave("box", "blue")
+  text = fake.files["trailer_catalog.txt"] or ""
+  ok(text:find("Box trucks|Box|blue|", 1, true) ~= nil, "box truck saved: " .. text)
 end)

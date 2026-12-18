@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.18"
+local VERSION = "0.8.0-fire.19"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2215,32 +2215,81 @@ function Truck.trailerBehind(v)
   return nil
 end
 
-function Truck.catalogSave(note)
-  local p = me()
-  local v = p and vehicleOf(p)
-  if not v then say("[ViceJobs] Sit in the truck with its trailer hooked.") return end
-  local t, back = Truck.trailerBehind(v)
-  if not t then say("[ViceJobs] No trailer found behind this truck.") return end
-  local key = vh.model_key(t)
-  local ok, parts = pcall(vh.vehicle_parts, t)
-  parts = ok and type(parts) == "table" and parts or {}
+-- Catalog categories: semi-trailers, box trucks (the truck itself, its body is part of it), goosenecks behind big
+-- pickups, trailers behind ordinary cars. Each has its own list of kinds and its own Diagnostics tab.
+Truck.CATS = {
+  semi = {title = "Semi-trailers", self = false,
+    kinds = {"Container", "Flatbed", "Dry van", "Reefer", "Tanker", "Car carrier", "Lowboy", "Logging", "Other"}},
+  box = {title = "Box trucks", self = true,
+    kinds = {"Box", "Reefer box", "Flatbed", "Tipper", "Tanker", "Curtain side", "Moving van", "Other"}},
+  goose = {title = "Gooseneck trailers", self = false,
+    kinds = {"Flatbed", "Livestock", "Car hauler", "Equipment", "Enclosed", "Horse", "Other"}},
+  car = {title = "Car trailers", self = false,
+    kinds = {"Utility", "Enclosed", "Boat", "Motorbike", "Camper", "Car", "Small tipper", "Other"}},
+}
+Truck.catKind = {semi = 1, box = 1, goose = 1, car = 1}
+
+function Truck.catalogWrite(cat, note, modelKey, parts, how)
+  local c = Truck.CATS[cat]
+  local kind = c.kinds[Truck.catKind[cat]] or "Other"
   local hx = {}
   for i, id in ipairs(parts) do hx[i] = string.format("%08X", id) end
-  local hooked = native("ENTITY::GET_ENTITY_ATTACHED_TO", t) == v
-  local kind = (DATA.bodies[Truck.CAT_TYPE] or "Other")
-  local line = string.format("%s|%s|%s|%016X|%s|%s|%s", kind, (note or ""):gsub("|", "/"), vh.model_name(key) or "?", key,
-    vh.model_name(vh.model_key(v)) or "?", hooked and "hooked" or "behind", table.concat(hx, " "))
-  local old = vh.read_file("trailer_catalog.txt") or "# ViceJobs: trailers seen in game. type|note|trailer model|model key|truck|hooked|parts\n"
+  local p = me()
+  local v = p and vehicleOf(p)
+  local line = string.format("%s|%s|%s|%s|%016X|%s|%s|%s", c.title, kind, (note or ""):gsub("|", "/"),
+    vh.model_name(modelKey) or "?", modelKey, v and vh.model_name(vh.model_key(v)) or "?", how, table.concat(hx, " "))
+  local old = vh.read_file("trailer_catalog.txt")
+    or "# ViceJobs: vehicles and trailers seen in game. category|kind|note|model|model key|towed by|found by|parts\n"
   vh.write_file("trailer_catalog.txt", old .. line .. "\n")
   local n = select(2, old:gsub("\n[^#]", "")) + 1
-  vh.log("ViceJobs trailer catalog: " .. line:sub(1, 200))
-  say(string.format("[ViceJobs] Saved #%d: %s, %s (%s, %d parts, %s)", n, kind, note ~= "" and note or "-",
-    vh.model_name(key) or "?", #parts, hooked and "hooked" or "behind"))
+  vh.log("ViceJobs catalog: " .. line:sub(1, 220))
+  say(string.format("[ViceJobs] Saved #%d: %s, %s (%s, %d parts)", n, kind, note ~= "" and note or "-",
+    vh.model_name(modelKey) or string.format("%016X", modelKey), #parts))
 end
 
-function Truck.catalogAsk()
-  if vh.ask_text then vh.ask_text("Trailer note (colour, cargo...)", "", function(text) Truck.catalogSave(text or "") end)
-  else Truck.catalogSave("") end
+-- The trailer behind: the plugin answers (it can take the game's pointer); without the plugin, a search behind.
+function Truck.catalogSave(cat, note)
+  local p = me()
+  local v = p and vehicleOf(p)
+  if not v then say("[ViceJobs] Sit at the wheel first.") return end
+  if Truck.CATS[cat].self then   -- a box truck: the vehicle itself
+    local ok, parts = pcall(vh.vehicle_parts, v)
+    Truck.catalogWrite(cat, note, vh.model_key(v), ok and type(parts) == "table" and parts or {}, "itself")
+    return
+  end
+  if fxReady() then
+    Truck.askSeq = (Truck.askSeq or 0) + 1
+    Truck.asking = {seq = Truck.askSeq, cat = cat, note = note, at = vh.ticks()}
+    fxSend("trailer " .. Truck.askSeq)
+    return
+  end
+  local t = Truck.trailerBehind(v)
+  if not t then say("[ViceJobs] No trailer found behind (the plugin finds it for sure: install ViceJobsBank).") return end
+  local ok, parts = pcall(vh.vehicle_parts, t)
+  Truck.catalogWrite(cat, note, vh.model_key(t), ok and type(parts) == "table" and parts or {}, "search")
+end
+
+function Truck.catalogTick(now)
+  local a = Truck.asking
+  if not a then return end
+  for line in (vh.read_file("trailer.txt") or ""):gmatch("[^\n]+") do
+    local id, found, rest = line:match("^(%d+) (%d) ?(.*)$")
+    if tonumber(id) == a.seq then
+      Truck.asking = nil
+      if found ~= "1" then say("[ViceJobs] The game says no trailer is hooked (" .. rest .. ").") return end
+      local key, n, list = rest:match("^(%x+) (%-?%d+) ?(.*)$")
+      local parts = {}
+      for h in (list or ""):gmatch("%x+") do parts[#parts + 1] = tonumber(h, 16) end
+      Truck.catalogWrite(a.cat, a.note, tonumber(key, 16) or 0, parts, "hooked")
+      return
+    end
+  end
+  if now - a.at > 4000 then Truck.asking = nil say("[ViceJobs] The plugin did not answer (restart the game for the new plugin).") end
+end
+
+function Truck.catalogAsk(cat)
+  if vh.ask_text then vh.ask_text("Note (colour, cargo...)", "", function(text) Truck.catalogSave(cat, text or "") end)
+  else Truck.catalogSave(cat, "") end
 end
 
 function Truck.matches(t, want)
@@ -4080,13 +4129,15 @@ build = function()
   UI.dFire:action("Fire test: phone call", FIRE.phoneTest)
 
   UI.dTruck:clear()
-  UI.dTruck:choice("Trailer catalog: type", (function()
-    local t = {}
-    for i, n in ipairs(DATA.bodies) do t[i] = n end
-    t[#t + 1] = "Other"
-    return t
-  end)(), Truck.CAT_TYPE, function(i) Truck.CAT_TYPE = i end)
-  UI.dTruck:action("Trailer catalog: save the trailer behind", Truck.catalogAsk)
+  for _, cat in ipairs({"semi", "box", "goose", "car"}) do UI.dTruck:link(Truck.CATS[cat].title, UI["dCat_" .. cat]) end
+  UI.dTruck:info("Saved to trailer_catalog.txt")
+  for _, cat in ipairs({"semi", "box", "goose", "car"}) do
+    local pg, c = UI["dCat_" .. cat], Truck.CATS[cat]
+    pg:clear()
+    pg:choice("Kind", c.kinds, Truck.catKind[cat], function(i) Truck.catKind[cat] = i end)
+    pg:action(c.self and "Save the truck I sit in" or "Save the trailer behind", function() Truck.catalogAsk(cat) end)
+    pg:info(c.self and "Sit at the wheel of the truck" or "Sit at the wheel, the trailer hooked")
+  end
 
   UI.dGen:clear()
   UI.dGen:info(string.format("ViceJobs %s, ViceHook %s", VERSION, tostring(vh.version())))
@@ -4154,6 +4205,7 @@ local function frame(now)
   updateWantedNotice(now, p, v, isDriver)
   UI.lookStep(now)
   UI.paintStep(now)
+  Truck.catalogTick(now)
   Truck.tick(now)
   FIRE.tick(now)
   Scene.cleanup(now, posOf(v or p))
@@ -4227,6 +4279,7 @@ local function init()
   UI.dAmb = guard(vh.page("Diagnostics: ambulance"))
   UI.dFire = guard(vh.page("Diagnostics: fire rescue"))
   UI.dTruck = guard(vh.page("Diagnostics: trucks and trailers"))
+  for _, cat in ipairs({"semi", "box", "goose", "car"}) do UI["dCat_" .. cat] = guard(vh.page("Catalog: " .. Truck.CATS[cat].title)) end
   UI.dGen = guard(vh.page("Diagnostics: general"))
   if DATA.trucking then
     UI.truck = guard(vh.page(L"ViceJobs: truck"))

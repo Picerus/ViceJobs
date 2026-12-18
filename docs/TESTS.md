@@ -19,11 +19,14 @@ Each new feature gets a quick way to try it in **ViceJobs > Diagnostics**, so no
 11. The police ignore you in a fire truck.
 12. Taxi, ambulance and tow truck still work.
 
-## Trailer catalog (0.8.0-fire.16 and later)
+## Vehicle and trailer catalog (0.8.0-fire.19 and later)
 
-1. Find a truck with a trailer the game made, take it, and sit at the wheel with the trailer hooked.
-2. Diagnostics > Truck and trailer tests **Trailer catalog: type**: pick the type (Container, Flatbed, Dry van, Reefer, Tanker, Car carrier,
-   Lowboy, Logging, Other).
-3. **Trailer catalog: save the trailer behind**: type a note (colour, cargo), OK. The chat shows "Saved #N" with the
-   trailer's model and how many parts it has.
-4. Do it for every kind of trailer you find; `trailer_catalog.txt` (in the mod's folder) collects them.
+Diagnostics > Truck and trailer tests has four tabs: Semi-trailers, Box trucks, Gooseneck trailers, Car trailers.
+The new plugin is needed (restart the game once): it asks the game for the trailer hooked to your vehicle.
+
+1. Semi-trailers: at the wheel of a truck with its trailer hooked, pick the Kind, **Save the trailer behind**, type a
+   note (colour, cargo). The chat shows "Saved #N" with the trailer's model and its number of parts.
+2. Box trucks: at the wheel of the truck itself, pick the Kind, **Save the truck I sit in**.
+3. Gooseneck trailers: at the wheel of the big pickup with its gooseneck hooked, as in 1.
+4. Car trailers: at the wheel of the car with its trailer hooked, as in 1.
+5. Everything goes to `trailer_catalog.txt` in the mod's folder.

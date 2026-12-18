@@ -138,6 +138,52 @@ bool exists(Ent e) {
     return r && (r[0] & 0xFFFFFFFFull) != 0;
 }
 
+// The trailer hooked to the player's vehicle: GET_VEHICLE_TRAILER_VEHICLE writes it through a pointer (Lua can't
+// pass one), then its model key (GET_ENTITY_MODEL gives the 64-bit key) and its parts (ViceHook's getVehicleParts,
+// looked up at run time: ViceHook 0.9.0 and later). Answer: "<id> 1 <model key hex> <n> <part> <part> ..." or "<id> 0".
+constexpr uint64_t kTrailerOf = 0x613CF8BE307985DCull, kEntityModel = 0x6DEF2C9A2589560Cull;
+typedef int (*GetPartsFn)(Vehicle, uint32_t*, int);
+
+std::string trailerReport(uint64_t id) {
+    char head[96];
+    snprintf(head, sizeof head, "# ViceJobsBank: the trailer behind the player\n%llu ", (unsigned long long)id);
+    Ent v = playerVehicle();
+    if (!v.valid()) return std::string(head) + "0 no-vehicle\n";
+    alignas(16) Ent t;
+    nativeInit(kTrailerOf);
+    nativePush64(v.a);
+    nativePush64(v.b);
+    nativePush64(reinterpret_cast<uint64_t>(&t));
+    const uint64_t* r = nativeCall();
+    if (!r || !(r[0] & 0xFFFFFFFFull) || !t.valid()) return std::string(head) + "0 no-trailer\n";
+    nativeInit(kEntityModel);
+    nativePush64(t.a);
+    nativePush64(t.b);
+    r = nativeCall();
+    const uint64_t model = r ? r[0] : 0;
+    std::string out = head;
+    char buf[64];
+    snprintf(buf, sizeof buf, "1 %016llX", (unsigned long long)model);
+    out += buf;
+    HMODULE vhm = nullptr;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCSTR>(&getPadState), &vhm);
+    GetPartsFn parts = vhm ? reinterpret_cast<GetPartsFn>(GetProcAddress(vhm, "getVehicleParts")) : nullptr;
+    std::vector<uint32_t> ids(512);
+    Vehicle tv;
+    tv.a = t.a, tv.b = t.b;
+    int n = parts ? parts(tv, ids.data(), int(ids.size())) : -1;
+    if (n > int(ids.size())) ids.resize(n), n = parts(tv, ids.data(), n);
+    snprintf(buf, sizeof buf, " %d", n);
+    out += buf;
+    for (int i = 0; i < n && i < int(ids.size()); ++i) {
+        snprintf(buf, sizeof buf, " %08X", ids[i]);
+        out += buf;
+    }
+    log("trailer: model %016llX, %d parts", (unsigned long long)model, n);
+    return out + "\n";
+}
+
 // DELETE_ENTITY takes a pointer to the 16-byte entity (ViceMenu deletes its peds the same way).
 void deleteEntity(Ent e) {
     if (!exists(e)) return;
@@ -430,6 +476,8 @@ void run(const vjfx::Cmd& c, uint64_t now) {
         if (!vjfx::parseFuel(c.args, &q)) return;
         if (!g_fuel.on || g_fuel.a != q.a || g_fuel.b != q.b) g_fuel = Fuel(), g_fuel.a = q.a, g_fuel.b = q.b;
         g_fuel.on = true, g_fuel.factor = q.factor, g_fuel.until = now + 6000;
+    } else if (c.verb == "trailer") {   // "trailer <id>": the trailer hooked to the player's vehicle -> trailer.txt
+        writeText(g_dir + L"trailer.txt", trailerReport(std::strtoull(c.args.c_str(), nullptr, 10)));
     } else if (c.verb == "safe") {
         vjfx::SafeReq q;
         if (vjfx::parseSafe(c.args, &q) && g_safeReqs.size() < 8) g_safeReqs.push_back(q);

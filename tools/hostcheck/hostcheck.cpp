@@ -214,7 +214,7 @@ int main(int argc, char** argv) {
     if (running != 1) { printf("FAIL: %d passed, %d failed\n", g_pass, g_fail); return 1; }
     auto& m = *h.mods()[0];
     check("manifest name", m.name == "ViceJobs", m.name);
-    check("thirteen pages", m.pages.size() == 13, std::to_string(m.pages.size()));
+    check("seventeen pages", m.pages.size() == 17, std::to_string(m.pages.size()));
     check("hotkey N", h.bound('N'));
     check("no cancel hotkey (a 3 s horn cancels)", !h.bound(VK_NEXT));
     check("welcome note", noted(w, "to start jobs"));
