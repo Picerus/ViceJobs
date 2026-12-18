@@ -2238,6 +2238,37 @@ function Heli.order(cats)
   return out
 end
 
+-- GTA VI model keys are the low 64 bits of MurmurHash3_x64_128 (seed 0) of the lower-case name (checked against
+-- "ambulance" = 3B0670BEA7102573). ViceHook's lists name vehicles and peds; a prop is found by this key.
+function Heli.modelKey(name)
+  local function rotl(x, r) return (x << r) | (x >> (64 - r)) end
+  local function fmix(k)
+    k = k ~ (k >> 33); k = k * 0xff51afd7ed558ccd; k = k ~ (k >> 33); k = k * 0xc4ceb9fe1a85ec53
+    return k ~ (k >> 33)
+  end
+  local str = name:lower()
+  local len, h1, h2 = #str, 0, 0
+  local c1, c2 = 0x87c37b91114253d5, 0x4cf5ad432745937f
+  local nb = len // 16
+  for i = 0, nb - 1 do
+    local k1, k2 = string.unpack("<i8i8", str, i * 16 + 1)
+    k1 = k1 * c1; k1 = rotl(k1, 31); k1 = k1 * c2; h1 = h1 ~ k1
+    h1 = rotl(h1, 27); h1 = h1 + h2; h1 = h1 * 5 + 0x52dce729
+    k2 = k2 * c2; k2 = rotl(k2, 33); k2 = k2 * c1; h2 = h2 ~ k2
+    h2 = rotl(h2, 31); h2 = h2 + h1; h2 = h2 * 5 + 0x38495ab5
+  end
+  local base, rem = nb * 16, len & 15
+  local k1, k2 = 0, 0
+  for i = rem, 9, -1 do k2 = k2 ~ (str:byte(base + i) << ((i - 9) * 8)) end
+  if rem > 8 then k2 = k2 * c2; k2 = rotl(k2, 33); k2 = k2 * c1; h2 = h2 ~ k2 end
+  for i = math.min(rem, 8), 1, -1 do k1 = k1 ~ (str:byte(base + i) << ((i - 1) * 8)) end
+  if rem > 0 then k1 = k1 * c1; k1 = rotl(k1, 31); k1 = k1 * c2; h1 = h1 ~ k1 end
+  h1 = h1 ~ len; h2 = h2 ~ len
+  h1 = h1 + h2; h2 = h2 + h1
+  h1, h2 = fmix(h1), fmix(h2)
+  return h1 + h2
+end
+
 -- ---- landing sites ----------------------------------------------------------------------------------------------
 -- A scene needs room for a helicopter: flat, open ground, 25 m in every direction, within the landing radius of the
 -- incident, and the incident itself must not be in a building (or under a roof or a bridge, or in a tree). The game's
@@ -2257,7 +2288,7 @@ end
 -- One probe: nil = the game cannot do it, false = nothing hit, else the height and the up-component of the surface.
 function Heli.ray(a, b, flags)
   if Heli.noProbe then return nil end
-  local ok, hit, z, nz = pcall(function()
+  local ok, hit, z, nz, ent = pcall(function()
     Heli.pbuf = Heli.pbuf or {vh.buffer(32), vh.buffer(32), vh.buffer(32), vh.buffer(32)}
     local B = Heli.pbuf
     B[1]:set_u8(0, 0)
@@ -2266,14 +2297,15 @@ function Heli.ray(a, b, flags)
     local st = native("SHAPETEST::GET_SHAPE_TEST_RESULT", h, B[1], B[2], B[3], B[4], false)
     if st ~= 2 or B[1]:u8(0) == 0 then return false end
     local e, n = B[2]:vector(0), B[3]:vector(0)
-    return true, e.z, n.z
+    local ent = B[4].entity and B[4]:entity(0) or nil
+    return true, e.z, n.z, ent
   end)
   if not ok then
     Heli.noProbe = true
     vh.log("ViceJobs: shape tests are not available (" .. tostring(hit) .. "): landing sites are not checked")
     return nil
   end
-  if hit then return z, nz end
+  if hit then return z, nz, ent end
   return false
 end
 
@@ -3099,9 +3131,60 @@ function Heli.sweepPad(t, v, here, now, st)
         local drv = try("VEHICLE::GET_PED_IN_VEHICLE_SEAT", e, -1)
         local gone = Scene.drop(e)
         if drv and drv ~= pilot and exists(drv) then Scene.drop(drv) end
+        st.recheck = st.recheck or {}
+        st.recheck[#st.recheck + 1] = {e = e, at = now}
         vh.log(string.format("ViceJobs: pad %s: removed a %s at %.0f %.0f (%.0f m from the pad point), %s", tostring(t.name), name, q.x, q.y, d,
           gone and "deleted" or "could not be deleted (no plugin)"))
       end
+    end
+  end
+  -- Probes straight down over the pad (vehicles and props), for what the game's nearby list does not name.
+  if dist2(here, t) < 350 and not Heli.noProbe then
+    local top = (t.z or here.z) + 14
+    local pts = {{0, 0}}
+    for _, r in ipairs({7, 14, 21}) do
+      for k = 0, 7 do pts[#pts + 1] = {math.cos(k * math.pi / 4) * r, math.sin(k * math.pi / 4) * r} end
+    end
+    local found = {}
+    for _, q in ipairs(pts) do
+      local z, _, ent = Heli.ray(vec(t.x + q[1], t.y + q[2], top), vec(t.x + q[1], t.y + q[2], top - 18), 18)   -- 2 vehicles, 16 props
+      if z == nil then break end
+      if ent and ent ~= v and ent ~= pv and exists(ent) then found[tostring(ent)] = ent end
+    end
+    for _, ent in pairs(found) do
+      local isVeh = try("ENTITY::IS_ENTITY_A_VEHICLE", ent) == true
+      local key = vh.model_key(ent)
+      local name = vh.model_name(key) or string.format("0x%X", key or 0)
+      local q = posOf(ent)
+      if now - ((st.seenLog or {})[tostring(ent)] or -99999) > 5000 then
+        st.seenLog = st.seenLog or {}
+        st.seenLog[tostring(ent)] = now
+        vh.log(string.format("ViceJobs: pad %s: the probes hit a %s (%s) at %.0f %.0f %.0f", tostring(t.name), isVeh and "vehicle" or "prop", name, q.x, q.y, q.z))
+      end
+      if isVeh then
+        local drv = try("VEHICLE::GET_PED_IN_VEHICLE_SEAT", ent, -1)
+        local gone = Scene.drop(ent)
+        if drv and drv ~= pilot and exists(drv) then Scene.drop(drv) end
+        st.recheck = st.recheck or {}
+        st.recheck[#st.recheck + 1] = {e = ent, at = now}
+        if gone then vh.log(string.format("ViceJobs: pad %s: removed the %s the probes found", tostring(t.name), name)) end
+      end
+    end
+  end
+  -- Deletion that did not work (the game keeps its own vehicles): out of sight, without collision, under the pad.
+  for i = #(st.recheck or {}), 1, -1 do
+    local r = st.recheck[i]
+    if not exists(r.e) then
+      table.remove(st.recheck, i)
+    elseif now - r.at > 2500 then
+      table.remove(st.recheck, i)
+      vh.log(string.format("ViceJobs: pad %s: a vehicle survived the delete (population type %s, mission entity %s): moved out of the way",
+        tostring(t.name), tostring(try("ENTITY::GET_ENTITY_POPULATION_TYPE", r.e)), tostring(try("ENTITY::IS_ENTITY_A_MISSION_ENTITY", r.e))))
+      try("ENTITY::FREEZE_ENTITY_POSITION", r.e, false)
+      try("ENTITY::SET_ENTITY_COLLISION", r.e, false, false, false)
+      try("ENTITY::SET_ENTITY_VISIBLE", r.e, false)
+      try("ENTITY::SET_ENTITY_COORDS", r.e, vec(t.x, t.y, (t.z or here.z) - 150.0), false, false, false, false, -1.0)
+      try("ENTITY::FREEZE_ENTITY_POSITION", r.e, true)
     end
   end
   if now - (st.sweepLog or -99999) > 5000 and dist2(here, t) < 150 then   -- what the sweep sees, for the log
@@ -3113,29 +3196,31 @@ end
 -- During a job: the pad you are flying to (a drop-off, or the pickup of a transfer).
 function Heli.padSweep(j, v, here, now)
   local t = (j.phase == "to_drop" and j.dest) or (j.phase == "to_pickup" and (j.event == "transfer" or j.event == "organ") and j.pickup) or nil
-  if not t or not t.pad or dist2(here, t) > 400 then return end
+  if not t or not t.pad or dist2(here, t) > 700 then return end
+  try("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME", 0.0)
   Heli.sweepPad(t, v, here, now, j)
 end
 
 -- Whenever the player flies a helicopter near any known helipad (on air ambulance duty, or just after a teleport to
 -- one): the pad is cleared, so you can always land on it and never start inside another helicopter.
 function Heli.padWatch(now, p, v)
-  if not v or now < (Heli.watchAt or 0) then return end
+  if not v then return end
   local active = (duty and duty.kind == "heli") or now < (Heli.watchUntil or 0)
   if not active then return end
-  Heli.watchAt = now + 500
   local here = posOf(v)
-  local best, bd = nil, 300
+  local best, bd = nil, 700
   for _, list in ipairs({Heli.defaults, Heli.pads}) do
     for _, q in ipairs(list) do
       local d = dist2(q, here)
       if d < bd then best, bd = q, d end
     end
   end
-  if best then
-    Heli.watchState = Heli.watchState or {}
-    Heli.sweepPad(best, v, here, now, Heli.watchState)
-  end
+  if not best then return end
+  try("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME", 0.0)   -- the game parks nothing near a pad (every frame)
+  if now < (Heli.watchAt or 0) then return end
+  Heli.watchAt = now + 500
+  Heli.watchState = Heli.watchState or {}
+  Heli.sweepPad(best, v, here, now, Heli.watchState)
 end
 
 
@@ -3188,6 +3273,21 @@ end
 
 -- The nurse of a donor transfer: a hospital-staff model with a cool box in her hand.
 DATA.coolboxes = {"prop_am_con_bag_player_fish_cooler_01a", "prop_am_com_bag_firstaid_01a", "prop_am_con_bag_player_duffle_01a", "prop_am_bag_laptop_01a"}   -- a cooler bag or medical bag to carry, in this order
+function Heli.attachBox(j, why)
+  local box, ped = j.box, j.ped
+  if not (box and ped and exists(box) and alive(ped)) then return false end
+  local bone = try("PED::GET_PED_BONE_INDEX", ped, 57005)   -- the right hand
+  local hand = type(bone) == "number" and bone >= 0
+  try("ENTITY::ATTACH_ENTITY_TO_ENTITY", box, ped, hand and bone or 0, hand and vec(0.1, 0.0, -0.05) or vec(0.3, 0.1, -0.1),
+    vec(0.0, 0.0, 0.0), false, false, false, false, 2)
+  local att = try("ENTITY::IS_ENTITY_ATTACHED_TO_ENTITY", box, ped)
+  if not j.boxLogged or att ~= j.boxAtt then
+    j.boxLogged, j.boxAtt = true, att
+    vh.log(string.format("ViceJobs: air ambulance: cool box attach (%s): bone %s, attached %s", why, tostring(bone), tostring(att)))
+  end
+  return att
+end
+
 function Heli.donorPed(j, at, here)
   local keys = {}
   for _, n in ipairs(DATA.staffNurses) do
@@ -3198,19 +3298,27 @@ function Heli.donorPed(j, at, here)
   local ped = acquirePed(at, 0.0, here, keys)
   if not ped then return nil end
   for _, n in ipairs(DATA.coolboxes) do
-    local k = vh.find_model(n) or (vh.model_hash and vh.model_hash(n))
+    local k = vh.find_model(n) or Heli.modelKey(n)
     local ok, box = pcall(function() return k and vh.spawn_object and vh.spawn_object(k, at) end)
+    vh.log(string.format("ViceJobs: air ambulance: carry prop %s (key %X): %s", n, k or 0, ok and box and "created" or ("not created" .. (ok and "" or ": " .. tostring(box)))))
     if ok and box then
       Scene.keep(j, box)
-      local bone = try("PED::GET_PED_BONE_INDEX", ped, 57005)   -- the right hand
-      try("ENTITY::ATTACH_ENTITY_TO_ENTITY", box, ped, bone or 0, vec(0.1, 0.0, -0.05), vec(0.0, 0.0, 0.0), false, false, false, false, 2)
-      j.box = box
-      vh.log(string.format("ViceJobs: air ambulance: donor nurse with a %s", n))
+      j.box, j.ped = box, ped
+      try("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", box, true, true)
+      Heli.attachBox(j, "first")
       break
     end
   end
-  if not j.box then vh.log("ViceJobs: air ambulance: no cool box model could be created; the nurse comes without") end
+  if not j.box then vh.log("ViceJobs: air ambulance: no carry prop could be created; the nurse comes without") end
   return ped
+end
+
+-- The prop is put back in her hand when the game lets go of it (getting into the helicopter, getting out).
+function Heli.boxKeep(j, now)
+  if not j.box or now < (j.boxAt or 0) then return end
+  j.boxAt = now + 1500
+  if not exists(j.box) then return end
+  if j.ped and alive(j.ped) and try("ENTITY::IS_ENTITY_ATTACHED_TO_ENTITY", j.box, j.ped) == false then Heli.attachBox(j, "again") end
 end
 
 function Heli.stage(j, v, here)
@@ -3325,6 +3433,7 @@ function Heli.update(j, p, v, now, here)
     return
   end
   Heli.relight(j, now)
+  Heli.boxKeep(j, now)
   Heli.hold(j, now, here)
   Heli.padSweep(j, v, here, now)
   if j.phase == "to_pickup" then

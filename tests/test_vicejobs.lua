@@ -2599,6 +2599,7 @@ local function terrain(boxes, steep)
     function b:u8(o) return self.bytes[o] or 0 end
     function b:set_u8(o, v) self.bytes[o] = v end
     function b:vector(o) return self.vec or {x = 0, y = 0, z = 0} end
+    function b:entity(o) return self.ent end
     return b
   end
   local function inBox(x, y, z)
@@ -2608,8 +2609,13 @@ local function terrain(boxes, steep)
   end
   local last
   fake.natives["SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE"] = function(a, b) last = {a = a, b = b} return 1 end
-  fake.natives["SHAPETEST::GET_SHAPE_TEST_RESULT"] = function(h, hit, e, n)
+  fake.natives["SHAPETEST::GET_SHAPE_TEST_RESULT"] = function(h, hit, e, n, entb)
     local a, b = last.a, last.b
+    entb.ent = nil
+    if W.probeEnt then
+      local pe = W.probeEnt(a, b)
+      if pe then hit:set_u8(0, 1) e.vec = {x = a.x, y = a.y, z = b.z + 1} n.vec = {x = 0, y = 0, z = 1.0} entb.ent = pe return 2 end
+    end
     local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
     local len = math.sqrt(dx * dx + dy * dy + dz * dz)
     local steps = math.max(1, math.floor(len / 0.25))
@@ -2805,4 +2811,76 @@ test("air ambulance: a helicopter parked on a helipad is removed while you fly n
   ok(fxHas("delete " .. a .. " " .. b), "the parked helicopter is deleted")
   ok(#fake.called("ENTITY::SET_ENTITY_AS_MISSION_ENTITY") >= 1, "made a mission entity first")
   ok(#fake.called("VEHICLE::DELETE_VEHICLE") >= 1, "the game's own delete was tried")
+end)
+
+test("air ambulance: model keys: MurmurHash3 of the name, as the game's own", function()
+  setup()
+  local H = fake.env.VICEJOBS.heli
+  eq(H.modelKey("ambulance"), 0x3B0670BEA7102573, "ambulance")
+  eq(H.modelKey("Ambulance2"), 0x4987C27AFC041E6D, "ambulance2, upper case too")
+  eq(H.modelKey("player_story000_00"), 0x6B13B6B43F959856, "the player")
+end)
+
+test("air ambulance: the donor nurse's prop is found by its key when ViceHook's lists do not name it, and is put back in her hand", function()
+  setup({mix = {organ = 1}, pads = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n"})
+  plugin()
+  run(400)
+  local H = fake.env.VICEJOBS.heli
+  fake.models[0x7301] = nil
+  fake.models[H.modelKey("prop_am_con_bag_player_fish_cooler_01a")] = {name = "unlisted", kind = "object"}
+  local attached = true
+  fake.natives["ENTITY::IS_ENTITY_ATTACHED_TO_ENTITY"] = function() return attached end
+  local v = inCar(HELI, {x = 1000, y = 2090, z = 30})
+  W.height[v] = 60
+  local j = callIn()
+  W.height[v] = 0
+  drive(v, {x = j.pickup.x + 3, y = j.pickup.y, z = j.pickup.z or 30})
+  for _ = 1, 3 do plugin() run(1500) end
+  ok(j.box ~= nil, "a prop was created through its key")
+  local n = #fake.called("ENTITY::ATTACH_ENTITY_TO_ENTITY")
+  attached = false   -- the game let go of it
+  for _ = 1, 4 do plugin() run(1000) end
+  ok(#fake.called("ENTITY::ATTACH_ENTITY_TO_ENTITY") > n, "attached again")
+end)
+
+test("air ambulance: a vehicle the nearby list does not name is found over the pad by probes and removed", function()
+  local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n"
+  setup({pads = PADS})
+  plugin()
+  run(400)
+  terrain({})
+  local v = inCar(SWIFT, {x = 1000, y = 2090, z = 60})
+  fake.press("N")
+  run(400)
+  local hidden = fake.vehicle(0x7777, {x = 1033, y = 2082, z = 30})
+  fake.natives["ENTITY::IS_ENTITY_A_VEHICLE"] = function(e) return e.kind == "vehicle" end
+  W.probeEnt = function(a, b)
+    if math.abs(a.x - 1030) < 1 and math.abs(a.y - 2080) < 1 then return hidden end   -- straight over the pad centre
+  end
+  for _ = 1, 16 do plugin() run(500) end
+  local a, b = tostring(hidden):match("(%x+):(%x+)")
+  ok(fxHas("delete " .. a .. " " .. b), "deleted although the nearby list never had it")
+  local hid
+  for _, c in ipairs(fake.called("ENTITY::SET_ENTITY_VISIBLE")) do if c.args[1] == hidden and c.args[2] == false then hid = true end end
+  ok(hid, "a vehicle that survives the delete is hidden and moved under the pad")
+  W.probeEnt = nil
+end)
+
+test("air ambulance: near a helipad on duty nothing is parked by the game, and the pad is swept from far out", function()
+  local PADS = "1035.3 2120.4 48.9|St. Vitus Medical Center helipad\n-1100 950 20|Vice City helipad\n"
+  setup({pads = PADS})
+  plugin()
+  run(400)
+  local v = inCar(SWIFT, {x = 1035, y = 2400, z = 120})   -- 280 m out
+  fake.press("N")
+  run(400)
+  local before = #fake.called("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME")
+  run(500)
+  ok(#fake.called("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME") > before, "parked-vehicle density is set to 0 near the pad")
+  local far = inCar(SWIFT, {x = 1035, y = 3600, z = 120})
+  fake.enter(far)
+  run(500)
+  local n = #fake.called("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME")
+  run(500)
+  eq(#fake.called("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME"), n, "and not when far away")
 end)
