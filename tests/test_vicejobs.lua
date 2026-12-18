@@ -68,7 +68,7 @@ local function setup(opts)
   for i, k in ipairs(PEDS) do fake.models[k] = {name = "ped" .. i, kind = "ped"} end
   fake.models[0x7201] = {name = "s_m_x_aa_emt_00", kind = "ped"}
   fake.models[0x7202] = {name = "s_f_x_aa_emt_00", kind = "ped"}
-  fake.models[0x7301] = {name = "prop_am_coolbox_01a", kind = "object"}
+  fake.models[0x7301] = {name = "prop_am_con_bag_player_fish_cooler_01a", kind = "object"}
   fake.models[0x7203] = {name = "s_m_x_aa_medicalstaff_00", kind = "ped"}   -- nurses
   fake.models[0x7204] = {name = "s_f_x_aa_medicalstaff_00", kind = "ped"}
   fake.models[0x4987C27AFC041E6D] = {name = "ambulance2", kind = "vehicle"}
@@ -2787,4 +2787,22 @@ test("air ambulance: Save helipad here saves where you are once, names it by the
   ok(fake.files["helipads_export.txt"]:find("|", 1, true), "and exported")
   fake.select("ViceJobs: air ambulance", "Remove last saved helipad")
   eq(#H.pads, before, "removed again")
+end)
+
+test("air ambulance: a helicopter parked on a helipad is removed while you fly near it on duty, and the entity is taken over first", function()
+  local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n"
+  setup({pads = PADS})
+  plugin()
+  run(400)
+  local v = inCar(SWIFT, {x = 1000, y = 2090, z = 60})
+  fake.press("N")
+  run(400)
+  ok(fake.env.VICEJOBS.duty() and fake.env.VICEJOBS.duty().kind == "heli", "on duty")
+  local parked = fake.vehicle(0x7777, {x = 1033, y = 2082, z = 30})   -- some helicopter model the mod does not list
+  nearbyList({parked, v})
+  for _ = 1, 6 do plugin() run(500) end
+  local a, b = tostring(parked):match("(%x+):(%x+)")
+  ok(fxHas("delete " .. a .. " " .. b), "the parked helicopter is deleted")
+  ok(#fake.called("ENTITY::SET_ENTITY_AS_MISSION_ENTITY") >= 1, "made a mission entity first")
+  ok(#fake.called("VEHICLE::DELETE_VEHICLE") >= 1, "the game's own delete was tried")
 end)

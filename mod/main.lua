@@ -1196,9 +1196,23 @@ function Scene.release(j)
   j.props = nil
 end
 
-function Scene.drop(e)   -- delete now (the impounded car at the lot)
+-- Delete now (the impounded car at the lot, a helicopter on a helipad). The game's own vehicles are not ours to delete:
+-- the entity is made a mission entity first, then DELETE_VEHICLE / DELETE_PED is called here with the entity's two cells in
+-- a buffer (as Kerosene does it); if it still exists, the plugin gets the command as before.
+function Scene.drop(e)
   local a, b = tostring(e):match("(%x+):(%x+)")
-  if a and fxReady() then fxSend("delete " .. a .. " " .. b) return true end
+  if not a then return false end
+  try("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", e, true, true)
+  if vh.buffer then
+    pcall(function()
+      local buf = vh.buffer(16)
+      buf:set_i64(0, tonumber(a, 16))
+      buf:set_i64(8, tonumber(b, 16))
+      native(try("ENTITY::IS_ENTITY_A_PED", e) == true and "PED::DELETE_PED" or "VEHICLE::DELETE_VEHICLE", buf)
+    end)
+    if not exists(e) then return true end
+  end
+  if fxReady() then fxSend("delete " .. a .. " " .. b) return true end
   return false
 end
 
@@ -3065,11 +3079,11 @@ end
 
 -- A helicopter parked on the pad we are about to land on (the game parks some on hospital roofs, and they come back):
 -- the plugin deletes it, and its pilot, while we are within 400 m. Needs the plugin and the nearby vehicle list.
-function Heli.padSweep(j, v, here, now)
-  if now < (j.sweepAt or 0) then return end
-  local t = (j.phase == "to_drop" and j.dest) or (j.phase == "to_pickup" and (j.event == "transfer" or j.event == "organ") and j.pickup) or nil
-  if not t or not t.pad or dist2(here, t) > 400 then return end
-  j.sweepAt = now + 1000
+-- Clear pad T of whatever is parked on it: any helicopter within 40 m of its point (a pad is 20-30 m across and the saved
+-- point may be off-centre), any other vehicle within 25 m, at roof height. ST holds the timers; V is the player's own.
+function Heli.sweepPad(t, v, here, now, st)
+  if now < (st.sweepAt or 0) then return end
+  st.sweepAt = now + 1000
   local pilot = me()
   local pv = pilot and vehicleOf(pilot)
   local seen, near = 0, nil
@@ -3080,24 +3094,47 @@ function Heli.padSweep(j, v, here, now)
       local d = dist2(q, t)
       local name = vh.model_name(vh.model_key(e)) or "?"
       if not near or d < near.d then near = {d = d, name = name} end
-      -- a pad is some 20-30 m across and its saved point may be off-centre: any helicopter within 40 m, anything else
-      -- within 14 m, at roof height
       local heli = jobVehicleKind(e) == "heli"
-      if math.abs(q.z - (t.z or q.z)) < 20 and ((heli and d < 40) or d < 14) then
-        if not fxReady() then
-          if not j.sweepNoted then j.sweepNoted = true vh.log("ViceJobs: a vehicle is parked on the pad, but the Bank plugin is not running to remove it") end
-        else
-          local drv = try("VEHICLE::GET_PED_IN_VEHICLE_SEAT", e, -1)
-          Scene.drop(e)
-          if drv and drv ~= pilot and exists(drv) then Scene.drop(drv) end
-          vh.log(string.format("ViceJobs: air ambulance: removed a %s parked on the pad at %.0f %.0f (%.0f m from its centre)", name, q.x, q.y, d))
-        end
+      if math.abs(q.z - (t.z or q.z)) < 20 and ((heli and d < 40) or d < 25) then
+        local drv = try("VEHICLE::GET_PED_IN_VEHICLE_SEAT", e, -1)
+        local gone = Scene.drop(e)
+        if drv and drv ~= pilot and exists(drv) then Scene.drop(drv) end
+        vh.log(string.format("ViceJobs: pad %s: removed a %s at %.0f %.0f (%.0f m from the pad point), %s", tostring(t.name), name, q.x, q.y, d,
+          gone and "deleted" or "could not be deleted (no plugin)"))
       end
     end
   end
-  if now - (j.sweepLog or -99999) > 5000 and dist2(here, t) < 150 then   -- what the sweep sees, for the log
-    j.sweepLog = now
-    vh.log(string.format("ViceJobs: pad sweep: %d vehicles listed, nearest to the pad: %s", seen, near and string.format("%s at %.0f m", near.name, near.d) or "none"))
+  if now - (st.sweepLog or -99999) > 5000 and dist2(here, t) < 150 then   -- what the sweep sees, for the log
+    st.sweepLog = now
+    vh.log(string.format("ViceJobs: pad sweep %s: %d vehicles listed, nearest to the pad: %s", tostring(t.name), seen, near and string.format("%s at %.0f m", near.name, near.d) or "none"))
+  end
+end
+
+-- During a job: the pad you are flying to (a drop-off, or the pickup of a transfer).
+function Heli.padSweep(j, v, here, now)
+  local t = (j.phase == "to_drop" and j.dest) or (j.phase == "to_pickup" and (j.event == "transfer" or j.event == "organ") and j.pickup) or nil
+  if not t or not t.pad or dist2(here, t) > 400 then return end
+  Heli.sweepPad(t, v, here, now, j)
+end
+
+-- Whenever the player flies a helicopter near any known helipad (on air ambulance duty, or just after a teleport to
+-- one): the pad is cleared, so you can always land on it and never start inside another helicopter.
+function Heli.padWatch(now, p, v)
+  if not v or now < (Heli.watchAt or 0) then return end
+  local active = (duty and duty.kind == "heli") or now < (Heli.watchUntil or 0)
+  if not active then return end
+  Heli.watchAt = now + 500
+  local here = posOf(v)
+  local best, bd = nil, 300
+  for _, list in ipairs({Heli.defaults, Heli.pads}) do
+    for _, q in ipairs(list) do
+      local d = dist2(q, here)
+      if d < bd then best, bd = q, d end
+    end
+  end
+  if best then
+    Heli.watchState = Heli.watchState or {}
+    Heli.sweepPad(best, v, here, now, Heli.watchState)
   end
 end
 
@@ -3150,7 +3187,7 @@ function Heli.transfer(j, p, kind)
 end
 
 -- The nurse of a donor transfer: a hospital-staff model with a cool box in her hand.
-DATA.coolboxes = {"prop_am_coolbox_01a", "prop_am_coolbox_02a", "prop_am_coolbox_04a", "prop_am_icebox_01a"}
+DATA.coolboxes = {"prop_am_con_bag_player_fish_cooler_01a", "prop_am_com_bag_firstaid_01a", "prop_am_con_bag_player_duffle_01a", "prop_am_bag_laptop_01a"}   -- a cooler bag or medical bag to carry, in this order
 function Heli.donorPed(j, at, here)
   local keys = {}
   for _, n in ipairs(DATA.staffNurses) do
@@ -3160,13 +3197,13 @@ function Heli.donorPed(j, at, here)
   if #keys == 0 then return nil end
   local ped = acquirePed(at, 0.0, here, keys)
   if not ped then return nil end
-  for _, n in ipairs(shuffle({table.unpack(DATA.coolboxes)})) do
+  for _, n in ipairs(DATA.coolboxes) do
     local k = vh.find_model(n) or (vh.model_hash and vh.model_hash(n))
     local ok, box = pcall(function() return k and vh.spawn_object and vh.spawn_object(k, at) end)
     if ok and box then
       Scene.keep(j, box)
       local bone = try("PED::GET_PED_BONE_INDEX", ped, 57005)   -- the right hand
-      try("ENTITY::ATTACH_ENTITY_TO_ENTITY", box, ped, bone or 0, vec(0.15, 0.02, -0.12), vec(0.0, 0.0, 0.0), false, false, false, false, 2)
+      try("ENTITY::ATTACH_ENTITY_TO_ENTITY", box, ped, bone or 0, vec(0.1, 0.0, -0.05), vec(0.0, 0.0, 0.0), false, false, false, false, 2)
       j.box = box
       vh.log(string.format("ViceJobs: air ambulance: donor nurse with a %s", n))
       break
@@ -4302,6 +4339,7 @@ function Heli.tpStep(now)
   local loaded = try("ENTITY::HAS_COLLISION_LOADED_AROUND_ENTITY", p)
   if loaded == false and now - t.t0 < 8000 then return end
   Heli.tp = nil
+  Heli.watchUntil = now + 60000   -- the pad is swept for a minute (Heli.padWatch): the game may put a helicopter back
   for _, e in ipairs(Heli.nearby()) do   -- another helicopter (or anything) on the pad
     if exists(e) and try("ENTITY::IS_ENTITY_A_VEHICLE", e) == true and dist2(posOf(e), q) < 30 then Scene.drop(e) end
   end
@@ -4771,6 +4809,7 @@ local function frame(now)
   UI.lookStep(now)
   Heli.lookStep(now)
   Heli.tpStep(now)
+  Heli.padWatch(now, p, v)
   Truck.tick(now)
   Scene.cleanup(now, posOf(v or p))
   FX.fuel(now, v, isDriver)

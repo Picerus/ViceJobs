@@ -9,6 +9,8 @@
 - **Save helipad here is back (temporary)** on the Air ambulance page, with Remove last saved helipad, until the list of hospital helipads is complete and exported to `helipads.txt`.
 - **Helipads shipped:** `helipads.txt` now holds the four hospital helipads (Vice City Hospital, Adams-Olsen Medical Center, St. Vitus Medical Center, and \"Helipad 5\"). With pads known, a pad is always the drop-off for accident calls, and ICU and donor transfers run between any two pads.
 - **Crew at transfers:** at a transfer pickup the paramedics now get out to meet the patient (or the donor nurse) and walk back with them, as at an accident. If a scene is not set up when you land, it is set up at once, and the log says so.
+- **Cool box:** the donor nurse now carries a small cooler bag (first-aid bag, duffle or laptop bag if the game has no such model), not a big cool box.
+- **Helipads kept clear:** any helicopter within 40 m, or any other vehicle within 25 m, of a known helipad is removed whenever you fly near it on air ambulance duty, and for a minute after a teleport. The entity is made a mission entity and deleted with the game's own delete first (the plugin's delete alone could not remove the game's parked helicopters), then through the plugin.
 - **New: Teleport to a helipad.** Menu: Air ambulance > Teleport to a helipad puts you in a new Swift on one of the known hospital helipads (a different one each time; helicopters on the pad are removed). Take off and raise the landing gear for a job.
 - **Air calls from the whole map by default.** The scene range is now 0.5 miles to "Whole map" (40 miles); you can still narrow it in the menu. A save from an earlier build gets the new default once.
 - **Bug fixes (crew, staff, scene, destinations).**
