@@ -12,7 +12,7 @@
 -- Pay goes to the BuckMe account or the character's cash through the ViceJobsBank.asi plugin (bank_*.txt files in the
 -- mod folder): the Lua API cannot reach money in the game.
 
-local VERSION = "0.8.0-fire.17"
+local VERSION = "0.8.0-fire.18"
 
 -- Translations: lang_<code>.txt (line: English text TAB translation). L"..." returns the text in the player's language.
 local LANG = {code = "en", t = {}}
@@ -2188,11 +2188,30 @@ end
 -- behind is found (GET_CLOSEST_VEHICLE behind the cab, not the truck itself), and its model, its parts and what the
 -- player says it is (type from the list, a note typed in: colour, cargo) go into trailer_catalog.txt.
 Truck.CAT_TYPE = 1
+-- GET_CLOSEST_VEHICLE skips kinds of vehicles by its flags, and which flags let a trailer through in GTA VI is not
+-- known: every common set is tried at points along the trailer's length, a trailer model first, each try logged.
+Truck.FLAGS = {70, 127, 0, 2, 4, 6, 7, 23, 64, 71, 100, 127 + 256, 12294, 16384, 32768, 65535}
 function Truck.trailerBehind(v)
-  for _, back in ipairs({-9.0, -13.0, -6.0, -17.0}) do
-    local t = native("VEHICLE::GET_CLOSEST_VEHICLE", offset(v, 0.0, back, 0.0), 7.0, 0, 70)
-    if t and t ~= v and exists(t) then return t, back end
+  local seen = {}
+  local truckKey = vh.model_key(v)
+  for _, back in ipairs({-10.0, -14.0, -7.0, -18.0, -5.0}) do
+    for _, fl in ipairs(Truck.FLAGS) do
+      local ok, t = pcall(native, "VEHICLE::GET_CLOSEST_VEHICLE", offset(v, 0.0, back, 0.0), 9.0, 0, fl)
+      if ok and t and t ~= v and exists(t) then
+        local name = vh.model_name(vh.model_key(t)) or "?"
+        if not seen[name .. back] then
+          seen[name .. back] = true
+          vh.log(string.format("ViceJobs trailer search: %.0f m behind, flags %d: %s", back, fl, name))
+        end
+        if vh.model_key(t) ~= truckKey and (name:lower():find("trail") or native("ENTITY::GET_ENTITY_ATTACHED_TO", t) == v) then
+          return t, back
+        end
+        seen.any = seen.any or t
+      end
+    end
   end
+  if seen.any then return seen.any, 0 end   -- not a known trailer model: the vehicle behind all the same
+  vh.log("ViceJobs trailer search: nothing behind (no flags let a vehicle through)")
   return nil
 end
 
