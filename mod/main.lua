@@ -2320,9 +2320,10 @@ function Heli.column(x, y, top)
 end
 
 -- At a known ground height GZ: is this spot inside a building, or under a roof, a bridge or a tree?
-function Heli.coveredAt(pt, gz)
+function Heli.coveredAt(pt, gz, interiorOnly)
   local i = try("INTERIOR::GET_INTERIOR_AT_COORDS", pt)
   if type(i) == "number" and i ~= 0 then return true end
+  if interiorOnly then return false end
   local z1 = Heli.ray(vec(pt.x, pt.y, gz + 40), vec(pt.x, pt.y, gz - 5), 273)
   return z1 and z1 > gz + Heli.ROOF or false
 end
@@ -3272,7 +3273,7 @@ function Heli.transfer(j, p, kind)
 end
 
 -- The nurse of a donor transfer: a hospital-staff model with a cool box in her hand.
-DATA.coolboxes = {"prop_am_con_bag_player_fish_cooler_01a", "prop_am_com_bag_firstaid_01a", "prop_am_con_bag_player_duffle_01a", "prop_am_bag_laptop_01a"}   -- a cooler bag or medical bag to carry, in this order
+DATA.coolboxes = {"prop_am_con_bag_player_heist_01a", "prop_am_con_bag_player_duffle_01a", "prop_am_con_bag_player_duffle_01b", "prop_am_com_bag_firstaid_01a"}   -- the carry bag (the red heist/money bag first), in this order
 function Heli.attachBox(j, why)
   local box, ped = j.box, j.ped
   if not (box and ped and exists(box) and alive(ped)) then return false end
@@ -3323,7 +3324,7 @@ end
 
 function Heli.stage(j, v, here)
   j.staged = true
-  if not fxReady() then return false end
+  if not fxReady() then j.staged = false return false end   -- the plugin is not answering: try again next tick
   local at = j.pickup
   local height = try("ENTITY::GET_ENTITY_HEIGHT_ABOVE_GROUND", v, true)
   local gz = at.z or (type(height) == "number" and here.z - height or nil)
@@ -3345,10 +3346,11 @@ function Heli.stage(j, v, here)
   for k in pairs(AMBULANCE_MODELS) do ambKeys[#ambKeys + 1] = k end
   -- Every vehicle is at least ~9 m from the next along the road, a lane apart across it, on a road point on road calls
   -- (a spot that is not on the road moves towards the lane, or the vehicle stays out), and held until the ground is loaded.
+  local relaxed = false   -- second try, when nothing at all could be placed: only a real interior keeps a vehicle out
   local function put(keys, a, b, heading)
     for _, bb in ipairs({b, b * 0.5, 0}) do
       local pt = spot(a, bb)
-      if Heli.coveredAt(pt, gz) then
+      if Heli.coveredAt(pt, gz, relaxed) then
         vh.log(string.format("ViceJobs: air ambulance scene: %.0f m / %.1f m is in a building or under a roof, vehicle left out", a, bb))
       elseif not at.road or roadCheck.state ~= "works" or onRoad(pt) then
         local e, key = Scene.vehicle(keys, pt, heading)
@@ -3363,29 +3365,39 @@ function Heli.stage(j, v, here)
     vh.log(string.format("ViceJobs: air ambulance scene: no road at %.0f m / %.1f m, vehicle left out", a, b))
     return nil
   end
-  local amb, ambKey = put(ambKeys, -18, 3.0, along + 0.15)
-  if amb then   -- whichever of the two models came out gets its own livery (ambulance2 is plain white without its preset)
-    local liv = DATA.looks.ambScene[AMBULANCE_MODELS[ambKey] or ""]
-    if liv then Heli.queuePreset(amb, liv[math.random(#liv)], vh.ticks() + 600) end
-  end
-  local cops = Heli.policeCars()
-  local officers = {}
-  if #cops > 0 then
-    local places = {{-30, 1.2, along - 0.15, true}, {16, 3.0, along + 3.3, true}}
-    if at.road then   -- a pair on each approach, one lane each and staggered so they never touch: both lanes are shut
-      places[#places + 1] = {-46, 0.6, along + 0.5, true}
-      places[#places + 1] = {-40.5, -3.0, along + 0.5, false}
-      places[#places + 1] = {34, 0.6, along + math.pi - 0.5, true}
-      places[#places + 1] = {39.5, -3.0, along + math.pi - 0.5, false}
+  local amb, officers
+  local function placeAll()
+    local ambKey
+    amb, ambKey = put(ambKeys, -18, 3.0, along + 0.15)
+    if amb then   -- whichever of the two models came out gets its own livery (ambulance2 is plain white without its preset)
+      local liv = DATA.looks.ambScene[AMBULANCE_MODELS[ambKey] or ""]
+      if liv then Heli.queuePreset(amb, liv[math.random(#liv)], vh.ticks() + 600) end
     end
-    for i, w in ipairs(places) do
-      local c = cops[(i - 1) % #cops + 1]
-      local e = put({c.key}, w[1], w[2], w[3])
-      if e then
-        if c.preset then Heli.queuePreset(e, c.preset, vh.ticks() + 600) end
-        if w[4] then officers[#officers + 1] = {w[1] + 1.5, w[2] - 2.6, w[3]} end   -- an officer beside it, on the verge side
+    local cops = Heli.policeCars()
+    officers = {}
+    if #cops > 0 then
+      local places = {{-30, 1.2, along - 0.15, true}, {16, 3.0, along + 3.3, true}}
+      if at.road then   -- a pair on each approach, one lane each and staggered so they never touch: both lanes are shut
+        places[#places + 1] = {-46, 0.6, along + 0.5, true}
+        places[#places + 1] = {-40.5, -3.0, along + 0.5, false}
+        places[#places + 1] = {34, 0.6, along + math.pi - 0.5, true}
+        places[#places + 1] = {39.5, -3.0, along + math.pi - 0.5, false}
+      end
+      for i, w in ipairs(places) do
+        local c = cops[(i - 1) % #cops + 1]
+        local e = put({c.key}, w[1], w[2], w[3])
+        if e then
+          if c.preset then Heli.queuePreset(e, c.preset, vh.ticks() + 600) end
+          if w[4] then officers[#officers + 1] = {w[1] + 1.5, w[2] - 2.6, w[3]} end   -- an officer beside it, on the verge side
+        end
       end
     end
+  end
+  placeAll()
+  if #crew == 0 then
+    vh.log("ViceJobs: air ambulance scene: no vehicle could be placed; trying again without the roof and tree checks")
+    relaxed = true
+    placeAll()
   end
   j.emv = crew
   for _, e in ipairs(crew) do Heli.lights(e) end
@@ -3444,7 +3456,7 @@ function Heli.update(j, p, v, now, here)
     if d <= j.pickup.radius and Heli.landed(v) then
       if not j.staged then   -- landed before the scene was set up (the room check was still running): set it up now
         j.sited = true
-        vh.log("ViceJobs: air ambulance: landed before the scene was staged; staging it now")
+        if not j.stageNote then j.stageNote = true vh.log("ViceJobs: air ambulance: landed before the scene was staged; staging it now") end
         Heli.stage(j, v, here)
       end
       if not j.ped and not j.virtual and j.staged then vh.log(string.format("ViceJobs: air ambulance: landed at the scene, no patient yet (event %s)", tostring(j.event))) end
@@ -4467,45 +4479,6 @@ function UI.markPolice()
   say(L"[ViceJobs] This model will be the police at air ambulance scenes.")
 end
 
--- Save helipad here (temporary, until the list of hospital helipads is complete): where the player is, a helipad the
--- air ambulance uses from now on. Saved in save.txt; Export helipads gives the lines for helipads.txt.
-function UI.saveHelipad()
-  local p = me()
-  if not p then return end
-  local at = posOf(vehicleOf(p) or p)
-  for _, list in ipairs({Heli.defaults, Heli.pads}) do
-    for _, q in ipairs(list) do
-      if dist2(q, at) < 15 and math.abs(q.z - at.z) < 10 then say(string.format(L"[ViceJobs] Already saved: %s.", q.name or "helipad")) return end
-    end
-  end
-  local pad = vec(at.x, at.y, at.z)
-  pad.name = Heli.padName(pad, #Heli.pads + 1)
-  Heli.pads[#Heli.pads + 1] = pad
-  save()
-  if build then build() end
-  vh.log(string.format("ViceJobs: HELIPAD saved %.1f %.1f %.1f|%s", pad.x, pad.y, pad.z, pad.name))
-  say(string.format(L"[ViceJobs] Helipad saved: %s (%d in all).", pad.name, #Heli.pads))
-end
-
-function UI.removeLastHelipad()
-  local pad = table.remove(Heli.pads)
-  if not pad then say(L"[ViceJobs] No saved helipads.") return end
-  save()
-  if build then build() end
-  say(string.format(L"[ViceJobs] Removed: %s.", pad.name or "helipad"))
-end
-
--- All saved helipads, one a line in the format of helipads.txt, into ViceHook.log and helipads_export.txt.
-function UI.exportHelipads()
-  local lines = {}
-  for i, q in ipairs(Heli.pads) do
-    lines[#lines + 1] = string.format("%.1f %.1f %.1f|%s", q.x, q.y, q.z, q.name or Heli.padName(q, i))
-  end
-  for _, l in ipairs(lines) do vh.log("ViceJobs: HELIPAD " .. l) end
-  vh.write_file("helipads_export.txt", "# ViceJobs: saved helipads, paste into mod/helipads.txt\n" .. table.concat(lines, "\n") .. "\n")
-  say(string.format(L"[ViceJobs] %d helipads written to ViceHook.log and helipads_export.txt.", #lines))
-end
-
 function UI.fixHospital()
   local p = me()
   if not p then return end
@@ -4725,13 +4698,9 @@ build = function()
   local radii, ri = {}, 1
   for i, r in ipairs(DATA.padRadii) do radii[i] = r .. " m" if r == Heli.padRadius then ri = i end end
   UI.heli:choice(L"Helipad landing radius", radii, ri, function(i) Heli.padRadius = DATA.padRadii[i] save() build() end)
-  UI.heli:action(L"Save helipad here", UI.saveHelipad)
-  UI.heli:action(L"Remove last saved helipad", UI.removeLastHelipad)
-  UI.heli:action(L"Export helipads", UI.exportHelipads)
   UI.heli:action(L"Use this car as police car", UI.markPolice)
   UI.heli:info(string.format(L"Pay $%d-%d, x%g at 100%% condition", round(Heli.PAY.base * S.heliMult),
     round(Heli.PAY.max * Heli.PAY.bonus * S.heliMult), Heli.PAY.bonus))
-  UI.heli:info(string.format(L"Helipads: %d (+%d built in), landing zones: %d", #Heli.pads, #Heli.defaults, #Heli.zones))
 
   UI.taxi:clear()
   range(UI.taxi, L"Customer from", L"Customer up to", DATA.taxiOpt.pick, "pickMin", "pickMax")

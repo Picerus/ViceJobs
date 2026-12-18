@@ -68,7 +68,7 @@ local function setup(opts)
   for i, k in ipairs(PEDS) do fake.models[k] = {name = "ped" .. i, kind = "ped"} end
   fake.models[0x7201] = {name = "s_m_x_aa_emt_00", kind = "ped"}
   fake.models[0x7202] = {name = "s_f_x_aa_emt_00", kind = "ped"}
-  fake.models[0x7301] = {name = "prop_am_con_bag_player_fish_cooler_01a", kind = "object"}
+  fake.models[0x7301] = {name = "prop_am_con_bag_player_heist_01a", kind = "object"}
   fake.models[0x7203] = {name = "s_m_x_aa_medicalstaff_00", kind = "ped"}   -- nurses
   fake.models[0x7204] = {name = "s_f_x_aa_medicalstaff_00", kind = "ped"}
   fake.models[0x4987C27AFC041E6D] = {name = "ambulance2", kind = "vehicle"}
@@ -1793,21 +1793,12 @@ test("air ambulance: a flight ends on the helipad, and the helicopter must land 
   ok(job() == nil and stats().heli == 1, "paid after landing on the pad")
 end)
 
-test("air ambulance: a helipad from the save file is named after the hospital and exported in helipads.txt format", function()
+test("air ambulance: a helipad from the save file is named after the hospital", function()
   setup()
   fake.files["save.txt"] = "helipad=-1080.2 947.0 22.0\n"
   fake.reload()
   local V = fake.env.VICEJOBS
   eq(V.heli.pads[1].name, "Vice City Hospital helipad", "named after the hospital")
-  fake.select("ViceJobs: air ambulance", "Export helipads")
-  local file = fake.files["helipads_export.txt"] or ""
-  ok(file:find("-1080.2 947.0 22.0|Vice City Hospital helipad", 1, true), "export line: " .. file)
-  fake.files["helipads.txt"] = file
-  fake.reload()
-  eq(#fake.env.VICEJOBS.heli.defaults, 1, "the export loads back as a built-in helipad")
-  local logged = false
-  for _, l in ipairs(fake.logs) do if l:find("ViceJobs: HELIPAD -1080.2 947.0 22.0|Vice City Hospital helipad", 1, true) then logged = true end end
-  ok(logged, "the helipad was logged for collecting")
 end)
 
 
@@ -2473,10 +2464,10 @@ test("air ambulance: the set-up menu entries are gone, the useful ones stay", fu
   setup()
   local labels = table.concat(fake.labels("ViceJobs: air ambulance"), " | ")
   for _, gone in ipairs({"Identify", "Compare", "Part explorer", "Replace plain paint", "Helicopter model", "Look (", "Use this look",
-      "Save this helicopter as", "Export saved colours", "Use this helicopter", "Save landing zone here"}) do
+      "Save this helicopter as", "Export saved colours", "Use this helicopter", "Save landing zone here", "Save helipad here", "Export helipads", "Remove last saved helipad"}) do
     ok(not labels:find(gone, 1, true), gone .. " is gone: " .. labels)
   end
-  for _, kept in ipairs({"Spawn helicopter", "Colour", "Save helipad here", "Export helipads", "Helipad landing radius", "Use this car as police car"}) do
+  for _, kept in ipairs({"Spawn helicopter", "Colour", "Helipad landing radius", "Use this car as police car"}) do
     ok(labels:find(kept, 1, true), kept .. " stays")
   end
 end)
@@ -2779,21 +2770,6 @@ test("air ambulance: an ICU transfer: the crew get out to meet the patient at th
   for _, m in ipairs(j.medics) do ok(W.seats[v][m.seat] == m.ped, "paramedic back in seat " .. m.seat) end
 end)
 
-test("air ambulance: Save helipad here saves where you are once, names it by the hospital, and can be undone", function()
-  setup()
-  fake.enter(nil)
-  local H = fake.env.VICEJOBS.heli
-  local before = #H.pads
-  fake.select("ViceJobs: air ambulance", "Save helipad here")
-  eq(#H.pads, before + 1, "one helipad saved")
-  fake.select("ViceJobs: air ambulance", "Save helipad here")
-  eq(#H.pads, before + 1, "not twice in the same place")
-  ok(fake.files["save.txt"]:find("helipad=", 1, true), "it is in the save file")
-  fake.select("ViceJobs: air ambulance", "Export helipads")
-  ok(fake.files["helipads_export.txt"]:find("|", 1, true), "and exported")
-  fake.select("ViceJobs: air ambulance", "Remove last saved helipad")
-  eq(#H.pads, before, "removed again")
-end)
 
 test("air ambulance: a helicopter parked on a helipad is removed while you fly near it on duty, and the entity is taken over first", function()
   local PADS = "1030 2080 30|St. Vitus helipad\n-1100 950 20|Vice City helipad\n"
@@ -2827,7 +2803,7 @@ test("air ambulance: the donor nurse's prop is found by its key when ViceHook's 
   run(400)
   local H = fake.env.VICEJOBS.heli
   fake.models[0x7301] = nil
-  fake.models[H.modelKey("prop_am_con_bag_player_fish_cooler_01a")] = {name = "unlisted", kind = "object"}
+  fake.models[H.modelKey("prop_am_con_bag_player_heist_01a")] = {name = "unlisted", kind = "object"}
   local attached = true
   fake.natives["ENTITY::IS_ENTITY_ATTACHED_TO_ENTITY"] = function() return attached end
   local v = inCar(HELI, {x = 1000, y = 2090, z = 30})
@@ -2883,4 +2859,27 @@ test("air ambulance: near a helipad on duty nothing is parked by the game, and t
   local n = #fake.called("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME")
   run(500)
   eq(#fake.called("VEHICLE::SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME"), n, "and not when far away")
+end)
+
+test("air ambulance: where every spot is under trees or a roof the ambulance and police still come, and a staging that waits for the plugin is retried", function()
+  setup()
+  plugin()
+  run(1200)
+  terrain({{-30000, 30000, -30000, 30000, 5, 8}})
+  local v = inCar(HELI)
+  W.height[v] = 60
+  local j = callIn()
+  j.pickup.z = 0.0
+  j.sited = true
+  local H = fake.env.VICEJOBS.heli
+  H.stage(j, v, {x = j.pickup.x, y = j.pickup.y, z = 60})
+  ok(j.emv and #j.emv >= 1, "an ambulance or police car was placed anyway: " .. tostring(j.emv and #j.emv))
+  local logged = false
+  for _, l in ipairs(fake.logs) do if l:find("trying again without the roof and tree checks", 1, true) then logged = true end end
+  ok(logged, "the retry is logged")
+  -- the plugin not answering: staging is not given up
+  run(30000)
+  local jx = {pickup = j.pickup, event = "accident"}
+  eq(H.stage(jx, v, {x = 0, y = 0, z = 60}), false, "no plugin, no staging")
+  eq(jx.staged, false, "and it will be tried again")
 end)
